@@ -9,6 +9,7 @@ import '../../theme/palette.dart';
 import '../../widgets/common.dart';
 import '../../widgets/quiz_common.dart';
 import '../../util/num_ext.dart';
+import '../../l10n.dart';
 
 /// FillBlankScreen.tsx — pick the word that completes the sentence.
 class FillBlankScreen extends StatefulWidget {
@@ -67,17 +68,17 @@ class _FillBlankScreenState extends State<FillBlankScreen> {
     if (results != null) {
       final r = results!;
       return ScreenScaffold(child: Column(children: [
-        HeaderBar(title: 'Results', onBack: () => Navigator.of(context).maybePop()),
+        HeaderBar(title: t('fillBlank.results'), onBack: () => Navigator.of(context).maybePop()),
         Expanded(child: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(Sp.md), child: Container(
           width: double.infinity, padding: const EdgeInsets.all(Sp.xl),
           decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(Rad.xl2),
               border: Border.all(color: AppColors.border), boxShadow: softShadow(AppColors.primary)),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text('Excellent Work!', textAlign: TextAlign.center, style: Fonts.display(32)),
+            Text(t('fillBlank.excellentWork'), textAlign: TextAlign.center, style: Fonts.display(32)),
             const SizedBox(height: Sp.lg),
             Text('${r.score}', style: Fonts.display(64, color: AppColors.primary, height: 1.2)),
             Padding(padding: const EdgeInsets.only(top: Sp.xs, bottom: Sp.lg),
-                child: Text('out of ${r.total}', style: Fonts.body(16, w: FontWeight.w500, color: AppColors.textSecondary))),
+                child: Text(t('fillBlank.outOf', {'total': r.total}), style: Fonts.body(16, w: FontWeight.w500, color: AppColors.textSecondary))),
             Padding(padding: const EdgeInsets.only(bottom: Sp.xl), child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               for (int i = 0; i < 5; i++) Padding(padding: const EdgeInsets.symmetric(horizontal: Sp.xs + 4),
                   child: Icon(i < r.stars ? Icons.star : Icons.star_border, size: 40, color: AppColors.starGold)),
@@ -89,7 +90,7 @@ class _FillBlankScreenState extends State<FillBlankScreen> {
                 decoration: BoxDecoration(gradient: toneGradient(AppColors.primary), borderRadius: BorderRadius.circular(9999), boxShadow: toyShadow(AppColors.primaryDark, 6)),
                 child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                   const Icon(Icons.play_arrow, size: 20, color: Colors.white), const SizedBox(width: Sp.sm),
-                  Text('Play Again', style: Fonts.body(18, w: FontWeight.w800, color: AppColors.textOnPrimary)),
+                  Text(t('common.playAgain'), style: Fonts.body(18, w: FontWeight.w800, color: AppColors.textOnPrimary)),
                 ]),
               ),
             ),
@@ -101,7 +102,7 @@ class _FillBlankScreenState extends State<FillBlankScreen> {
     final parts = (ex['sentence'] as String).split('___');
     return ScreenScaffold(child: Stack(children: [
       Column(children: [
-        HeaderBar(title: 'Fill in the Blank', onBack: () => Navigator.of(context).maybePop()),
+        HeaderBar(title: t('fillBlank.fillInTheBlank'), onBack: () => Navigator.of(context).maybePop()),
         Expanded(child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.lg),
           child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 560), child: Column(children: [

@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import '../../data/accounts.dart';
 import '../../data/models.dart';
 import '../../data/parent_hub.dart';
-import '../../l10n.dart';
 import '../../store/app_store.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/palette.dart';
@@ -13,6 +12,7 @@ import '../../widgets/toy_button.dart';
 import '../accounts/account_widgets.dart';
 import 'assignment_detail_screen.dart';
 import 'hub_widgets.dart';
+import '../../l10n.dart';
 
 /// Assign an activity in four steps: child, category, set-up, review. It
 /// can start part-filled (from a weak area or a child's card).
@@ -93,9 +93,9 @@ class _AssignActivityScreenState extends State<AssignActivityScreen> {
   String get title {
     final ch = AppData.letterById(letterId ?? '')?.character ?? '';
     return switch (kind) {
-      HomeworkKind.letter => tr('Write $ch well $attempts times', '$ch को $attempts बार अच्छे से लिखो'),
-      HomeworkKind.level => '${activity?.title ?? ''} · ${tr('Level', 'स्तर')} $level${attempts > 1 ? ' ×$attempts' : ''}',
-      HomeworkKind.practice => tr('$attempts writing practices', '$attempts बार लिखने का अभ्यास'),
+      HomeworkKind.letter => t('assignActivity.writeWellTimes', {'ch': ch, 'attempts': attempts}),
+      HomeworkKind.level => '${activity?.title ?? ''} · ${t('common.level')} $level${attempts > 1 ? ' ×$attempts' : ''}',
+      HomeworkKind.practice => t('assignActivity.writingPractices', {'attempts': attempts}),
     };
   }
 
@@ -125,28 +125,27 @@ class _AssignActivityScreenState extends State<AssignActivityScreen> {
     if (assigned != null) {
       final name = s.studentById(assigned!.studentId)?.name ?? '';
       return HubPage(
-        title: tr('Assigned!', 'दे दिया!'), scroll: false,
+        title: t('assignActivity.assigned'), scroll: false,
         body: HubSuccess(
-          emoji: '🎉', title: tr('Sent to $name', '$name को भेजा गया'),
-          message: tr('“${assigned!.title}” is now on $name’s Home screen. You’ll see each attempt here as it happens.',
-              '“${assigned!.title}” अब $name की होम स्क्रीन पर है। हर प्रयास यहाँ दिखेगा।'),
+          emoji: '🎉', title: t('assignActivity.sentTo', {'name': name}),
+          message: t('assignActivity.isNowOnSHome', {'title': assigned!.title, 'name': name}),
           actions: [
-            ResultButton(label: tr('View assignment', 'काम देखें'), icon: Icons.visibility_rounded,
+            ResultButton(label: t('assignActivity.viewAssignment'), icon: Icons.visibility_rounded,
                 onTap: () => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => ParentHubScope(
                     parentId: ParentHubScope.of(context).parentId, selected: ParentHubScope.of(context).selected,
                     child: AssignmentDetailScreen(homeworkId: assigned!.id))))),
-            ResultButton(label: tr('Assign another', 'और काम दें'), icon: Icons.add_rounded, filled: false, onTap: _restart),
-            ResultButton(label: tr('Done', 'हो गया'), icon: Icons.check_rounded, filled: false,
+            ResultButton(label: t('assignActivity.assignAnother'), icon: Icons.add_rounded, filled: false, onTap: _restart),
+            ResultButton(label: t('common.done'), icon: Icons.check_rounded, filled: false,
                 onTap: () => Navigator.of(context).maybePop()),
           ],
         ),
       );
     }
 
-    final steps = [tr('Child', 'बच्चा'), tr('Category', 'प्रकार'), tr('Set up', 'तैयारी'), tr('Review', 'जाँचें')];
+    final steps = [t('assignActivity.child'), t('assignActivity.category'), t('assignActivity.setUp'), t('assignActivity.review')];
     final canNext = switch (step) { 0 => childId != null, 1 => category != null, 2 => configured, _ => true };
     return HubPage(
-      title: tr('Assign activity', 'काम दें'), subtitle: tr('Step ${step + 1} of 4 · ${steps[step]}', 'चरण ${step + 1}/4 · ${steps[step]}'),
+      title: t('common.assignActivity'), subtitle: t('assignActivity.stepOf4', {'value': step + 1, 'value2': steps[step]}),
       body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         _Stepper(labels: steps, step: step, onTap: (i) { if (i < step) setState(() => step = i); }),
         const SizedBox(height: Sp.md),
@@ -166,13 +165,13 @@ class _AssignActivityScreenState extends State<AssignActivityScreen> {
         padding: const EdgeInsets.fromLTRB(Sp.md, Sp.sm, Sp.md, Sp.md),
         decoration: BoxDecoration(color: AppColors.surface, border: Border(top: BorderSide(color: AppColors.border))),
         child: SafeArea(top: false, child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 820), child: Row(children: [
-          if (step > 0) Expanded(child: ResultButton(label: tr('Back', 'पीछे'), icon: Icons.arrow_back_rounded, filled: false,
+          if (step > 0) Expanded(child: ResultButton(label: t('assignActivity.back'), icon: Icons.arrow_back_rounded, filled: false,
               onTap: () => setState(() => step--))),
           if (step > 0) const SizedBox(width: Sp.sm),
           Expanded(flex: 2, child: step < 3
-              ? ResultButton(label: tr('Next', 'आगे'), icon: Icons.arrow_forward_rounded,
+              ? ResultButton(label: t('assignActivity.next'), icon: Icons.arrow_forward_rounded,
                   onTap: canNext ? () => setState(() { step++; if (step == 2) _syncLevel(); }) : null)
-              : ResultButton(label: tr('Assign now', 'अभी दें'), icon: Icons.send_rounded, color: AppColors.success, onTap: _assign)),
+              : ResultButton(label: t('assignActivity.assignNow'), icon: Icons.send_rounded, color: AppColors.success, onTap: _assign)),
         ])))),
       ),
     );
@@ -181,11 +180,11 @@ class _AssignActivityScreenState extends State<AssignActivityScreen> {
   Widget _childStep() {
     final kids = hubChildren(s, ParentHubScope.of(context).parentId);
     if (kids.isEmpty) {
-      return EmptyState(emoji: '🧒', title: tr('No children yet', 'अभी कोई बच्चा नहीं'),
-          message: tr('Add a child from the Children tab first.', 'पहले बच्चे टैब से बच्चा जोड़ें।'));
+      return EmptyState(emoji: '🧒', title: t('common.noChildrenYet'),
+          message: t('assignActivity.addAChildFromThe'));
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(tr('Who is this for?', 'यह किसके लिए है?'), style: Fonts.display(22)),
+      Text(t('assignActivity.whoIsThisFor'), style: Fonts.display(22)),
       const SizedBox(height: Sp.md),
       for (final k in kids) Padding(
         padding: const EdgeInsets.only(bottom: Sp.sm),
@@ -207,7 +206,7 @@ class _AssignActivityScreenState extends State<AssignActivityScreen> {
                 const SizedBox(width: Sp.md),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(k.name, style: Fonts.display(18)),
-                  Text(tr('${i.mastered}/${i.totalLetters} letters · $open open', '${i.mastered}/${i.totalLetters} अक्षर · $open बाकी'),
+                  Text(t('assignActivity.lettersOpen', {'mastered': i.mastered, 'totalLetters': i.totalLetters, 'open': open}),
                       style: Fonts.body(13, w: FontWeight.w600, color: AppColors.textSecondary)),
                 ])),
                 Icon(childId == k.id ? Icons.check_circle_rounded : Icons.chevron_right_rounded,
@@ -221,10 +220,10 @@ class _AssignActivityScreenState extends State<AssignActivityScreen> {
   }
 
   Widget _categoryStep() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(tr('What kind of activity?', 'किस तरह का काम?'), style: Fonts.display(22)),
+        Text(t('assignActivity.whatKindOfActivity'), style: Fonts.display(22)),
         const SizedBox(height: Sp.md),
         HubGrid(cols: 2, narrowCols: 1, children: [
-          for (final c in hubCategories) ChoiceCard(emoji: c.emoji, title: tr(c.label, c.hindi), subtitle: c.blurb, color: c.color,
+          for (final c in hubCategories) ChoiceCard(emoji: c.emoji, title: localized(c.label, c.hindi), subtitle: c.blurb, color: c.color,
               selected: category == c.id, onTap: () { _pickCategory(c.id); setState(() { step = 2; _syncLevel(); }); }),
         ]),
       ]);
@@ -238,18 +237,18 @@ class _AssignActivityScreenState extends State<AssignActivityScreen> {
       Row(children: [
         Text(cat.emoji, style: const TextStyle(fontSize: 26)),
         const SizedBox(width: Sp.sm),
-        Expanded(child: Text(tr('Set up ${cat.label.toLowerCase()}', '${cat.hindi} की तैयारी'), style: Fonts.display(22))),
+        Expanded(child: Text(t('assignActivity.setUp2', {'name': localized(cat.label.toLowerCase(), cat.hindi)}), style: Fonts.display(22))),
       ]),
       if (category == 'writing') ...[
-        fieldLabel(tr('Practise', 'अभ्यास')),
-        HubSegmented(options: [tr('A letter', 'एक अक्षर'), tr('An exercise', 'एक अभ्यास'), tr('Free writing', 'कुछ भी लिखें')],
+        fieldLabel(t('assignActivity.practise')),
+        HubSegmented(options: [t('assignActivity.aLetter'), t('assignActivity.anExercise'), t('assignActivity.freeWriting')],
             selected: mode.index, onChanged: (i) => setState(() {
               mode = _WriteMode.values[i];
               if (mode == _WriteMode.exercise) { activity ??= acts.firstOrNull; _syncLevel(); }
             })),
       ],
       if (kind == HomeworkKind.letter) ...[
-        fieldLabel(tr('Letter  ·  weak letters are marked', 'अक्षर  ·  कमज़ोर अक्षर चिह्नित हैं')),
+        fieldLabel(t('assignActivity.letterWeakLettersAreMarked')),
         Wrap(spacing: 6, runSpacing: 6, children: [
           for (final l in AppData.allLetters) Builder(builder: (_) {
             final band = insights.letterBand(l.id);
@@ -274,18 +273,18 @@ class _AssignActivityScreenState extends State<AssignActivityScreen> {
         ]),
       ],
       if (kind == HomeworkKind.level) ...[
-        fieldLabel(tr('Exercise', 'अभ्यास')),
+        fieldLabel(t('assignActivity.exercise')),
         for (final a in acts) Padding(
           padding: const EdgeInsets.only(bottom: Sp.xs),
           child: ChoiceCard(
             emoji: a.iconEmoji ?? cat.emoji, title: a.title,
-            subtitle: tr('${view.activityProgress[a.id] ?? 0}/${a.levels.length} levels passed', '${view.activityProgress[a.id] ?? 0}/${a.levels.length} स्तर पूरे'),
+            subtitle: t('assignActivity.levelsPassed', {'value': view.activityProgress[a.id] ?? 0, 'levelsCount': a.levels.length}),
             color: cat.color, selected: activity?.id == a.id,
             onTap: () => setState(() { activity = a; _syncLevel(); }),
           ),
         ),
         if (activity != null) ...[
-          fieldLabel(tr('Level', 'स्तर')),
+          fieldLabel(t('assignActivity.level')),
           SizedBox(height: 44, child: ListView(scrollDirection: Axis.horizontal, children: [
             for (final l in activity!.levels) Padding(padding: const EdgeInsets.only(right: 6), child: HubChip(
                 '${l.level}${(view.activityProgress[activity!.id] ?? 0) >= l.level ? ' ✓' : ''}',
@@ -295,25 +294,25 @@ class _AssignActivityScreenState extends State<AssignActivityScreen> {
               style: Fonts.body(13, w: FontWeight.w600, color: AppColors.textSecondary))),
         ],
       ],
-      fieldLabel(tr('Difficulty', 'कठिनाई')),
+      fieldLabel(t('assignActivity.difficulty')),
       DifficultyPicker(value: difficulty, onChanged: (v) => setState(() {
         difficulty = v;
         // Harder asks for more good attempts.
         attempts = switch (v) { 'easy' => 2, 'hard' => 5, _ => 3 };
       })),
-      fieldLabel(kind == HomeworkKind.letter ? tr('Good writes needed (2★ or more)', 'अच्छे लेख (2★ या ज़्यादा)')
-          : kind == HomeworkKind.level ? tr('Times to pass the level', 'स्तर कितनी बार पूरा करना है') : tr('Number of writes', 'कितनी बार लिखना')),
+      fieldLabel(kind == HomeworkKind.letter ? t('assignActivity.goodWritesNeeded2Or')
+          : kind == HomeworkKind.level ? t('assignActivity.timesToPassTheLevel') : t('assignActivity.numberOfWrites')),
       AttemptStepper(value: attempts, onChanged: (v) => setState(() => attempts = v)),
-      fieldLabel(tr('Deadline', 'अंतिम तिथि')),
+      fieldLabel(t('assignActivity.deadline')),
       DeadlinePicker(value: due, onChanged: (v) => setState(() => due = v)),
-      fieldLabel(tr('Message (optional)', 'संदेश (वैकल्पिक)')),
+      fieldLabel(t('assignActivity.messageOptional')),
       Wrap(spacing: Sp.xs, runSpacing: Sp.xs, children: [
-        for (final m in [tr('You can do it! 💪', 'तुम कर सकते हो! 💪'), tr('Proud of you ⭐', 'तुम पर गर्व है ⭐'),
-            tr('Before dinner please 🍲', 'खाने से पहले करना 🍲')])
+        for (final m in [t('assignActivity.youCanDoIt'), t('assignActivity.proudOfYou'),
+            t('assignActivity.beforeDinnerPlease')])
           HubChip(m, selected: message.text == m, onTap: () => setState(() => message.text = m)),
       ]),
       const SizedBox(height: Sp.sm),
-      AccountField(controller: message, label: '', hint: tr('Write your own note…', 'अपना संदेश लिखें…'), maxLength: 120),
+      AccountField(controller: message, label: '', hint: t('assignActivity.writeYourOwnNote'), maxLength: 120),
     ]);
   }
 
@@ -322,7 +321,7 @@ class _AssignActivityScreenState extends State<AssignActivityScreen> {
     final cat = hubCategory(category!);
     Widget row(IconData i, String l, String v) => InfoRow(icon: i, label: l, value: v);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(tr('Review and assign', 'जाँचें और दें'), style: Fonts.display(22)),
+      Text(t('assignActivity.reviewAndAssign'), style: Fonts.display(22)),
       const SizedBox(height: Sp.md),
       Container(
         padding: const EdgeInsets.all(Sp.lg),
@@ -333,25 +332,25 @@ class _AssignActivityScreenState extends State<AssignActivityScreen> {
           const SizedBox(width: Sp.md),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title, style: Fonts.display(20, height: 1.2)),
-            Text(tr(cat.label, cat.hindi), style: Fonts.body(13, w: FontWeight.w700, color: AppColors.textSecondary)),
+            Text(localized(cat.label, cat.hindi), style: Fonts.body(13, w: FontWeight.w700, color: AppColors.textSecondary)),
           ])),
         ]),
       ),
       const SizedBox(height: Sp.md),
       ToyCard(child: Column(children: [
-        InfoRow(icon: Icons.child_care_rounded, label: tr('For', 'किसके लिए'),
+        InfoRow(icon: Icons.child_care_rounded, label: t('common.for'),
             trailing: Row(mainAxisSize: MainAxisSize.min, children: [learnerAvatar(st.name, st.avatar, size: 24), const SizedBox(width: 6),
                 Text(st.name, style: Fonts.body(14, w: FontWeight.w800))])),
-        row(Icons.speed_rounded, tr('Difficulty', 'कठिनाई'), difficultyLabel(difficulty)),
-        row(Icons.repeat_rounded, tr('Attempts', 'प्रयास'), '$attempts'),
-        row(Icons.event_rounded, tr('Deadline', 'अंतिम तिथि'), due == null ? tr('No deadline', 'कोई तिथि नहीं') : shortDate(due)),
-        if (message.text.trim().isNotEmpty) row(Icons.chat_bubble_outline_rounded, tr('Message', 'संदेश'), message.text.trim()),
+        row(Icons.speed_rounded, t('assignActivity.difficulty'), difficultyLabel(difficulty)),
+        row(Icons.repeat_rounded, t('common.attempts'), '$attempts'),
+        row(Icons.event_rounded, t('assignActivity.deadline'), due == null ? t('assignActivity.noDeadline') : shortDate(due)),
+        if (message.text.trim().isNotEmpty) row(Icons.chat_bubble_outline_rounded, t('assignActivity.message'), message.text.trim()),
       ])),
       const SizedBox(height: Sp.md),
       Row(children: [
         Icon(Icons.home_rounded, size: 18, color: AppColors.textSecondary),
         const SizedBox(width: 6),
-        Expanded(child: Text(tr('It will appear on ${st.name}’s Home screen straight away.', 'यह तुरंत ${st.name} की होम स्क्रीन पर दिखेगा।'),
+        Expanded(child: Text(t('assignActivity.itWillAppearOnS', {'name': st.name}),
             style: Fonts.body(13, w: FontWeight.w600, color: AppColors.textSecondary))),
       ]),
     ]);
@@ -392,9 +391,9 @@ class _Stepper extends StatelessWidget {
 }
 
 String difficultyLabel(String d) => switch (d) {
-      'easy' => tr('Easy', 'आसान'),
-      'hard' => tr('Hard', 'कठिन'),
-      _ => tr('Normal', 'सामान्य'),
+      'easy' => t('assignActivity.easy'),
+      'hard' => t('assignActivity.hard'),
+      _ => t('assignActivity.normal'),
     };
 
 class DifficultyPicker extends StatelessWidget {
@@ -443,12 +442,12 @@ class DeadlinePicker extends StatelessWidget {
   static String _in(int d) => DateTime.now().add(Duration(days: d)).toIso8601String().split('T').first;
   @override
   Widget build(BuildContext context) {
-    final presets = <(String, String?)>[(tr('Today', 'आज'), _in(0)), (tr('Tomorrow', 'कल'), _in(1)),
-        (tr('3 days', '3 दिन'), _in(3)), (tr('1 week', '1 हफ़्ता'), _in(7)), (tr('No date', 'कोई तिथि नहीं'), null)];
+    final presets = <(String, String?)>[(t('assignActivity.today'), _in(0)), (t('common.tomorrow'), _in(1)),
+        (t('assignActivity.n3Days'), _in(3)), (t('assignActivity.n1Week'), _in(7)), (t('common.noDate'), null)];
     final custom = value != null && !presets.any((p) => p.$2 == value);
     return Wrap(spacing: Sp.xs, runSpacing: Sp.xs, children: [
       for (final p in presets) HubChip(p.$1, selected: !custom && value == p.$2, onTap: () => onChanged(p.$2)),
-      HubChip(custom ? '📅 ${shortDate(value)}' : tr('📅 Pick date', '📅 तिथि चुनें'), selected: custom, onTap: () async {
+      HubChip(custom ? '📅 ${shortDate(value)}' : t('assignActivity.pickDate'), selected: custom, onTap: () async {
         final now = DateTime.now();
         final d = await showDatePicker(context: context, firstDate: now, lastDate: now.add(const Duration(days: 365)),
             initialDate: DateTime.tryParse(value ?? '') ?? now.add(const Duration(days: 3)));

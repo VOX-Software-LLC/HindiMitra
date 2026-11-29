@@ -4,7 +4,6 @@ import 'package:share_plus/share_plus.dart';
 import '../../data/accounts.dart';
 import '../../data/models.dart';
 import '../../services/cloud_accounts.dart';
-import '../../l10n.dart';
 import '../../store/app_store.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/palette.dart';
@@ -14,6 +13,7 @@ import 'account_widgets.dart';
 import 'homework_sheet.dart';
 import 'important_info.dart';
 import 'pairing_screens.dart';
+import '../../l10n.dart';
 
 /// One child's full record for a signed-in parent: important information,
 /// progress, every activity's level, homework, and a shareable report.
@@ -30,25 +30,25 @@ class StudentRecordScreen extends StatelessWidget {
     final hw = s.homeworkFor(st.id);
     final total = AppData.allLetters.length;
     final lines = [
-      'HindiMitra progress report',
-      '${st.name} · Student ID ${st.id}',
+      t('studentRecord.hindimitraProgressReport'),
+      t('studentRecord.studentId', {'name': st.name, 'id': st.id}),
       if (st.grade.isNotEmpty || st.school.isNotEmpty) [st.grade, st.school].where((x) => x.isNotEmpty).join(', '),
-      'Parents: ${s.parentsOf(st.id).map((p) => '${p.name} (${p.id})').join(', ')}',
+      t('studentRecord.parentsList', {'parents': s.parentsOf(st.id).map((p) => '${p.name} (${p.id})').join(', ')}),
       '',
-      'Stars: ${r.totalStars} · Points: ${r.totalPoints}',
-      'Letters mastered: ${r.mastered}/$total (started ${r.lettersStarted})',
-      'Streak: ${r.currentStreak} days (best ${r.longestStreak}) · Active ${r.activeThisWeek}/7 days this week',
-      if (r.averageAccuracy != null) 'Writing accuracy: ${r.averageAccuracy}%',
-      if (r.weakLetters.isNotEmpty) 'Needs practice: ${r.weakLetters.map((id) => AppData.letterById(id)?.character ?? id).join(' ')}',
+      t('studentRecord.starsPoints', {'totalStars': r.totalStars, 'totalPoints': r.totalPoints}),
+      t('studentRecord.lettersMasteredStarted', {'mastered': r.mastered, 'total': total, 'lettersStarted': r.lettersStarted}),
+      t('studentRecord.streakDaysBestActive7', {'currentStreak': r.currentStreak, 'longestStreak': r.longestStreak, 'activeThisWeek': r.activeThisWeek}),
+      if (r.averageAccuracy != null) t('studentRecord.writingAccuracy', {'averageAccuracy': r.averageAccuracy}),
+      if (r.weakLetters.isNotEmpty) t('studentRecord.needsPractice', {'letters': r.weakLetters.map((id) => AppData.letterById(id)?.character ?? id).join(' ')}),
       '',
-      'Activities:',
+      t('studentRecord.activities'),
       for (final a in assignableActivities)
-        if ((r.activityProgress[a.id] ?? 0) > 0) '  ${a.title}: level ${r.activityProgress[a.id]}/${a.levels.length}',
+        if ((r.activityProgress[a.id] ?? 0) > 0) t('studentRecord.level', {'title': a.title, 'value': r.activityProgress[a.id], 'levelsCount': a.levels.length}),
       '',
-      'Homework: ${hw.where((h) => h.done).length} done, ${hw.where((h) => !h.done).length} open',
+      t('studentRecord.homeworkDoneOpen', {'value': hw.where((h) => h.done).length, 'value2': hw.where((h) => !h.done).length}),
       for (final h in hw) '  ${h.done ? '✓' : h.overdue ? '!' : '•'} ${h.title}${h.dueDate != null && !h.done ? ' (due ${shortDate(h.dueDate)})' : ''}',
       '',
-      'Generated ${shortDate(DateTime.now().toIso8601String())}',
+      t('studentRecord.generated', {'value': shortDate(DateTime.now().toIso8601String())}),
     ];
     return lines.join('\n');
   }
@@ -75,16 +75,15 @@ class StudentRecordScreen extends StatelessWidget {
         await f();
         return true;
       } on CloudError catch (e) {
-        if (context.mounted) await showInfoDialog(context, tr('Cloud', 'क्लाउड'), e.message);
+        if (context.mounted) await showInfoDialog(context, t('common.cloud'), e.message);
         return false;
       }
     }
 
     Future<void> unlink() async {
-      final ok = await confirmDialog(context, title: tr('Unlink ${st.name}?', '${st.name} को हटाएँ?'),
-          message: tr('Their progress stays. You will no longer see their record or set their homework.',
-              'उनकी प्रगति बनी रहेगी। आप उनका रिकॉर्ड नहीं देख पाएँगे और होमवर्क नहीं दे पाएँगे।'),
-          confirmLabel: tr('Unlink', 'हटाएँ'), destructive: true);
+      final ok = await confirmDialog(context, title: t('studentRecord.unlink', {'name': st.name}),
+          message: t('studentRecord.theirProgressStaysYouWill'),
+          confirmLabel: t('studentRecord.unlink2'), destructive: true);
       if (!ok || !context.mounted) return;
       if (!await cloudStep(() => CloudAccounts.unlinkParent(st.id, parentId))) return;
       st.remote ? s.removeCloudCopy(st.id) : s.unlinkParent(st.id, parentId);
@@ -92,13 +91,11 @@ class StudentRecordScreen extends StatelessWidget {
     }
 
     Future<void> remove() async {
-      final ok = await confirmDialog(context, title: tr('Delete ${st.name} from this device?', '${st.name} को डिवाइस से मिटाएँ?'),
+      final ok = await confirmDialog(context, title: t('studentRecord.deleteFromThisDevice', {'name': st.name}),
           message: inCloud
-              ? tr('All of ${st.name}\'s progress, information and homework will be deleted from this device and the cloud backup. This cannot be undone.',
-                  '${st.name} की सारी प्रगति, जानकारी और होमवर्क इस डिवाइस और क्लाउड बैकअप से मिट जाएँगे। यह वापस नहीं होगा।')
-              : tr('All of ${st.name}\'s progress, information and homework on this device will be deleted. This cannot be undone.',
-                  '${st.name} की सारी प्रगति, जानकारी और होमवर्क इस डिवाइस से मिट जाएँगे। यह वापस नहीं होगा।'),
-          confirmLabel: tr('Delete', 'मिटाएँ'), destructive: true);
+              ? t('studentRecord.allOfSProgressInformation', {'name': st.name})
+              : t('studentRecord.allOfSProgressInformation2', {'name': st.name}),
+          confirmLabel: t('common.delete'), destructive: true);
       if (!ok || !context.mounted) return;
       if (!await cloudStep(() => CloudAccounts.deleteStudent(st.id, parentId))) return;
       s.removeStudent(st.id);
@@ -110,7 +107,7 @@ class StudentRecordScreen extends StatelessWidget {
       body: SafeArea(bottom: false, child: Column(children: [
         HeaderBar(title: st.name, subtitle: st.id, onBack: () => Navigator.of(context).maybePop(),
             rightAction: SoftPill(icon: Icons.ios_share_rounded,
-                onTap: () => SharePlus.instance.share(ShareParams(text: report(s, st), subject: 'HindiMitra · ${st.name}')))),
+                onTap: () => SharePlus.instance.share(ShareParams(text: report(s, st), subject: t('studentRecord.hindimitra', {'name': st.name}))))),
         Expanded(child: screenScroll(maxWidth: 760, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           ImportantInfoCard(studentId: st.id, unlocked: true),
 
@@ -119,29 +116,25 @@ class StudentRecordScreen extends StatelessWidget {
             color: AppColors.primary.withOpacity(0.06),
             child: Row(children: [
               Icon(Icons.devices_other_rounded, color: AppColors.primary), const SizedBox(width: Sp.sm),
-              Expanded(child: Text(tr('${st.name} learns on another device. This record updates live from the cloud. '
-                      'Setting homework from here comes in the next update.',
-                      '${st.name} दूसरे डिवाइस पर सीखते हैं। यह रिकॉर्ड क्लाउड से अपने-आप अपडेट होता है। '
-                      'यहाँ से होमवर्क देना अगले अपडेट में आएगा।'),
+              Expanded(child: Text(t('studentRecord.learnsOnAnotherDeviceThis', {'name': st.name}),
                   style: Fonts.body(13, color: AppColors.textSecondary))),
             ]),
           ),
-          accountSection(tr('Homework', 'होमवर्क'),
-              action: st.remote ? null : SoftPill(icon: Icons.add_rounded, label: tr('Set homework', 'होमवर्क दें'),
+          accountSection(t('common.homework'),
+              action: st.remote ? null : SoftPill(icon: Icons.add_rounded, label: t('studentRecord.setHomework'),
                   onTap: () => showAssignHomework(context, studentId: st.id, parentId: parentId))),
           if (hw.isEmpty)
-            ToyCard(child: Text(tr('No homework yet.', 'अभी कोई होमवर्क नहीं।'), style: Fonts.body(14, color: AppColors.textSecondary)))
+            ToyCard(child: Text(t('studentRecord.noHomeworkYet'), style: Fonts.body(14, color: AppColors.textSecondary)))
           else
             ToyCard(child: Column(children: [
               for (final h in hw) HomeworkTile(h, onDelete: () => s.removeHomework(h.id)),
             ])),
 
           if (manageCloud) ...[
-            accountSection(tr('Devices and parents', 'डिवाइस और अभिभावक')),
+            accountSection(t('studentRecord.devicesAndParents')),
             ToyCard(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               if (st.devices.isEmpty)
-                Text(tr('No device paired yet. Pair ${st.name}\'s own tablet or phone so their progress syncs without your account.',
-                        'अभी कोई डिवाइस नहीं जुड़ा। ${st.name} का टैबलेट या फ़ोन जोड़ें ताकि आपके खाते के बिना प्रगति सिंक हो।'),
+                Text(t('studentRecord.noDevicePairedYetPair', {'name': st.name}),
                     style: Fonts.body(13, color: AppColors.textSecondary)),
               for (final e in st.devices.entries) InfoRow(
                 icon: Icons.tablet_android_rounded,
@@ -149,50 +142,49 @@ class StudentRecordScreen extends StatelessWidget {
                 trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                   Text(shortDate((e.value as Map)['pairedAt'] as String?), style: Fonts.body(12, color: AppColors.textMuted)),
                   const SizedBox(width: Sp.sm),
-                  SoftPill(icon: Icons.link_off_rounded, label: tr('Remove', 'हटाएँ'), color: AppColors.error, onTap: () async {
-                    final ok = await confirmDialog(context, title: tr('Remove this device?', 'यह डिवाइस हटाएँ?'),
-                        message: tr('It stops syncing ${st.name}\'s progress at once. What is on it stays there.',
-                            'यह तुरंत ${st.name} की प्रगति सिंक करना बंद कर देगा। उस पर जो है, वहीं रहेगा।'),
-                        confirmLabel: tr('Remove', 'हटाएँ'), destructive: true);
+                  SoftPill(icon: Icons.link_off_rounded, label: t('studentRecord.remove'), color: AppColors.error, onTap: () async {
+                    final ok = await confirmDialog(context, title: t('studentRecord.removeThisDevice'),
+                        message: t('studentRecord.itStopsSyncingSProgress', {'name': st.name}),
+                        confirmLabel: t('studentRecord.remove'), destructive: true);
                     if (ok) await cloudStep(() => CloudAccounts.removeDevice(st.id, e.key));
                   }),
                 ]),
               ),
               const SizedBox(height: Sp.sm),
               Wrap(spacing: Sp.sm, runSpacing: Sp.sm, children: [
-                SoftPill(icon: Icons.add_link_rounded, label: tr('Pair a device', 'डिवाइस जोड़ें'),
+                SoftPill(icon: Icons.add_link_rounded, label: t('studentRecord.pairADevice'),
                     onTap: () => showPairingCode(context, studentId: st.id, childName: st.name, kind: 'device')),
-                SoftPill(icon: Icons.person_add_alt_1_rounded, label: tr('Invite another parent', 'दूसरे अभिभावक को बुलाएँ'),
+                SoftPill(icon: Icons.person_add_alt_1_rounded, label: t('studentRecord.inviteAnotherParent'),
                     onTap: () => showPairingCode(context, studentId: st.id, childName: st.name, kind: 'parent')),
               ]),
             ])),
           ],
 
-          accountSection(tr('Progress', 'प्रगति')),
+          accountSection(t('common.progress')),
           ToyCard(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
-              for (final (v, l) in [('${r.totalStars}', tr('Stars', 'सितारे')), ('${r.totalPoints}', tr('Points', 'अंक')),
-                  ('${r.currentStreak}', tr('Streak', 'लगातार')), ('${r.daysPracticed}', tr('Days', 'दिन'))])
+              for (final (v, l) in [('${r.totalStars}', t('common.stars')), ('${r.totalPoints}', t('studentRecord.points')),
+                  ('${r.currentStreak}', t('studentRecord.streak')), ('${r.daysPracticed}', t('studentRecord.days'))])
                 Expanded(child: Column(children: [
                   Text(v, style: Fonts.display(22)),
                   Text(l, style: Fonts.body(12, w: FontWeight.w600, color: AppColors.textMuted)),
                 ])),
             ]),
             const SizedBox(height: Sp.md),
-            InfoRow(icon: Icons.translate_rounded, label: tr('Letters mastered', 'सीखे अक्षर'), value: '${r.mastered}/$total'),
+            InfoRow(icon: Icons.translate_rounded, label: t('studentRecord.lettersMastered'), value: '${r.mastered}/$total'),
             HsProgressBar(progress: total == 0 ? 0 : r.mastered / total, height: 8, color: AppColors.success),
-            InfoRow(icon: Icons.track_changes_rounded, label: tr('Writing accuracy', 'लिखने की सटीकता'),
+            InfoRow(icon: Icons.track_changes_rounded, label: t('studentRecord.writingAccuracy2'),
                 value: r.averageAccuracy == null ? '' : '${r.averageAccuracy}%'),
-            InfoRow(icon: Icons.calendar_today_rounded, label: tr('Active this week', 'इस हफ़्ते सक्रिय'), value: '${r.activeThisWeek}/7'),
-            InfoRow(icon: Icons.emoji_events_rounded, label: tr('Best streak', 'सबसे लंबा सिलसिला'), value: '${r.longestStreak}'),
-            if (r.weakLetters.isNotEmpty) InfoRow(icon: Icons.healing_rounded, label: tr('Needs practice', 'अभ्यास चाहिए'),
+            InfoRow(icon: Icons.calendar_today_rounded, label: t('studentRecord.activeThisWeek'), value: '${r.activeThisWeek}/7'),
+            InfoRow(icon: Icons.emoji_events_rounded, label: t('studentRecord.bestStreak'), value: '${r.longestStreak}'),
+            if (r.weakLetters.isNotEmpty) InfoRow(icon: Icons.healing_rounded, label: t('studentRecord.needsPractice'),
                 trailing: Text(r.weakLetters.map((id) => AppData.letterById(id)?.character ?? id).join('  '),
                     style: Fonts.hindi(20, color: AppColors.error, height: 1.2))),
           ])),
 
-          accountSection(tr('Activities', 'गतिविधियाँ')),
+          accountSection(t('studentRecord.activities2')),
           ToyCard(child: started.isEmpty
-              ? Text(tr('No levels finished yet.', 'अभी कोई स्तर पूरा नहीं हुआ।'), style: Fonts.body(14, color: AppColors.textSecondary))
+              ? Text(t('studentRecord.noLevelsFinishedYet'), style: Fonts.body(14, color: AppColors.textSecondary))
               : Column(children: [
                   for (final a in started) Padding(
                     padding: const EdgeInsets.symmetric(vertical: 6),
@@ -206,18 +198,18 @@ class StudentRecordScreen extends StatelessWidget {
                   ),
                 ])),
 
-          accountSection(tr('Account', 'खाता')),
+          accountSection(t('studentRecord.account')),
           Wrap(spacing: Sp.sm, runSpacing: Sp.sm, children: [
-            SizedBox(width: 220, child: ResultButton(label: tr('Share report', 'रिपोर्ट भेजें'), icon: Icons.ios_share_rounded,
-                filled: false, onTap: () => SharePlus.instance.share(ShareParams(text: report(s, st), subject: 'HindiMitra · ${st.name}')))),
-            if (!isActive && !st.remote) SizedBox(width: 220, child: ResultButton(label: tr('Switch to ${st.name}', '${st.name} पर जाएँ'),
+            SizedBox(width: 220, child: ResultButton(label: t('studentRecord.shareReport'), icon: Icons.ios_share_rounded,
+                filled: false, onTap: () => SharePlus.instance.share(ShareParams(text: report(s, st), subject: t('studentRecord.hindimitra', {'name': st.name}))))),
+            if (!isActive && !st.remote) SizedBox(width: 220, child: ResultButton(label: t('studentRecord.switchTo', {'name': st.name}),
                 icon: Icons.swap_horiz_rounded, filled: false, onTap: () {
                   Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst);
                   s.switchStudent(st.id);
                 })),
-            SizedBox(width: 220, child: ResultButton(label: tr('Unlink from me', 'मुझसे हटाएँ'), icon: Icons.link_off_rounded,
+            SizedBox(width: 220, child: ResultButton(label: t('studentRecord.unlinkFromMe'), icon: Icons.link_off_rounded,
                 filled: false, color: AppColors.error, onTap: unlink)),
-            if (!isActive && !st.remote) SizedBox(width: 220, child: ResultButton(label: tr('Delete learner', 'विद्यार्थी मिटाएँ'),
+            if (!isActive && !st.remote) SizedBox(width: 220, child: ResultButton(label: t('studentRecord.deleteLearner'),
                 icon: Icons.delete_forever_rounded, filled: false, color: AppColors.error, onTap: remove)),
           ]),
           const SizedBox(height: Sp.xxl),

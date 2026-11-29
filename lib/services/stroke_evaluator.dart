@@ -3,6 +3,8 @@ import 'dart:ui' show Offset, Size;
 import '../data/models.dart';
 import '../util/num_ext.dart';
 import 'ink_recognizer.dart';
+import 'shape_model.dart';
+import '../l10n.dart';
 
 /// Handwriting grader. Strokes are lists of canvas points; templates are lists
 /// of 0..1 points. Both are normalised with a *uniform* scale (aspect ratio is
@@ -41,21 +43,26 @@ class EvaluationResult {
   final double userAspect, refAspect, sizeFactor;
   /// Changes made on top of the weighted average, each with its reason.
   final List<ScoreAdjustment> adjustments;
+  /// How well the letter sits between the header and base lines (0-1), from
+  /// the shape model; 1 when the model didn't run. Counted in [sizeScore].
+  final double alignmentScore;
+  /// True when the on-device shape model contributed to the scores.
+  final bool shapeModelUsed;
   const EvaluationResult(this.stars, this.coverageScore, this.directionScore, this.strokeCountPenalty, this.feedback,
       {this.shapeScore = 0, this.smoothnessScore = 0, this.precisionScore = 0, this.proportionScore = 0, this.accuracy = 0,
       this.strokeScore = 1, this.sizeScore = 1,
       this.strokeHits = const [], this.userStrokes = 0, this.refStrokes = 0, this.userAspect = 1, this.refAspect = 1,
-      this.sizeFactor = 1, this.adjustments = const []});
+      this.sizeFactor = 1, this.adjustments = const [], this.alignmentScore = 1, this.shapeModelUsed = false});
 
   /// Every criterion with its score and weight, in display order.
   List<Criterion> get criteria => [
-        Criterion('Shape', shapeScore, criterionWeights[0]),
-        Criterion('All parts drawn', coverageScore, criterionWeights[1]),
-        Criterion('No extra lines', precisionScore, criterionWeights[2]),
-        Criterion('Proportion', proportionScore, criterionWeights[3]),
-        Criterion('Direction', directionScore, criterionWeights[4]),
-        Criterion('Stroke count', strokeScore, criterionWeights[5]),
-        Criterion('Size', sizeScore, criterionWeights[6]),
+        Criterion(t('strokeEvaluator.shape'), shapeScore, criterionWeights[0]),
+        Criterion(t('strokeEvaluator.allPartsDrawn'), coverageScore, criterionWeights[1]),
+        Criterion(t('strokeEvaluator.noExtraLines'), precisionScore, criterionWeights[2]),
+        Criterion(t('strokeEvaluator.proportion'), proportionScore, criterionWeights[3]),
+        Criterion(t('strokeEvaluator.direction'), directionScore, criterionWeights[4]),
+        Criterion(t('strokeEvaluator.strokeCount'), strokeScore, criterionWeights[5]),
+        Criterion(t('strokeEvaluator.size'), sizeScore, criterionWeights[6]),
       ];
 
   /// The weighted average of [criteria] on 0-100, before [adjustments].
@@ -67,7 +74,8 @@ class EvaluationResult {
       shapeScore: shapeScore, smoothnessScore: smoothnessScore, precisionScore: precisionScore,
       proportionScore: proportionScore, accuracy: newAccuracy, strokeScore: strokeScore, sizeScore: sizeScore,
       strokeHits: strokeHits, userStrokes: userStrokes, refStrokes: refStrokes, userAspect: userAspect,
-      refAspect: refAspect, sizeFactor: sizeFactor, adjustments: [...adjustments, adj]);
+      refAspect: refAspect, sizeFactor: sizeFactor, adjustments: [...adjustments, adj],
+      alignmentScore: alignmentScore, shapeModelUsed: shapeModelUsed);
 }
 
 /// One graded criterion: its 0-1 [score] and its share of the final [weight].
@@ -115,7 +123,8 @@ class StrictEvaluationResult extends EvaluationResult {
             shapeScore: r.shapeScore, smoothnessScore: r.smoothnessScore, precisionScore: r.precisionScore,
             proportionScore: r.proportionScore, accuracy: r.accuracy, strokeScore: r.strokeScore, sizeScore: r.sizeScore,
             strokeHits: r.strokeHits, userStrokes: r.userStrokes, refStrokes: r.refStrokes, userAspect: r.userAspect,
-            refAspect: r.refAspect, sizeFactor: r.sizeFactor, adjustments: r.adjustments);
+            refAspect: r.refAspect, sizeFactor: r.sizeFactor, adjustments: r.adjustments,
+            alignmentScore: r.alignmentScore, shapeModelUsed: r.shapeModelUsed);
 }
 
 class _BBox {
@@ -313,7 +322,7 @@ double _strokeCountPenalty(int rc, int uc) {
 String? getActionableTip(EvaluationResult r, String letterId) {
   if (r.stars >= 3) return null;
   final tips = improvementTips(r, AppData.strokeTemplates[letterId]?.character ?? '', max: 1);
-  return tips.isEmpty ? 'Tip: Almost there! One more careful try.' : 'Tip: ${tips.first.title} — ${tips.first.detail}';
+  return tips.isEmpty ? t('strokeEvaluator.tipAlmostThereOneMore') : 'Tip: ${tips.first.title} — ${tips.first.detail}';
 }
 
 StrokeTemplate? _findByChar(String ch) {
@@ -328,6 +337,18 @@ StrokeTemplate? templateForCharacter(String ch) {
   if (exact != null || ch.isEmpty) return exact;
   return _findByChar(ch.substring(0, 1));
 }
+
+// Matra shapes above the header line (y = 0.15), traced from the Tiro
+// Devanagari glyphs: they rise to about a third of the letter's height above
+// the line and are drawn as smooth curves, not ticks.
+const _iiHook = [Pt(0.3, 0.15), Pt(0.33, 0.05), Pt(0.4, -0.04), Pt(0.5, -0.09), Pt(0.62, -0.09),
+    Pt(0.73, -0.05), Pt(0.81, 0.02), Pt(0.85, 0.09), Pt(0.86, 0.15)];
+const _iHook = [Pt(0.14, 0.15), Pt(0.15, 0.09), Pt(0.19, 0.02), Pt(0.27, -0.05), Pt(0.38, -0.09),
+    Pt(0.5, -0.09), Pt(0.61, -0.05), Pt(0.7, 0.02), Pt(0.76, 0.09), Pt(0.78, 0.15)];
+const _flagOnStem = [Pt(0.7, -0.12), Pt(0.76, -0.09), Pt(0.81, -0.03), Pt(0.84, 0.06), Pt(0.86, 0.15)];
+const _secondFlagOnStem = [Pt(0.6, -0.12), Pt(0.66, -0.09), Pt(0.71, -0.03), Pt(0.74, 0.06), Pt(0.76, 0.15)];
+const _flagOnLetter = [Pt(0.4, -0.12), Pt(0.46, -0.09), Pt(0.51, -0.03), Pt(0.54, 0.06), Pt(0.56, 0.15)];
+const _secondFlagOnLetter = [Pt(0.54, -0.12), Pt(0.6, -0.09), Pt(0.65, -0.03), Pt(0.68, 0.06), Pt(0.7, 0.15)];
 
 /// Reference strokes for any written block: a letter's own template, or for a
 /// consonant + matra (की, रा, मो, ड़) the base letter with the matra's strokes
@@ -354,12 +375,17 @@ List<List<Pt>>? strokesForText(String text) {
   for (final m in marks.split('')) {
     switch (m) {
       case 'ा': out.add(const [Pt(0.86, 0.15), Pt(0.86, 0.85)]);
-      case 'ी': out.addAll(const [[Pt(0.86, 0.15), Pt(0.86, 0.85)], [Pt(0.86, 0.15), Pt(0.72, 0.02), Pt(0.48, 0.02), Pt(0.36, 0.15)]]);
-      case 'ि': out.addAll(const [[Pt(0.14, 0.15), Pt(0.14, 0.85)], [Pt(0.14, 0.15), Pt(0.3, 0.02), Pt(0.55, 0.02), Pt(0.68, 0.15)]]);
-      case 'ो': out.addAll(const [[Pt(0.86, 0.15), Pt(0.86, 0.85)], [Pt(0.86, 0.15), Pt(0.74, 0.0)]]);
-      case 'ौ': out.addAll(const [[Pt(0.86, 0.15), Pt(0.86, 0.85)], [Pt(0.86, 0.15), Pt(0.74, 0.0)], [Pt(0.78, 0.15), Pt(0.66, 0.0)]]);
-      case 'े': out.add(const [Pt(0.55, 0.15), Pt(0.4, 0.0)]);
-      case 'ै': out.addAll(const [[Pt(0.55, 0.15), Pt(0.4, 0.0)], [Pt(0.68, 0.15), Pt(0.53, 0.0)]]);
+      // ी: the stem, then the hook — it starts on the header line over the
+      // letter, rises well above the line and comes down into the stem.
+      case 'ी': out.addAll(const [[Pt(0.86, 0.15), Pt(0.86, 0.85)], _iiHook]);
+      // ि: the stem on the left, its hook rising from the stem and coming
+      // down on the header line over the letter.
+      case 'ि': out.addAll(const [[Pt(0.14, 0.15), Pt(0.14, 0.85)], _iHook]);
+      // ो / ौ: the ा stem with one / two curved flags above the line.
+      case 'ो': out.addAll(const [[Pt(0.86, 0.15), Pt(0.86, 0.85)], _flagOnStem]);
+      case 'ौ': out.addAll(const [[Pt(0.86, 0.15), Pt(0.86, 0.85)], _flagOnStem, _secondFlagOnStem]);
+      case 'े': out.add(_flagOnLetter);
+      case 'ै': out.addAll(const [_flagOnLetter, _secondFlagOnLetter]);
       case 'ु': out.add(const [Pt(0.5, 0.86), Pt(0.4, 0.95), Pt(0.5, 1.0), Pt(0.6, 0.96)]);
       case 'ू': out.add(const [Pt(0.45, 0.86), Pt(0.6, 0.93), Pt(0.45, 1.0)]);
       case 'ं': out.add(const [Pt(0.62, 0.04), Pt(0.63, 0.05)]);
@@ -399,7 +425,7 @@ StrictEvaluationResult evaluateLetterStrict(List<List<Offset>> paths, String cha
   final wrong = best.character != character && best.result.accuracy >= result.accuracy + 12;
   final shown = wrong && result.accuracy > kOtherLetterCap
       ? result.adjusted(kOtherLetterCap,
-          ScoreAdjustment('Reads as ${best.character}, not $character', kOtherLetterCap - result.accuracy))
+          ScoreAdjustment(t('strokeEvaluator.readsAsNot', {'character': best.character, 'character2': character}), kOtherLetterCap - result.accuracy))
       : result;
   return StrictEvaluationResult(shown, !wrong, wrong ? best.character : null);
 }
@@ -419,14 +445,14 @@ Future<StrictEvaluationResult> evaluateLetterWithModel(
   // Recognised: start again from the plain shape score, without the cap.
   final base = evaluateStrokesByCharacter(paths, character, canvasSize);
   final shown = base.accuracy < kRecognisedFloor
-      ? base.adjusted(kRecognisedFloor, ScoreAdjustment('Recognised as $character', kRecognisedFloor - base.accuracy))
+      ? base.adjusted(kRecognisedFloor, ScoreAdjustment(t('strokeEvaluator.recognisedAs', {'character': character}), kRecognisedFloor - base.accuracy))
       : base;
   return StrictEvaluationResult(shown, true, null);
 }
 
 EvaluationResult evaluateStrokes(List<List<Offset>> userPaths, String letterId, double canvasSize) {
   final template = AppData.strokeTemplates[letterId];
-  if (template == null) return const EvaluationResult(0, 0, 0, 1, 'Letter template not found.');
+  if (template == null) return EvaluationResult(0, 0, 0, 1, t('strokeEvaluator.letterTemplateNotFound'));
   return evaluateAgainst(userPaths, template.strokes, canvasSize);
 }
 
@@ -492,7 +518,7 @@ EvaluationResult evaluateAgainst(List<List<Offset>> userPaths, List<List<Pt>> re
   var raw = <List<Pt>>[
     for (final s in userPaths) if (s.isNotEmpty) [for (final o in s) Pt(o.dx, o.dy)],
   ];
-  if (raw.isEmpty) return const EvaluationResult(0, 0, 0, 1, 'No strokes detected. Please draw the letter.');
+  if (raw.isEmpty) return EvaluationResult(0, 0, 0, 1, t('strokeEvaluator.noStrokesDetectedPleaseDraw'));
   final userBox = _bbox(raw.expand((e) => e));
   // A drawing smaller than ~12 % of the canvas is too tiny to read.
   final sizeFactor = canvasSize <= 0 ? 1.0
@@ -587,14 +613,14 @@ double _strokeCountScore(int rc, int uc) {
 }
 
 String _feedbackFor(int acc) => acc >= 90
-    ? 'Excellent! Your letter looks great!'
+    ? t('strokeEvaluator.excellentYourLetterLooksGreat')
     : acc >= 80
-        ? 'Very good! Just a small detail to fix.'
+        ? t('strokeEvaluator.veryGoodJustASmall')
         : acc >= 70
-            ? 'Good effort! A bit more practice will make it perfect.'
+            ? t('strokeEvaluator.goodEffortABitMore')
             : acc >= 50
-                ? 'Keep practicing! Focus on the shape and direction of the strokes.'
-                : "This doesn't match the letter yet. Try again!";
+                ? t('strokeEvaluator.keepPracticingFocusOnThe')
+                : t('strokeEvaluator.thisDoesnTMatchThe');
 
 /// Cheap live-accuracy check (kept for callers that only need coverage).
 double quickTracingAccuracy(List<List<Offset>> userPaths, String letterId) =>
@@ -617,6 +643,48 @@ class GradedResult {
 /// What the handwriting model said about an attempt.
 enum ModelVerdict { unavailable, confirmed, plausible, otherLetter }
 
+/// How the shape model's raw outputs map onto criterion scores: (raw value
+/// scored 0 %, raw value scored 100 %), like the stroke checks' calibration.
+/// Tuned so neat generated handwriting scores ~100 % (tool/shape_model).
+const kModelShapeCal = (0.30, 0.80), kModelPartsCal = (0.65, 0.97), kModelCleanCal = (0.70, 0.97),
+    kModelProportionCal = (0.35, 0.85), kModelAlignCal = (0.30, 0.80);
+
+/// Share each side has in a blended criterion: the shape model's view vs the
+/// stroke checks'.
+const kModelShare = 0.5;
+
+/// [r] (stroke checks) with the shape model's view [m] blended in: shape,
+/// parts drawn (overall and per stroke), clean lines and proportion are each
+/// half model, half stroke checks; size also counts how well the letter sits
+/// on the lines. Direction and stroke count stay with the stroke checks — a
+/// picture can't show them. [target] is the letter's 0..1 strokes.
+EvaluationResult blendWithShapeModel(EvaluationResult r, ShapeAssessment m, List<List<Pt>> target) {
+  double mix(double strokes, double model) => (strokes * (1 - kModelShare) + model * kModelShare).clampD(0.0, 1.0);
+  final shape = mix(r.shapeScore, _cal(m.shape, kModelShapeCal.$1, kModelShapeCal.$2));
+  final coverage = mix(r.coverageScore, _cal(1 - m.missing, kModelPartsCal.$1, kModelPartsCal.$2));
+  final precision = mix(r.precisionScore, _cal(1 - m.extra, kModelCleanCal.$1, kModelCleanCal.$2));
+  final proportion = mix(r.proportionScore, _cal(m.proportion, kModelProportionCal.$1, kModelProportionCal.$2));
+  final alignment = _cal(m.alignment, kModelAlignCal.$1, kModelAlignCal.$2);
+  final size = mix(r.sizeScore, alignment);
+  final strokeMiss = m.strokeMissing(target);
+  final hits = [
+    for (int i = 0; i < r.strokeHits.length; i++)
+      i < strokeMiss.length ? mix(r.strokeHits[i], (1 - strokeMiss[i] * 2).clampD(0.0, 1.0)) : r.strokeHits[i],
+  ];
+  final blended = EvaluationResult(0, coverage, r.directionScore, r.strokeCountPenalty, '',
+      shapeScore: shape, smoothnessScore: r.smoothnessScore, precisionScore: precision, proportionScore: proportion,
+      strokeScore: r.strokeScore, sizeScore: size);
+  final acc = blended.weightedScore;
+  return EvaluationResult(starsForAccuracy(acc), coverage, r.directionScore, r.strokeCountPenalty, _feedbackFor(acc),
+      shapeScore: shape, smoothnessScore: r.smoothnessScore, precisionScore: precision, proportionScore: proportion,
+      accuracy: acc, strokeScore: r.strokeScore, sizeScore: size, strokeHits: hits, userStrokes: r.userStrokes,
+      refStrokes: r.refStrokes, userAspect: r.userAspect, refAspect: r.refAspect, sizeFactor: r.sizeFactor,
+      alignmentScore: alignment, shapeModelUsed: true);
+}
+
+/// Below this the shape model is sure the drawing isn't the target letter.
+const kModelOtherLetter = 0.08;
+
 /// Grades one written letter. The shape score comes from [evaluateStrokes];
 /// then a second opinion decides whether it is the right letter at all — the
 /// on-device ML Kit model when it is ready, otherwise matching against every
@@ -625,8 +693,13 @@ enum ModelVerdict { unavailable, confirmed, plausible, otherLetter }
 /// size, direction) and compares with [previousAccuracy].
 Future<GradedResult> gradeWriting(List<List<Offset>> paths, String letterId, double canvasSize,
     {int? previousAccuracy}) async {
-  final r = evaluateStrokes(paths, letterId, canvasSize);
+  var r = evaluateStrokes(paths, letterId, canvasSize);
   final character = AppData.strokeTemplates[letterId]?.character ?? '';
+  // The on-device shape model (Android/iOS) refines shape, parts, clean
+  // lines, proportion and placement; without it the stroke checks stand alone.
+  final target = AppData.strokeTemplates[letterId]?.strokes ?? const <List<Pt>>[];
+  final shapeView = await ShapeModel.assess(paths, canvasSize, target);
+  if (shapeView != null) r = blendWithShapeModel(r, shapeView, target);
   var acc = r.accuracy;
   String? otherLetter;
   var verdict = ModelVerdict.unavailable;
@@ -648,20 +721,31 @@ Future<GradedResult> gradeWriting(List<List<Offset>> paths, String letterId, dou
     final strict = evaluateLetterStrict(paths, character, canvasSize);
     if (!strict.isTargetBestMatch) otherLetter = strict.bestMatchCharacter;
   }
+  // Without the handwriting recogniser, a shape model that is sure this
+  // isn't the letter still caps the score (it can't name the other letter).
+  final notThisLetter = verdict == ModelVerdict.unavailable && otherLetter == null &&
+      shapeView != null && shapeView.same < kModelOtherLetter;
   var graded = r;
-  if (otherLetter != null && acc > kOtherLetterCap) {
-    graded = graded.adjusted(kOtherLetterCap, ScoreAdjustment('Reads as $otherLetter, not $character', kOtherLetterCap - acc));
+  if (notThisLetter && acc > kOtherLetterCap) {
+    graded = graded.adjusted(kOtherLetterCap,
+        ScoreAdjustment(t('strokeEvaluator.doesNotLookLike', {'character': character}), kOtherLetterCap - acc));
+  } else if (otherLetter != null && acc > kOtherLetterCap) {
+    graded = graded.adjusted(kOtherLetterCap, ScoreAdjustment(t('strokeEvaluator.readsAsNot2', {'otherLetter': otherLetter, 'character': character}), kOtherLetterCap - acc));
   } else if (verdict == ModelVerdict.confirmed && acc < kRecognisedFloor) {
     // The handwriting model read it as the right letter: it is legible, so
     // an unusual (but valid) style is not marked as a fail.
-    graded = graded.adjusted(kRecognisedFloor, ScoreAdjustment('Recognised as $character', kRecognisedFloor - acc));
+    graded = graded.adjusted(kRecognisedFloor, ScoreAdjustment(t('strokeEvaluator.recognisedAs', {'character': character}), kRecognisedFloor - acc));
   }
   acc = graded.accuracy;
 
   final (feedback, tip) = describeAttempt(graded, character,
       previousAccuracy: previousAccuracy, otherLetter: otherLetter, verdict: verdict);
-  return GradedResult(graded.stars, feedback, tip, verdict == ModelVerdict.unavailable ? 'algorithmic' : 'ml-kit',
-      otherLetter, null, r.coverageScore, accuracy: acc, detail: graded);
+  final source = [
+    verdict == ModelVerdict.unavailable ? 'algorithmic' : 'ml-kit',
+    if (shapeView != null) 'shape-cnn',
+  ].join('+');
+  return GradedResult(graded.stars, feedback, tip, source, otherLetter, shapeView?.same, r.coverageScore,
+      accuracy: acc, detail: graded);
 }
 
 /// Highest score for writing a different letter (1★), and the lowest score
@@ -685,13 +769,13 @@ const kTipsThreshold = 70;
 /// plain words what went wrong and how to fix it. Only criteria that cost at
 /// least 3 points get a tip, so the advice always matches a real mistake.
 List<ImprovementTip> improvementTips(EvaluationResult r, String character, {String? otherLetter, int max = 3}) {
-  final name = character.isEmpty ? 'the letter' : character;
+  final name = character.isEmpty ? t('strokeEvaluator.theLetter') : character;
   final tips = <ImprovementTip>[];
   int lost(double score, double weight) => ((1 - score.clampD(0.0, 1.0)) * weight * 100).round();
   const w = criterionWeights;
   if (otherLetter != null) {
-    tips.add(ImprovementTip('Letter', 'This reads as $otherLetter',
-        'Compare $name and $otherLetter in the model — look for the curve, loop or line that makes them different.',
+    tips.add(ImprovementTip(t('strokeEvaluator.letter'), t('strokeEvaluator.thisReadsAs', {'otherLetter': otherLetter}),
+        t('strokeEvaluator.compareAndInTheModel', {'name': name, 'otherLetter': otherLetter}),
         r.adjustments.fold(0, (a, x) => a - math.min(0, x.points))));
   }
   int weakest = -1;
@@ -701,45 +785,46 @@ List<ImprovementTip> improvementTips(EvaluationResult r, String character, {Stri
   final parts = lost(r.coverageScore, w[1]);
   if (parts >= 3) {
     tips.add(weakest >= 0 && r.strokeHits.length > 1 && r.strokeHits[weakest] < 0.65
-        ? ImprovementTip('All parts drawn', 'Stroke ${weakest + 1} is missing or off',
-            'Stroke ${weakest + 1} (${_strokeColourNames[weakest % _strokeColourNames.length]} in the guide) only lines up '
-                '${(r.strokeHits[weakest] * 100).round()}%. Watch it in the hint, then draw it fully.', parts, stroke: weakest)
-        : ImprovementTip('All parts drawn', 'Some parts are missing',
-            'Draw every part of $name — the header line on top, every curve and any dot.', parts));
+        ? ImprovementTip(t('strokeEvaluator.allPartsDrawn'), t('strokeEvaluator.strokeIsMissingOrOff', {'value': weakest + 1}),
+            t('strokeEvaluator.strokeInTheGuideOnly', {'value': weakest + 1, 'value2': _strokeColourNames[weakest % _strokeColourNames.length], 'value3': (r.strokeHits[weakest] * 100).round()}), parts, stroke: weakest)
+        : ImprovementTip(t('strokeEvaluator.allPartsDrawn'), t('strokeEvaluator.somePartsAreMissing'),
+            t('strokeEvaluator.drawEveryPartOfThe', {'name': name}), parts));
   }
   final shape = lost(r.shapeScore, w[0]);
   if (shape >= 3) {
-    tips.add(ImprovementTip('Shape', 'Make the curves closer to the model',
-        'Go slowly on the round parts and keep loops closed. It is fine if it does not look exactly like print — '
-            'it should just be clearly $name.', shape));
+    tips.add(ImprovementTip(t('strokeEvaluator.shape'), t('strokeEvaluator.makeTheCurvesCloserTo'),
+        t('strokeEvaluator.goSlowlyOnTheRound', {'name': name}), shape));
   }
   final clean = lost(r.precisionScore, w[2]);
   if (clean >= 3) {
-    tips.add(ImprovementTip('No extra lines', 'Remove extra lines',
-        'Some ink is outside the letter. Use Undo for a stray line instead of drawing over it.', clean));
+    tips.add(ImprovementTip(t('strokeEvaluator.noExtraLines'), t('strokeEvaluator.removeExtraLines'),
+        t('strokeEvaluator.someInkIsOutsideThe'), clean));
   }
   final prop = lost(r.proportionScore, w[3]);
   if (prop >= 3) {
-    tips.add(ImprovementTip('Proportion', r.userAspect > r.refAspect ? 'A bit too wide' : 'A bit too tall and thin',
+    tips.add(ImprovementTip(t('strokeEvaluator.proportion'), r.userAspect > r.refAspect ? t('strokeEvaluator.aBitTooWide') : t('strokeEvaluator.aBitTooTallAnd'),
         r.userAspect > r.refAspect
-            ? 'Make $name a little narrower — let it hang from the header line down to the base line.'
-            : 'Give $name a little more width so its parts do not squeeze together.', prop));
+            ? t('strokeEvaluator.makeALittleNarrowerLet', {'name': name})
+            : t('strokeEvaluator.giveALittleMoreWidth', {'name': name}), prop));
   }
   final dir = lost(r.directionScore, w[4]);
   if (dir >= 3) {
-    tips.add(ImprovementTip('Direction', 'Start each stroke at its green dot',
-        'A stroke went the other way round. Any direction is readable, but the usual one makes writing faster.', dir));
+    tips.add(ImprovementTip(t('strokeEvaluator.direction'), t('strokeEvaluator.startEachStrokeAtIts'),
+        t('strokeEvaluator.aStrokeWentTheOther'), dir));
   }
   final strokes = lost(r.strokeScore, w[5]);
   if (strokes >= 3 && r.refStrokes > 0) {
-    tips.add(ImprovementTip('Stroke count', 'Use ${r.refStrokes} ${r.refStrokes == 1 ? 'stroke' : 'strokes'}',
+    tips.add(ImprovementTip(t('strokeEvaluator.strokeCount'), tn('strokeEvaluator.useStrokes', r.refStrokes),
         r.userStrokes < r.refStrokes
-            ? 'You drew ${r.userStrokes}. Lift your finger between the parts of $name.'
-            : 'You drew ${r.userStrokes}. Try fewer, longer strokes without stopping mid-line.', strokes));
+            ? t('strokeEvaluator.youDrewLiftYourFinger', {'userStrokes': r.userStrokes, 'name': name})
+            : t('strokeEvaluator.youDrewTryFewerLonger', {'userStrokes': r.userStrokes}), strokes));
   }
   final size = lost(r.sizeScore, w[6]);
   if (size >= 3) {
-    tips.add(ImprovementTip('Size', 'Write it bigger', 'Fill most of the box so every part is clear.', size));
+    tips.add(r.alignmentScore < 0.6 && r.sizeFactor >= 0.85
+        ? ImprovementTip(t('strokeEvaluator.size'), t('strokeEvaluator.sitOnTheLines'),
+            t('strokeEvaluator.sitOnTheLinesDetail', {'name': name}), size)
+        : ImprovementTip(t('strokeEvaluator.size'), t('strokeEvaluator.writeItBigger'), t('strokeEvaluator.fillMostOfTheBox'), size));
   }
   tips.sort((a, b) => b.pointsLost.compareTo(a.pointsLost));
   return tips.take(max).toList();
@@ -757,14 +842,14 @@ const _strokeColourNames = ['red', 'blue', 'green', 'purple', 'orange'];
     {int? previousAccuracy, String? otherLetter, ModelVerdict verdict = ModelVerdict.unavailable}) {
   final acc = r.accuracy;
   final headline = acc >= 90
-      ? _pick(['Excellent!', 'Beautiful writing!', 'शाबाश! Spot on.', 'Perfect strokes!', 'That looks just like the model!'])
+      ? _pick([t('strokeEvaluator.excellent'), t('strokeEvaluator.beautifulWriting'), t('strokeEvaluator.spotOn'), t('strokeEvaluator.perfectStrokes'), t('strokeEvaluator.thatLooksJustLikeThe')])
       : acc >= 80
-          ? _pick(['Very good!', 'Great control!', 'Nearly perfect!', 'Really neat!'])
+          ? _pick([t('strokeEvaluator.veryGood'), t('strokeEvaluator.greatControl'), t('strokeEvaluator.nearlyPerfect'), t('strokeEvaluator.reallyNeat')])
           : acc >= 70
-              ? _pick(['Good job!', 'Nice work!', "You're getting it!", 'Well done!'])
+              ? _pick([t('strokeEvaluator.goodJob'), t('strokeEvaluator.niceWork'), t('strokeEvaluator.youReGettingIt'), t('strokeEvaluator.wellDone')])
               : acc >= 50
-                  ? _pick(['Getting closer.', 'Not bad — keep going.', 'Halfway there.', 'Good try.'])
-                  : _pick(["Let's try that again.", 'Not quite yet.', 'Have another go.', 'Almost — one more try.']);
+                  ? _pick([t('strokeEvaluator.gettingCloser'), t('strokeEvaluator.notBadKeepGoing'), t('strokeEvaluator.halfwayThere'), t('strokeEvaluator.goodTry')])
+                  : _pick([t('strokeEvaluator.letSTryThatAgain'), t('strokeEvaluator.notQuiteYet'), t('strokeEvaluator.haveAnotherGo'), t('strokeEvaluator.almostOneMoreTry')]);
 
   final issues = <String>[];
   final hits = r.strokeHits;
@@ -772,67 +857,68 @@ const _strokeColourNames = ['red', 'blue', 'green', 'purple', 'orange'];
   for (int i = 0; i < hits.length; i++) {
     if (weakest < 0 || hits[i] < hits[weakest]) weakest = i;
   }
-  final name = character.isEmpty ? 'this letter' : character;
+  final name = character.isEmpty ? t('strokeEvaluator.thisLetter') : character;
 
   if (otherLetter != null) {
     issues.add(_pick([
-      'This looks more like $otherLetter than $name. Check the model and try again.',
-      "That reads as $otherLetter, not $name — look closely at how they're different.",
+      t('strokeEvaluator.thisLooksMoreLikeThan', {'otherLetter': otherLetter, 'name': name}),
+      t('strokeEvaluator.thatReadsAsNotLook', {'otherLetter': otherLetter, 'name': name}),
     ]));
   }
   if (r.refStrokes > 0 && r.userStrokes < r.refStrokes) {
-    issues.add('You drew ${r.userStrokes} ${r.userStrokes == 1 ? 'stroke' : 'strokes'} — $name needs ${r.refStrokes}. '
-        'Lift your finger between strokes.');
+    issues.add(tn('strokeEvaluator.youDrewNeedsLift', r.userStrokes, {'name': name, 'needed': r.refStrokes}));
   } else if (r.refStrokes > 0 && r.userStrokes > r.refStrokes + 1) {
-    issues.add('You used ${r.userStrokes} strokes; $name is written in ${r.refStrokes}. Try fewer, longer strokes.');
+    issues.add(t('strokeEvaluator.youUsedStrokesIsWritten', {'userStrokes': r.userStrokes, 'name': name, 'refStrokes': r.refStrokes}));
   }
   if (r.sizeFactor < 0.85) {
-    issues.add(_pick(["It's quite small — fill more of the box.", 'Write it bigger so every part is clear.']));
+    issues.add(_pick([t('strokeEvaluator.itSQuiteSmallFill'), t('strokeEvaluator.writeItBiggerSoEvery')]));
+  } else if (r.alignmentScore < 0.6) {
+    issues.add(t('strokeEvaluator.sitOnTheLinesDetail', {'name': name}));
   }
   if (weakest >= 0 && hits.length > 1 && hits[weakest] < 0.65) {
     final colour = _strokeColourNames[weakest % _strokeColourNames.length];
     issues.add(_pick([
-      'Stroke ${weakest + 1} ($colour) is the furthest off — only ${(hits[weakest] * 100).round()}% of it lines up.',
-      'Look at stroke ${weakest + 1}, the $colour one: it misses most of its path.',
+      t('strokeEvaluator.strokeIsTheFurthestOff', {'value': weakest + 1, 'colour': colour, 'value2': (hits[weakest] * 100).round()}),
+      t('strokeEvaluator.lookAtStrokeTheOne', {'value': weakest + 1, 'colour': colour}),
     ]));
   } else if (r.coverageScore < 0.6) {
-    issues.add('Some parts are missing — draw every part, including the line on top.');
+    issues.add(t('strokeEvaluator.somePartsAreMissingDraw'));
   }
   if (r.directionScore < 0.6) {
     issues.add(_pick([
-      'A stroke went the wrong way — start at the green dot and follow the arrows.',
-      'Check the direction: each stroke starts at its green dot.',
+      t('strokeEvaluator.aStrokeWentTheWrong'),
+      t('strokeEvaluator.checkTheDirectionEachStroke'),
     ]));
   }
   if (r.proportionScore < 0.65) {
     issues.add(r.userAspect > r.refAspect
-        ? 'It came out too wide — make it a little narrower and taller.'
-        : 'It came out too tall and thin — give it a little more width.');
+        ? t('strokeEvaluator.itCameOutTooWide')
+        : t('strokeEvaluator.itCameOutTooTall'));
   }
-  if (r.precisionScore < 0.65) issues.add('There are extra lines outside the letter — keep to the shape.');
+  if (r.precisionScore < 0.65) issues.add(t('strokeEvaluator.thereAreExtraLinesOutside'));
   if (r.shapeScore < 0.7) {
-    issues.add(_pick(['The curves are a little off — slow down on the round parts.', 'Trace the curves more slowly and smoothly.']));
+    issues.add(_pick([t('strokeEvaluator.theCurvesAreALittle'), t('strokeEvaluator.traceTheCurvesMoreSlowly')]));
   }
 
   final parts = <String>[headline];
   if (acc >= 90 || issues.isEmpty) {
     parts.add(_pick([
-      'Shape ${(r.shapeScore * 100).round()}%, direction ${(r.directionScore * 100).round()}%.',
-      'Every stroke lines up with the model.',
-      'Clean strokes in the right order.',
+      t('strokeEvaluator.shapeDirection', {'value': (r.shapeScore * 100).round(), 'value2': (r.directionScore * 100).round()}),
+      t('strokeEvaluator.everyStrokeLinesUpWith'),
+      t('strokeEvaluator.cleanStrokesInTheRight'),
     ]));
   } else {
     parts.add(issues.first);
   }
-  if (verdict == ModelVerdict.confirmed) parts.add('✓ Recognised as $name.');
+  if (verdict == ModelVerdict.confirmed) parts.add(t('strokeEvaluator.recognisedAs2', {'name': name}));
   if (previousAccuracy != null) {
     final diff = acc - previousAccuracy;
     if (diff >= 5) {
-      parts.add(_pick(['That is $diff% better than your last try!', 'Up $diff% from last time — great progress!']));
+      parts.add(_pick([t('strokeEvaluator.thatIsBetterThanYour', {'diff': diff}), t('strokeEvaluator.upFromLastTimeGreat', {'diff': diff})]));
     } else if (diff <= -5) {
-      parts.add('A little below your last try (${diff.abs()}% lower) — take it slowly.');
+      parts.add(t('strokeEvaluator.aLittleBelowYourLast', {'value': diff.abs()}));
     }
   }
-  final tip = acc < 90 && issues.length > 1 ? 'Tip: ${issues[1]}' : null;
+  final tip = acc < 90 && issues.length > 1 ? t('strokeEvaluator.tip', {'value': issues[1]}) : null;
   return (parts.join(' '), tip);
 }

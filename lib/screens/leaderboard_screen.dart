@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../store/app_store.dart';
 import '../theme/app_theme.dart';
 import '../theme/palette.dart';
+import '../l10n.dart';
 
 class _Entry {
   final String id, name; final int stars, streak, level; final bool isMe;
@@ -45,7 +46,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
             icon: Icon(Icons.chevron_left, size: 24, color: AppColors.textPrimary), onPressed: () => Navigator.of(context).maybePop())),
         Expanded(child: Column(children: [
           Text('Leaderboard', style: Fonts.display(20, color: AppColors.textPrimary, w: FontWeight.w800)),
-          Text('लीडरबोर्ड', style: Fonts.hindi(12, color: AppColors.textSecondary)),
+          Text(t('leaderboard.liidaraborda'), style: Fonts.hindi(12, color: AppColors.textSecondary)),
         ])),
         const SizedBox(width: 40),
       ])),
@@ -56,15 +57,15 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
             margin: const EdgeInsets.fromLTRB(Sp.lg, 0, Sp.lg, Sp.md), padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(9999), border: Border.all(color: AppColors.border)),
             child: Row(children: [
-              Expanded(child: _tab('stars', Icons.star, 'Stars')), const SizedBox(width: 4),
-              Expanded(child: _tab('streak', Icons.local_fire_department, 'Streak')),
+              Expanded(child: _tab('stars', Icons.star, t('common.stars2'))), const SizedBox(width: 4),
+              Expanded(child: _tab('streak', Icons.local_fire_department, t('leaderboard.streak'))),
             ]),
           ),
           Container(
             margin: const EdgeInsets.fromLTRB(Sp.md, 0, Sp.md, Sp.md), padding: const EdgeInsets.all(Sp.lg),
             decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(Rad.xl2), boxShadow: softShadow(AppColors.primary)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Opacity(opacity: 0.9, child: Text('Your Rank', style: Fonts.body(12, w: FontWeight.w700, color: AppColors.textOnPrimary))),
+              Opacity(opacity: 0.9, child: Text(t('leaderboard.yourRank'), style: Fonts.body(12, w: FontWeight.w700, color: AppColors.textOnPrimary))),
               const SizedBox(height: Sp.xs),
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                 Text('#$rank', style: Fonts.display(34, color: AppColors.textOnPrimary, w: FontWeight.w800)),
@@ -121,7 +122,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('${e.name} ${e.isMe ? '(You)' : ''}',
                 style: e.isMe ? Fonts.body(16, w: FontWeight.w700, color: AppColors.primaryDark) : Fonts.body(16, color: AppColors.textPrimary)),
-            Text('Level ${e.level}', style: Fonts.body(12, color: AppColors.textSecondary)),
+            Text(t('leaderboard.level', {'level': e.level}), style: Fonts.body(12, color: AppColors.textSecondary)),
           ])),
           const SizedBox(width: Sp.sm),
           Text('${tab == 'stars' ? e.stars : e.streak}', style: Fonts.body(18, w: FontWeight.w800, color: AppColors.textPrimary)),

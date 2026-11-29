@@ -6,6 +6,7 @@ import '../theme/palette.dart';
 import '../util/num_ext.dart';
 import 'draw_canvas.dart';
 import 'toy_button.dart';
+import '../l10n.dart';
 
 /// HeaderBar.tsx
 class HeaderBar extends StatelessWidget {
@@ -196,7 +197,7 @@ Future<void> showInfoDialog(BuildContext context, String title, String message, 
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Rad.xl)),
       title: Text(title, style: Fonts.display(20)),
       content: Text(message, style: Fonts.body(15, color: AppColors.textSecondary)),
-      actions: [for (final a in (actions ?? [('OK', null)]))
+      actions: [for (final a in (actions ?? [(t('common.ok'), null)]))
         // Close the dialog with ITS OWN context: the caller's context resolves to the
         // tab's nested Navigator, so popping with it removed the screen under the
         // dialog (and, on a tab's root screen, emptied the Navigator -> crash).
@@ -275,17 +276,18 @@ class SoftPill extends StatelessWidget {
 }
 
 /// utils/confirm.ts — promise-based confirmation dialog.
-Future<bool> confirmDialog(BuildContext context, {required String title, String? message, String confirmLabel = 'OK',
-    String cancelLabel = 'Cancel', bool destructive = false}) async {
+Future<bool> confirmDialog(BuildContext context, {required String title, String? message, String? confirmLabel,
+    String? cancelLabel, bool destructive = false}) async {
+  final okLabel = confirmLabel ?? t('common.ok'), noLabel = cancelLabel ?? t('common.cancel2');
   final r = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
     backgroundColor: AppColors.surface,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Rad.xl)),
     title: Text(title, style: Fonts.display(20)),
     content: message == null ? null : Text(message, style: Fonts.body(15, color: AppColors.textSecondary)),
     actions: [
-      TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(cancelLabel, style: Fonts.body(15, w: FontWeight.w800, color: AppColors.primary))),
+      TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(noLabel, style: Fonts.body(15, w: FontWeight.w800, color: AppColors.primary))),
       TextButton(onPressed: () => Navigator.of(ctx).pop(true),
-          child: Text(confirmLabel, style: Fonts.body(15, w: FontWeight.w800, color: destructive ? AppColors.error : AppColors.primary))),
+          child: Text(okLabel, style: Fonts.body(15, w: FontWeight.w800, color: destructive ? AppColors.error : AppColors.primary))),
     ],
   ));
   return r ?? false;
@@ -355,11 +357,12 @@ class StatTile extends StatelessWidget {
 class SessionCompleteCard extends StatelessWidget {
   final String emoji, title; final String? message;
   final int stars; final List<(String, String)> stats;
-  final String retryLabel, doneLabel;
+  /// Button labels; default to "Try Again" / "Back to Menu" in the app language.
+  final String? retryLabel, doneLabel;
   final VoidCallback onRetry, onDone;
   final Widget? extra;
   const SessionCompleteCard({super.key, required this.emoji, required this.title, required this.stars,
-      this.stats = const [], this.message, this.retryLabel = 'Try Again', this.doneLabel = 'Back to Menu',
+      this.stats = const [], this.message, this.retryLabel, this.doneLabel,
       required this.onRetry, required this.onDone, this.extra});
 
   @override
@@ -396,9 +399,9 @@ class SessionCompleteCard extends StatelessWidget {
             ),
             const SizedBox(height: Sp.lg),
             PopIn(delayMs: 420, child: Row(children: [
-              Expanded(child: ResultButton(label: retryLabel, icon: Icons.refresh, filled: false, onTap: onRetry)),
+              Expanded(child: ResultButton(label: retryLabel ?? t('common.tryAgain'), icon: Icons.refresh, filled: false, onTap: onRetry)),
               const SizedBox(width: Sp.sm),
-              Expanded(child: ResultButton(label: doneLabel, icon: Icons.home_rounded, filled: true, onTap: onDone)),
+              Expanded(child: ResultButton(label: doneLabel ?? t('common.backToMenu'), icon: Icons.home_rounded, filled: true, onTap: onDone)),
             ])),
           ]),
         ))),
@@ -486,7 +489,7 @@ class ScoreBreakdown extends StatelessWidget {
     final small = Fonts.body(11, w: FontWeight.w700, color: AppColors.textMuted);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
-        Expanded(child: Text('How your score adds up', style: Fonts.body(13, w: FontWeight.w800))),
+        Expanded(child: Text(t('common.howYourScoreAddsUp'), style: Fonts.body(13, w: FontWeight.w800))),
         SizedBox(width: 64, child: Text('points', textAlign: TextAlign.right, style: small)),
       ]),
       const SizedBox(height: 4),
@@ -516,7 +519,7 @@ class ScoreBreakdown extends StatelessWidget {
       ),
       Divider(height: 12, color: AppColors.border),
       Row(children: [
-        Expanded(child: Text('Accuracy', style: Fonts.body(13, w: FontWeight.w800))),
+        Expanded(child: Text(t('common.accuracy'), style: Fonts.body(13, w: FontWeight.w800))),
         Text('${r.accuracy}%', style: Fonts.body(13, w: FontWeight.w800, color: AppColors.primaryDark)),
       ]),
     ]);
@@ -542,7 +545,7 @@ class ImprovementPanel extends StatelessWidget {
           Row(children: [
             Icon(Icons.auto_awesome, size: 18, color: AppColors.primary),
             const SizedBox(width: Sp.xs),
-            Expanded(child: Text("You're close — here's how to make it clearer",
+            Expanded(child: Text(t('common.youReCloseHereS'),
                 style: Fonts.body(14, w: FontWeight.w800, color: AppColors.primaryDark))),
             if (reference != null) Container(
               width: 64, height: 64, margin: const EdgeInsets.only(left: Sp.sm),
@@ -554,7 +557,7 @@ class ImprovementPanel extends StatelessWidget {
           ]),
           const SizedBox(height: Sp.sm),
           if (tips.isEmpty)
-            Text('Write it slowly once more, following the model.', style: Fonts.body(13, color: AppColors.textSecondary)),
+            Text(t('common.writeItSlowlyOnceMore'), style: Fonts.body(13, color: AppColors.textSecondary)),
           for (int i = 0; i < tips.length; i++) Padding(
             padding: const EdgeInsets.only(bottom: Sp.sm),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -567,16 +570,16 @@ class ImprovementPanel extends StatelessWidget {
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(tips[i].title, style: Fonts.body(13.5, w: FontWeight.w800)),
                 Text(tips[i].detail, style: Fonts.body(13, color: AppColors.textSecondary, height: 1.35)),
-                Text('${tips[i].criterion} · cost ${tips[i].pointsLost} points',
+                Text(t('common.costPoints', {'value': tips[i].criterion, 'value2': tips[i].pointsLost}),
                     style: Fonts.body(11, w: FontWeight.w700, color: AppColors.textMuted)),
               ])),
             ]),
           ),
           if (onRetry != null || onShowModel != null) Row(children: [
-            if (onShowModel != null) Expanded(child: ResultButton(label: 'Show model', icon: Icons.visibility_outlined,
+            if (onShowModel != null) Expanded(child: ResultButton(label: t('common.showModel'), icon: Icons.visibility_outlined,
                 filled: false, onTap: onShowModel)),
             if (onShowModel != null && onRetry != null) const SizedBox(width: Sp.sm),
-            if (onRetry != null) Expanded(child: ResultButton(label: 'Try again', icon: Icons.refresh, onTap: onRetry)),
+            if (onRetry != null) Expanded(child: ResultButton(label: t('common.tryAgain2'), icon: Icons.refresh, onTap: onRetry)),
           ]),
         ]),
       );
@@ -618,7 +621,7 @@ class TracingMeter extends StatelessWidget {
               border: Border.all(color: AppColors.border),
             ),
             child: Row(children: [
-              Text('Accuracy', style: Fonts.body(13, w: FontWeight.w700, color: AppColors.textSecondary)),
+              Text(t('common.accuracy'), style: Fonts.body(13, w: FontWeight.w700, color: AppColors.textSecondary)),
               const SizedBox(width: Sp.sm),
               Expanded(child: ClipRRect(
                 borderRadius: BorderRadius.circular(9999),

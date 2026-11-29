@@ -4,13 +4,13 @@ import 'package:provider/provider.dart';
 import '../../data/accounts.dart';
 import '../../data/models.dart';
 import '../../data/parent_hub.dart';
-import '../../l10n.dart';
 import '../../store/app_store.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/palette.dart';
 import '../../widgets/common.dart';
 import '../../widgets/toy_button.dart';
 import '../accounts/account_widgets.dart';
+import '../../l10n.dart';
 
 /// Shared state of an open Parent Hub: who unlocked it and which child the
 /// hub is looking at (kept in step across every tab and pushed screen).
@@ -163,7 +163,7 @@ class ChildSelector extends StatelessWidget {
               ),
             ),
           ),
-          if (onAdd != null) Center(child: SoftPill(icon: Icons.add_rounded, label: tr('Add', 'जोड़ें'), onTap: onAdd)),
+          if (onAdd != null) Center(child: SoftPill(icon: Icons.add_rounded, label: t('common.add'), onTap: onAdd)),
         ]),
       );
 }
@@ -182,7 +182,7 @@ class BandChip extends StatelessWidget {
           Icon(band.icon, size: 13, color: band.color),
           if (!compact) ...[
             const SizedBox(width: 4),
-            Text(tr(band.label, band.hindi), style: Fonts.body(11.5, w: FontWeight.w800, color: shade(band.color, 0.1))),
+            Text(localized(band.label, band.hindi), style: Fonts.body(11.5, w: FontWeight.w800, color: shade(band.color, 0.1))),
           ],
         ]),
       );
@@ -197,8 +197,7 @@ class BandLegend extends StatelessWidget {
 }
 
 extension HomeworkStatusUi on HomeworkStatus {
-  String get label => tr(const ['Assigned', 'In progress', 'Completed', 'Overdue'][index],
-      const ['दिया गया', 'चल रहा है', 'पूरा', 'देर हो गई'][index]);
+  String get label => [t('hubWidgets.assigned'), t('hubWidgets.inProgress'), t('hubWidgets.completed'), t('hubWidgets.overdue')][index];
   Color get color => [AppColors.secondary, const Color(0xFF4FB2E6), AppColors.success, AppColors.error][index];
   IconData get icon => const [Icons.assignment_rounded, Icons.timelapse_rounded, Icons.check_circle_rounded,
       Icons.warning_amber_rounded][index];
@@ -365,7 +364,7 @@ class _HubBarChartState extends State<HubBarChart> {
     final showEvery = n > 14 ? (n / 7).ceil() : 1;
     final focus = sel ?? (n == 0 ? null : n - 1);
     if (maxV == 0) {
-      return SizedBox(height: widget.height, child: Center(child: Text(tr('No practice in this period yet', 'इस अवधि में अभी अभ्यास नहीं'),
+      return SizedBox(height: widget.height, child: Center(child: Text(t('hubWidgets.noPracticeInThisPeriod'),
           style: Fonts.body(13, w: FontWeight.w700, color: AppColors.textMuted))));
     }
     return Column(children: [
@@ -433,7 +432,7 @@ class _HubLineChartState extends State<HubLineChart> {
     final n = widget.values.length;
     final has = widget.values.any((v) => v != null);
     if (!has) {
-      return SizedBox(height: widget.height, child: Center(child: Text(tr('No scored practice in this period yet', 'इस अवधि में अभी कोई अंक नहीं'),
+      return SizedBox(height: widget.height, child: Center(child: Text(t('hubWidgets.noScoredPracticeInThis'),
           style: Fonts.body(13, w: FontWeight.w700, color: AppColors.textMuted))));
     }
     int? focus = sel;
@@ -443,7 +442,7 @@ class _HubLineChartState extends State<HubLineChart> {
       SizedBox(height: 22, child: Text(
           widget.values[focus] == null ? '${widget.labels[focus]} · —'
               : '${widget.labels[focus]} · ${widget.values[focus]}${widget.unit}'
-                  '${widget.previous != null && widget.previous![focus] != null ? tr('  (before: ${widget.previous![focus]}${widget.unit})', '  (पहले: ${widget.previous![focus]}${widget.unit})') : ''}',
+                  '${widget.previous != null && widget.previous![focus] != null ? t('hubWidgets.before', {'value': '${widget.previous![focus]}${widget.unit}'}) : ''}',
           style: Fonts.body(13, w: FontWeight.w800))),
       SizedBox(
         height: widget.height,
@@ -468,8 +467,8 @@ class _HubLineChartState extends State<HubLineChart> {
       if (widget.previous != null) Padding(
         padding: const EdgeInsets.only(top: Sp.sm),
         child: Wrap(spacing: Sp.md, children: [
-          _legend(c, tr('This period', 'यह अवधि'), false),
-          _legend(AppColors.textMuted, tr('Previous period', 'पिछली अवधि'), true),
+          _legend(c, t('hubWidgets.thisPeriod'), false),
+          _legend(AppColors.textMuted, t('hubWidgets.previousPeriod'), true),
         ]),
       ),
     ]);
@@ -553,7 +552,7 @@ class LetterTile extends StatelessWidget {
   const LetterTile({super.key, required this.character, required this.band, this.accuracy, this.onTap});
   @override
   Widget build(BuildContext context) => Tooltip(
-        message: '$character · ${tr(band.label, band.hindi)}${accuracy == null ? '' : ' · $accuracy%'}',
+        message: '$character · ${localized(band.label, band.hindi)}${accuracy == null ? '' : ' · $accuracy%'}',
         child: Pressable(
           onTap: onTap,
           child: Container(
@@ -735,7 +734,7 @@ class HubSuccess extends StatelessWidget {
 String targetLabel(Homework h) => switch (h.kind) {
       HomeworkKind.letter => AppData.letterById(h.target)?.character ?? h.target,
       HomeworkKind.level => '${hubActivity(h.target)?.title ?? h.target} · L${h.level}',
-      HomeworkKind.practice => tr('Any writing', 'कोई भी लेखन'),
+      HomeworkKind.practice => t('hubWidgets.anyWriting'),
     };
 
 /// A homework's category, guessed for homework set before categories existed.
@@ -744,16 +743,16 @@ String homeworkCategory(Homework h) => h.category.isNotEmpty ? h.category
 
 /// "Due today" / "Due in 3 days" / "2 days late".
 String dueLabel(Homework h) {
-  if (h.done) return tr('Done ${shortDate(h.completedAt)}', '${shortDate(h.completedAt)} को पूरा');
-  if (h.dueDate == null) return tr('No deadline', 'कोई तिथि नहीं');
+  if (h.done) return t('hubWidgets.done', {'value': shortDate(h.completedAt)});
+  if (h.dueDate == null) return t('hubWidgets.noDeadline');
   final now = DateTime.now();
   final due = DateTime.tryParse(h.dueDate!);
   if (due == null) return h.dueDate!;
   final d = due.difference(DateTime(now.year, now.month, now.day)).inDays;
-  if (d == 0) return tr('Due today', 'आज तक');
-  if (d == 1) return tr('Due tomorrow', 'कल तक');
-  if (d > 1) return tr('Due in $d days', '$d दिन में');
-  return tr('${-d} day${d == -1 ? '' : 's'} late', '${-d} दिन देर');
+  if (d == 0) return t('hubWidgets.dueToday');
+  if (d == 1) return t('hubWidgets.dueTomorrow');
+  if (d > 1) return t('hubWidgets.dueInDays', {'d': d});
+  return tn('hubWidgets.daysLate', -d);
 }
 
 /// Watches the store and gives the selected child's insights.

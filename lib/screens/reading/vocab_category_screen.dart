@@ -13,6 +13,7 @@ import '../../widgets/progress_bar.dart';
 import '../../widgets/quiz_common.dart';
 import '../../util/num_ext.dart';
 import '../../util/transliterate.dart';
+import '../../l10n.dart';
 
 class _MQ {
   final String hindiWord; final List<String> options; final int correctIndex;
@@ -117,12 +118,12 @@ class _VocabCategoryScreenState extends State<VocabCategoryScreen> {
   }
 
   Widget _categories() => ScreenScaffold(child: Column(children: [
-        HeaderBar(title: 'Vocabulary', subtitle: 'शब्दावली', onBack: () => Navigator.of(context).maybePop()),
+        HeaderBar(title: t('vocabCategory.vocabulary'), subtitle: t('vocabCategory.shabdaavalii'), onBack: () => Navigator.of(context).maybePop()),
         Expanded(child: screenScroll(
           padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.lg),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Padding(padding: const EdgeInsets.only(bottom: Sp.lg),
-                child: Text('Choose a Topic', style: Fonts.display(24, color: AppColors.textPrimary, w: FontWeight.w800))),
+                child: Text(t('vocabCategory.chooseATopic'), style: Fonts.display(24, color: AppColors.textPrimary, w: FontWeight.w800))),
             LayoutBuilder(builder: (context, c) {
               // Two topic cards per row on phones, three on wider screens.
               final cols = c.maxWidth >= 640 ? 3 : 2;
@@ -143,7 +144,7 @@ class _VocabCategoryScreenState extends State<VocabCategoryScreen> {
       child: Container(
         width: w,
         padding: const EdgeInsets.symmetric(vertical: Sp.lg),
-        decoration: BoxDecoration(color: color.withAlpha(0x15), borderRadius: BorderRadius.circular(Rad.xl),
+        decoration: BoxDecoration(color: Color.alphaBlend(color.withAlpha(0x18), AppColors.surface), borderRadius: BorderRadius.circular(Rad.xl),
             border: Border.all(color: color, width: 2), boxShadow: toyShadow(AppColors.toyShadowColor, 4)),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Container(width: 56, height: 56, decoration: BoxDecoration(color: color.withAlpha(0x30), shape: BoxShape.circle),
@@ -157,7 +158,7 @@ class _VocabCategoryScreenState extends State<VocabCategoryScreen> {
           Text([for (final w in (cat['words'] as List).take(4)) (w as Map)['emoji']].join(' '),
               style: const TextStyle(fontSize: 18)),
           const SizedBox(height: Sp.xs),
-          Text('${(cat['words'] as List).length} words', style: Fonts.body(12, color: AppColors.textMuted)),
+          Text(tn('vocabCategory.wordsCount', (cat['words'] as List).length),style: Fonts.body(12, color: AppColors.textMuted)),
         ]),
       ),
     );
@@ -203,18 +204,25 @@ class _VocabCategoryScreenState extends State<VocabCategoryScreen> {
                   : _cardFront(word, color, key: ValueKey('f$wordIndex')),
             ),
           ),
-          const SizedBox(height: Sp.sm),
-          Text(flipped ? 'Tap the card to see the Hindi again' : 'Tap the card to see the meaning · swipe for the next word',
-              textAlign: TextAlign.center, style: Fonts.body(12.5, w: FontWeight.w700, color: AppColors.textMuted)),
           Padding(padding: const EdgeInsets.symmetric(vertical: Sp.md), child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             _navBtn(Icons.chevron_left, wordIndex == 0, () => _goTo(wordIndex - 1)),
-            const SizedBox(width: Sp.lg),
+            const SizedBox(width: Sp.md),
+            // Where this card sits in the topic.
+            Flexible(child: Wrap(spacing: 4, runSpacing: 4, alignment: WrapAlignment.center, children: [
+              for (int i = 0; i < words.length; i++) AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                width: i == wordIndex ? 18 : 7, height: 7,
+                decoration: BoxDecoration(color: i == wordIndex ? color : color.withOpacity(0.25),
+                    borderRadius: BorderRadius.circular(9999)),
+              ),
+            ])),
+            const SizedBox(width: Sp.md),
             _navBtn(Icons.chevron_right, wordIndex == words.length - 1, () => _goTo(wordIndex + 1)),
           ])),
           // Every word in the topic, as cards.
           Padding(padding: const EdgeInsets.only(top: Sp.sm, bottom: Sp.md), child: Row(children: [
-            Expanded(child: Text('All ${words.length} words', style: Fonts.display(18, color: AppColors.textPrimary, w: FontWeight.w700))),
-            Text('Tap a card to hear it', style: Fonts.body(12, w: FontWeight.w700, color: AppColors.textMuted)),
+            Expanded(child: Text(t('vocabCategory.allWords', {'wordsCount': words.length}), style: Fonts.display(18, color: AppColors.textPrimary, w: FontWeight.w700))),
+            Text(t('vocabCategory.tapACardToHear'), style: Fonts.body(12, w: FontWeight.w700, color: AppColors.textMuted)),
           ])),
           LayoutBuilder(builder: (context, c) {
             final cols = c.maxWidth >= 520 ? 4 : c.maxWidth >= 340 ? 3 : 2;
@@ -230,7 +238,7 @@ class _VocabCategoryScreenState extends State<VocabCategoryScreen> {
               decoration: BoxDecoration(gradient: toneGradient(AppColors.primary), borderRadius: BorderRadius.circular(9999), boxShadow: toyShadow(AppColors.primaryDark, 6)),
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Icon(Icons.help, size: 20, color: AppColors.textOnPrimary), const SizedBox(width: Sp.md),
-                Text('Test with Quiz', style: Fonts.body(16, w: FontWeight.w800, color: AppColors.textOnPrimary)),
+                Text(t('vocabCategory.testWithQuiz'), style: Fonts.body(16, w: FontWeight.w800, color: AppColors.textOnPrimary)),
               ]),
             ),
           )),
@@ -247,60 +255,142 @@ class _VocabCategoryScreenState extends State<VocabCategoryScreen> {
     _play(_words[i]['hindi']);
   }
 
+  static const _cardH = 360.0;
+
   BoxDecoration _cardDecoration(Color color, {bool back = false}) => BoxDecoration(
         gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
             colors: back
-                ? [Color.lerp(color, Colors.white, 0.05)!, shade(color, 0.12)]
-                : [Colors.white, Color.lerp(color, Colors.white, 0.86)!]),
+                ? [shade(color, 0.08), shade(color, 0.32)] // deep enough for white text on light topic colours
+                : [AppColors.surface, Color.lerp(color, AppColors.surface, 0.82)!]),
         borderRadius: BorderRadius.circular(Rad.xl2),
-        border: Border.all(color: color.withOpacity(back ? 0 : 0.45), width: 2),
-        boxShadow: toyShadow(shade(color, 0.2).withOpacity(0.55), 6),
+        border: Border.all(color: back ? Colors.white.withOpacity(0.25) : color.withOpacity(0.35), width: 1.5),
+        boxShadow: [
+          BoxShadow(color: shade(color, 0.3).withOpacity(0.28), blurRadius: 24, offset: const Offset(0, 12)),
+          BoxShadow(color: shade(color, 0.2).withOpacity(0.35), offset: const Offset(0, 5)),
+        ],
       );
 
-  Widget _cardFront(Map word, Color color, {Key? key}) => Container(
-        key: key, height: 300,
-        decoration: _cardDecoration(color),
+  /// Soft circles in the card's corners, for depth.
+  List<Widget> _blobs(Color c) => [
+        Positioned(right: -50, top: -50, child: Container(width: 170, height: 170,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: c.withOpacity(0.10)))),
+        Positioned(left: -36, bottom: -44, child: Container(width: 130, height: 130,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: c.withOpacity(0.08)))),
+      ];
+
+  Widget _roundButton(IconData icon, Color bg, Color fg, VoidCallback onTap, {String? tip}) => Tooltip(
+        message: tip ?? '',
+        child: GestureDetector(
+          onTap: onTap,
+          child: Container(
+            width: 46, height: 46, alignment: Alignment.center,
+            decoration: BoxDecoration(color: bg, shape: BoxShape.circle, boxShadow: toyShadow(shade(bg, 0.25), 3)),
+            child: Icon(icon, color: fg, size: 24),
+          ),
+        ),
+      );
+
+  /// "Tap to flip" with the card's place in the topic.
+  Widget _cardFooter(Color fg, {required bool back}) => Row(children: [
+        Icon(Icons.flip_rounded, size: 16, color: fg),
+        const SizedBox(width: 4),
+        Flexible(child: Text(back ? t('vocabCategory.tapToSeeHindi') : t('vocabCategory.tapToSeeEnglish'),
+            maxLines: 1, overflow: TextOverflow.ellipsis, style: Fonts.body(12, w: FontWeight.w800, color: fg))),
+        const Spacer(),
+        Text('${wordIndex + 1} / ${_words.length}', style: Fonts.body(12, w: FontWeight.w800, color: fg)),
+      ]);
+
+  Widget _cardFront(Map word, Color color, {Key? key}) {
+    final speaking = playing == word['hindi'];
+    return Container(
+      key: key, height: _cardH,
+      decoration: _cardDecoration(color),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(children: [
+        ..._blobs(color),
+        Padding(
+          padding: const EdgeInsets.all(Sp.md),
+          child: Column(children: [
+            Row(children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: 5),
+                decoration: BoxDecoration(color: color.withOpacity(0.14), borderRadius: BorderRadius.circular(9999)),
+                child: Text(category!['hindiName'], style: Fonts.hindi(13, color: shade(color, 0.25))),
+              ),
+              const Spacer(),
+              _roundButton(speaking ? Icons.graphic_eq_rounded : Icons.volume_up_rounded, color, Colors.white,
+                  () => _play(word['hindi']), tip: t('vocabCategory.tapToHear')),
+            ]),
+            Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Container(
+                width: 120, height: 120, alignment: Alignment.center,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.surface,
+                    border: Border.all(color: color.withOpacity(0.25), width: 3),
+                    boxShadow: [BoxShadow(color: color.withOpacity(0.25), blurRadius: 18, offset: const Offset(0, 6))]),
+                child: Text(word['emoji'], style: const TextStyle(fontSize: 64)),
+              ),
+              const SizedBox(height: Sp.md),
+              FittedBox(child: Text(word['hindi'], style: Fonts.hindi(54, color: AppColors.textPrimary, height: 1.2))),
+              Text(toRoman(word['hindi']), style: Fonts.body(16, w: FontWeight.w700, color: AppColors.textSecondary)
+                  .copyWith(letterSpacing: 1)),
+            ])),
+            _cardFooter(AppColors.textMuted, back: false),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  Widget _cardBack(Map word, Color color, {Key? key}) => Container(
+        key: key, height: _cardH,
+        decoration: _cardDecoration(color, back: true),
+        clipBehavior: Clip.antiAlias,
         child: Stack(children: [
-          Positioned(top: Sp.md, right: Sp.md, child: GestureDetector(
-            onTap: () => _play(word['hindi']),
-            child: Container(
-              width: 46, height: 46, alignment: Alignment.center,
-              decoration: BoxDecoration(color: color, shape: BoxShape.circle, boxShadow: toyShadow(shade(color, 0.25), 3)),
-              child: Icon(playing == word['hindi'] ? Icons.volume_up_rounded : Icons.volume_up_outlined, color: Colors.white, size: 24),
-            ),
-          )),
-          Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(word['emoji'], style: const TextStyle(fontSize: 76)),
-            const SizedBox(height: Sp.sm),
-            Text(word['hindi'], style: Fonts.hindi(52, color: AppColors.textPrimary, height: 1.25)),
-            Text(toRoman(word['hindi']), style: Fonts.body(16, w: FontWeight.w700, color: AppColors.textSecondary).copyWith(letterSpacing: 0.5)),
-          ])),
+          ..._blobs(Colors.white),
+          Padding(
+            padding: const EdgeInsets.all(Sp.md),
+            child: Column(children: [
+              Row(children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: 5),
+                  decoration: BoxDecoration(color: Colors.white.withOpacity(0.18), borderRadius: BorderRadius.circular(9999)),
+                  child: Text(t('vocabCategory.english'), style: Fonts.body(11, w: FontWeight.w800, color: Colors.white)
+                      .copyWith(letterSpacing: 1.5)),
+                ),
+                const Spacer(),
+                Text(word['emoji'], style: const TextStyle(fontSize: 34)),
+              ]),
+              Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                FittedBox(child: Text(word['english'], textAlign: TextAlign.center, style: Fonts.display(42, color: Colors.white))),
+                const SizedBox(height: Sp.sm),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: 6),
+                  decoration: BoxDecoration(color: Colors.white.withOpacity(0.16), borderRadius: BorderRadius.circular(Rad.md)),
+                  child: Text('${word['hindi']}  =  ${word['english']}', style: Fonts.hindi(18, color: Colors.white)),
+                ),
+                const SizedBox(height: Sp.lg),
+                Wrap(spacing: Sp.sm, runSpacing: Sp.sm, alignment: WrapAlignment.center, children: [
+                  _pillButton(t('vocabCategory.hearHindi'), color, () => _play(word['hindi'])),
+                  _pillButton(t('vocabCategory.hearEnglish'), color, () => speakEnglish(word['english'])),
+                ]),
+              ])),
+              _cardFooter(Colors.white.withOpacity(0.85), back: true),
+            ]),
+          ),
         ]),
       );
 
-  Widget _cardBack(Map word, Color color, {Key? key}) => Container(
-        key: key, height: 300,
-        decoration: _cardDecoration(color, back: true),
-        child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(word['emoji'], style: const TextStyle(fontSize: 44)),
-          const SizedBox(height: Sp.sm),
-          Text('ENGLISH', style: Fonts.body(12, w: FontWeight.w800, color: Colors.white.withOpacity(0.85)).copyWith(letterSpacing: 1.5)),
-          Text(word['english'], textAlign: TextAlign.center, style: Fonts.display(38, color: Colors.white)),
-          const SizedBox(height: Sp.xs),
-          Text('${word['hindi']} = ${word['english']}', style: Fonts.hindi(18, color: Colors.white.withOpacity(0.92))),
-          const SizedBox(height: Sp.md),
-          GestureDetector(
-            onTap: () => speakEnglish(word['english']),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: Sp.lg, vertical: Sp.sm),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(9999)),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.volume_up_rounded, size: 18, color: shade(color, 0.15)), const SizedBox(width: Sp.sm),
-                Text('Hear English', style: Fonts.body(14, w: FontWeight.w800, color: shade(color, 0.15))),
-              ]),
-            ),
-          ),
-        ])),
+  Widget _pillButton(String label, Color color, VoidCallback onTap) => GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(9999),
+              boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.12), blurRadius: 8, offset: const Offset(0, 3))]),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(Icons.volume_up_rounded, size: 18, color: shade(color, 0.15)), const SizedBox(width: 6),
+            Text(label, style: Fonts.body(13.5, w: FontWeight.w800, color: shade(color, 0.15))),
+          ]),
+        ),
       );
 
   Widget _miniCard(int i, Map word, Color color) {
@@ -311,7 +401,7 @@ class _VocabCategoryScreenState extends State<VocabCategoryScreen> {
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(vertical: Sp.md, horizontal: Sp.xs),
         decoration: BoxDecoration(
-          color: sel ? color.withOpacity(0.14) : AppColors.surface,
+          color: sel ? Color.alphaBlend(color.withOpacity(0.14), AppColors.surface) : AppColors.surface,
           borderRadius: BorderRadius.circular(Rad.lg),
           border: Border.all(color: sel ? color : AppColors.border, width: sel ? 2 : 1),
           boxShadow: toyShadow(AppColors.toyShadowColor, sel ? 4 : 3)),
@@ -343,7 +433,7 @@ class _VocabCategoryScreenState extends State<VocabCategoryScreen> {
     final color = _cc;
     return ScreenScaffold(child: Column(children: [
       HeaderBar(
-        title: category!['name'], subtitle: 'Question ${quizIndex + 1} of ${questions.length}',
+        title: category!['name'], subtitle: t('vocabCategory.questionOf', {'value': quizIndex + 1, 'questionsCount': questions.length}),
         onBack: () => setState(() { state = _S.learn; wordIndex = 0; }),
         rightAction: Row(mainAxisSize: MainAxisSize.min, children: [
           const Icon(Icons.check_circle, size: 14, color: AppColors.success), const SizedBox(width: Sp.xs),
@@ -359,7 +449,7 @@ class _VocabCategoryScreenState extends State<VocabCategoryScreen> {
             padding: const EdgeInsets.symmetric(vertical: Sp.xl, horizontal: Sp.lg),
             decoration: BoxDecoration(color: color.withAlpha(0x15), borderRadius: BorderRadius.circular(Rad.xl2), boxShadow: softShadow(AppColors.primary)),
             child: Column(children: [
-              Text('What does this word mean?', style: Fonts.body(16, w: FontWeight.w700, color: AppColors.textSecondary)),
+              Text(t('vocabCategory.whatDoesThisWordMean'), style: Fonts.body(16, w: FontWeight.w700, color: AppColors.textSecondary)),
               const SizedBox(height: Sp.lg),
               Text(q.hindiWord, style: Fonts.hindi(56, color: AppColors.textPrimary)),
               const SizedBox(height: Sp.lg),
@@ -371,7 +461,7 @@ class _VocabCategoryScreenState extends State<VocabCategoryScreen> {
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     Icon(playing == q.hindiWord ? Icons.volume_up : Icons.volume_off, size: 18, color: AppColors.textOnPrimary),
                     const SizedBox(width: Sp.sm),
-                    Text('Tap to hear', style: Fonts.body(14, w: FontWeight.w800, color: AppColors.textOnPrimary)),
+                    Text(t('vocabCategory.tapToHear'), style: Fonts.body(14, w: FontWeight.w800, color: AppColors.textOnPrimary)),
                   ]),
                 ),
               ),

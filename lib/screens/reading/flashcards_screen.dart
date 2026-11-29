@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import '../../data/letter_examples.dart';
 import '../../data/models.dart';
 import '../../services/speech_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/palette.dart';
 import '../../widgets/common.dart';
+import '../../widgets/example_card.dart';
 import '../../widgets/toy_button.dart';
+import '../../l10n.dart';
 
 /// Letter flashcards: one plain study card at a time with everything to
 /// remember on it (letter, sound, example word). Swipe or use Back / Next.
@@ -16,7 +19,7 @@ class FlashcardsScreen extends StatefulWidget {
 }
 
 class _FlashcardsScreenState extends State<FlashcardsScreen> {
-  static const _sections = [('all', 'All'), ('vowel', 'स्वर'), ('consonant', 'व्यंजन'), ('special', 'विशेष')];
+  static List<(String, String)> get _sections => [('all', t('common.all')), ('vowel', t('flashcards.svara')), ('consonant', t('flashcards.vynjana')), ('special', t('flashcards.vishesha'))];
   /// Joined letters क्ष त्र ज्ञ (the last three in letters.json); व्यंजन is the 33 before them.
   static const _specialCount = 3;
 
@@ -82,7 +85,7 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SafeArea(bottom: false, child: Column(children: [
-        HeaderBar(title: 'Flashcards', subtitle: 'फ्लैशकार्ड', onBack: () => Navigator.of(context).maybePop()),
+        HeaderBar(title: 'Flashcards', subtitle: t('flashcards.phlaishakaarda'), onBack: () => Navigator.of(context).maybePop()),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: Sp.md),
           child: _SectionTabs(sections: _sections, value: filter, onChanged: _setSection),
@@ -111,13 +114,13 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
           child: Center(child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 420),
             child: Row(children: [
-              Expanded(child: _BarButton(icon: Icons.arrow_back_rounded, label: 'Back', onTap: _goPrev)),
+              Expanded(child: _BarButton(icon: Icons.arrow_back_rounded, label: t('flashcards.back'), onTap: _goPrev)),
               const SizedBox(width: Sp.sm),
               Expanded(child: _BarButton(icon: speaking ? Icons.graphic_eq_rounded : Icons.volume_up_rounded,
-                  label: 'Listen', active: speaking, onTap: () => _listen(letter))),
+                  label: t('flashcards.listen'), active: speaking, onTap: () => _listen(letter))),
               const SizedBox(width: Sp.sm),
               Expanded(child: _BarButton(icon: last ? Icons.replay_rounded : Icons.arrow_forward_rounded,
-                  label: last ? 'Start over' : 'Next', filled: true, iconAfter: !last, onTap: _goNext)),
+                  label: last ? t('flashcards.startOver') : t('common.next'), filled: true, iconAfter: !last, onTap: _goNext)),
             ]),
           )),
         ),
@@ -166,17 +169,22 @@ class _StudyCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = letter;
-    final group = l.group == 'vowel' ? 'स्वर · Vowel' : 'व्यंजन · Consonant';
+    final group = l.group == 'vowel' ? t('flashcards.vowel') : t('flashcards.consonant');
     Text label(String s) => Text(s.toUpperCase(),
         style: Fonts.body(11, w: FontWeight.w700, color: AppColors.textMuted).copyWith(letterSpacing: 0.8));
+    final ex = exampleFor(l.id);
     return Container(
       padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.lg),
-      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(Rad.xl2),
-          border: Border.all(color: AppColors.border), boxShadow: softShadow()),
+      decoration: BoxDecoration(
+          color: AppColors.surface, borderRadius: BorderRadius.circular(Rad.xl2),
+          // The card takes on the example word's scene colour.
+          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+              colors: [Color.alphaBlend(ex.color.withOpacity(0.10), AppColors.surface), AppColors.surface]),
+          border: Border.all(color: ex.color.withOpacity(0.35), width: 1.5), boxShadow: softShadow(ex.color)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Expanded(child: label(group)),
-          IconButton(onPressed: onListen, tooltip: 'Listen', color: AppColors.primary,
+          IconButton(onPressed: onListen, tooltip: t('flashcards.listen'), color: AppColors.primary,
               icon: const Icon(Icons.volume_up_rounded)),
         ]),
         Center(child: Text(l.character, style: Fonts.hindi(120, color: AppColors.textPrimary, height: 1.35))),
@@ -186,14 +194,7 @@ class _StudyCard extends StatelessWidget {
         Center(child: Text('"${l.pronunciation}"', textAlign: TextAlign.center,
             style: Fonts.body(14, w: FontWeight.w600, color: AppColors.textSecondary))),
         Padding(padding: const EdgeInsets.symmetric(vertical: Sp.md), child: Divider(height: 1, color: AppColors.border)),
-        label('Example'),
-        const SizedBox(height: Sp.xs),
-        Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-          Text(l.exampleWord, style: Fonts.hindi(30, color: AppColors.textPrimary, height: 1.35)),
-          const SizedBox(width: Sp.md),
-          Expanded(child: Text(l.exampleMeaning,
-              style: Fonts.body(15, w: FontWeight.w600, color: AppColors.textSecondary))),
-        ]),
+        ExampleWordCard(letter: l, label: t('flashcards.example')),
       ]),
     );
   }

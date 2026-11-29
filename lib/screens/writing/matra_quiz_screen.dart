@@ -6,6 +6,7 @@ import '../../store/app_store.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/palette.dart';
 import '../../widgets/common.dart';
+import '../../l10n.dart';
 
 class _Q {
   final String consonant, targetMatra, target; final List<String> options;
@@ -95,7 +96,7 @@ class _MatraQuizScreenState extends State<MatraQuizScreen> with SingleTickerProv
   Widget _results() {
     final pct = (score / _quiz.length * 100).round();
     return Column(children: [
-      HeaderBar(title: 'Matra Quiz Results', onBack: _back),
+      HeaderBar(title: t('matraQuiz.matraQuizResults'), onBack: _back),
       Expanded(child: Center(child: SingleChildScrollView(
         padding: const EdgeInsets.all(Sp.lg),
         child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 520), child: PopIn(child: ToyCard(
@@ -108,7 +109,7 @@ class _MatraQuizScreenState extends State<MatraQuizScreen> with SingleTickerProv
             ]),
             const SizedBox(height: Sp.lg),
             Text('$score', style: Fonts.display(64, color: AppColors.primary)),
-            Text('out of ${_quiz.length}', style: Fonts.body(16, w: FontWeight.w600, color: AppColors.textSecondary)),
+            Text(t('matraQuiz.outOf', {'quizCount': _quiz.length}), style: Fonts.body(16, w: FontWeight.w600, color: AppColors.textSecondary)),
             const SizedBox(height: Sp.lg),
             ClipRRect(borderRadius: BorderRadius.circular(9999), child: Container(
                 height: 14, color: AppColors.border, alignment: Alignment.centerLeft,
@@ -116,16 +117,16 @@ class _MatraQuizScreenState extends State<MatraQuizScreen> with SingleTickerProv
             const SizedBox(height: Sp.md),
             Text('$pct%', style: Fonts.display(22)),
             const SizedBox(height: Sp.lg),
-            Text(pct >= 90 ? 'Outstanding! You mastered the matras!'
-                : pct >= 70 ? 'Great job! Keep practicing!'
-                : pct >= 50 ? 'Good effort! More practice needed.' : 'Keep learning! Try again soon.',
+            Text(pct >= 90 ? t('matraQuiz.outstandingYouMasteredTheMatras')
+                : pct >= 70 ? t('matraQuiz.greatJobKeepPracticing')
+                : pct >= 50 ? t('matraQuiz.goodEffortMorePracticeNeeded') : t('matraQuiz.keepLearningTryAgainSoon'),
                 textAlign: TextAlign.center, style: Fonts.body(16, w: FontWeight.w500, color: AppColors.textSecondary)),
             const SizedBox(height: Sp.xl),
-            _bigBtn('Play Again', Icons.refresh, true, () => setState(() {
+            _bigBtn(t('common.playAgain'), Icons.refresh, true, () => setState(() {
               current = 0; score = 0; answered = false; showResults = false; states = {};
             })),
             const SizedBox(height: Sp.md),
-            _bigBtn('Back to Menu', null, false, _back),
+            _bigBtn(t('common.backToMenu'), null, false, _back),
           ]),
         ))),
       ))),
@@ -151,7 +152,7 @@ class _MatraQuizScreenState extends State<MatraQuizScreen> with SingleTickerProv
     final q = _quiz[current];
     final progress = (current + 1) / _quiz.length;
     return Column(children: [
-      HeaderBar(title: 'Matra Quiz', onBack: _back),
+      HeaderBar(title: t('matraQuiz.matraQuiz'), onBack: _back),
       Expanded(child: Center(child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.xl),
         child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 520), child: Column(children: [
@@ -161,7 +162,7 @@ class _MatraQuizScreenState extends State<MatraQuizScreen> with SingleTickerProv
           const SizedBox(height: Sp.sm),
           Text('${current + 1} / ${_quiz.length}', style: Fonts.body(16, w: FontWeight.w700, color: AppColors.textSecondary)),
           const SizedBox(height: Sp.xl),
-          Text('TAP TO HEAR:', style: Fonts.body(12, w: FontWeight.w800, color: AppColors.textSecondary).copyWith(letterSpacing: 1)),
+          Text(t('matraQuiz.tapToHear'), style: Fonts.body(12, w: FontWeight.w800, color: AppColors.textSecondary).copyWith(letterSpacing: 1)),
           const SizedBox(height: Sp.sm),
           Container(
             padding: const EdgeInsets.all(Sp.lg),
@@ -195,7 +196,7 @@ class _MatraQuizScreenState extends State<MatraQuizScreen> with SingleTickerProv
             ]),
           ),
           if (answered) Padding(padding: const EdgeInsets.only(top: Sp.lg), child: Text(
-              states.values.contains('incorrect') ? 'Not quite right. Try again!' : 'Correct! Well done!',
+              states.values.contains('incorrect') ? t('matraQuiz.notQuiteRightTryAgain') : t('matraQuiz.correctWellDone'),
               style: Fonts.body(16, w: FontWeight.w800))),
         ])),
       ))),

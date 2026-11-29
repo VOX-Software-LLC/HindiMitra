@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import '../firebase_options.dart';
 import 'crash_reporter.dart';
+import '../l10n.dart';
 
 /// Connection to the Firebase project (accounts, sync, homework). The app is
 /// local-first: everything works without it, so when Firebase is not
@@ -19,7 +20,7 @@ class Cloud {
 
   static bool ready = false;
   /// Why the cloud is off, for the parent screens and debugging (null when [ready]).
-  static String? offlineReason = 'Not started';
+  static String? offlineReason = t('cloud.notStarted');
 
   static FirebaseFirestore get db => FirebaseFirestore.instance;
   static FirebaseAuth get auth => FirebaseAuth.instance;

@@ -10,6 +10,7 @@ import '../../theme/palette.dart';
 import '../../widgets/common.dart';
 import '../../widgets/progress_bar.dart';
 import '../../widgets/quiz_common.dart';
+import '../../l10n.dart';
 
 const _fg = Color(0xFFFEFCF4); // purpleForeground / greenForeground (light)
 
@@ -102,7 +103,7 @@ class _DialogueReadingScreenState extends State<DialogueReadingScreen> {
     final correct = q['correctIndex'] as int;
     return ScreenScaffold(child: Column(children: [
       HeaderBar(
-        title: dialogue['title'], subtitle: 'Question ${qIndex + 1} of ${questions.length}',
+        title: dialogue['title'], subtitle: t('dialogueReading.questionOf', {'value': qIndex + 1, 'questionsCount': questions.length}),
         onBack: () => setState(() { quiz = false; _resetQuiz(); }),
         rightAction: Row(mainAxisSize: MainAxisSize.min, children: [
           const Icon(Icons.check_circle, size: 14, color: AppColors.success), const SizedBox(width: Sp.xs),
@@ -146,7 +147,7 @@ class _DialogueReadingScreenState extends State<DialogueReadingScreen> {
     final lines = dialogue['lines'] as List;
     return ScreenScaffold(child: Column(children: [
       HeaderBar(
-        title: dialogue['title'], subtitle: 'पढ़ें और सुनें', onBack: () => Navigator.of(context).maybePop(),
+        title: dialogue['title'], subtitle: t('dialogueReading.padhenAuraSunen'), onBack: () => Navigator.of(context).maybePop(),
         rightAction: Container(
           padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.xs),
           decoration: BoxDecoration(color: AppColors.primary.withAlpha(0x15), borderRadius: BorderRadius.circular(9999)),
@@ -166,7 +167,7 @@ class _DialogueReadingScreenState extends State<DialogueReadingScreen> {
               decoration: BoxDecoration(gradient: toneGradient(AppColors.primary), borderRadius: BorderRadius.circular(9999), boxShadow: toyShadow(AppColors.primaryDark, 6)),
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Icon(Icons.help, size: 20, color: AppColors.textOnPrimary), const SizedBox(width: Sp.md),
-                Text('Answer Questions', style: Fonts.body(16, w: FontWeight.w800, color: AppColors.textOnPrimary)),
+                Text(t('dialogueReading.answerQuestions'), style: Fonts.body(16, w: FontWeight.w800, color: AppColors.textOnPrimary)),
               ]),
             ),
           ),

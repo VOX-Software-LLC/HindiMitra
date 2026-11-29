@@ -13,6 +13,7 @@ import '../../widgets/draw_canvas.dart';
 import '../../widgets/stroke_guide.dart';
 import '../../util/num_ext.dart';
 import '../../services/crash_reporter.dart';
+import '../../l10n.dart';
 
 const _hintsPerLevel = 3;
 /// Good writes (2+ stars) needed to master a letter: 3 per stage for stages
@@ -43,9 +44,9 @@ EvaluationResult _withBonuses(EvaluationResult r, int stage, String difficulty) 
     final next = (out.accuracy + pts).clamp(0, 100);
     if (next != out.accuracy) out = out.adjusted(next, ScoreAdjustment(reason, next - out.accuracy));
   }
-  if (stage == 4) add('Written from memory', _memoryBonus);
-  if (difficulty == 'easy') add('Easy mode', 10);
-  if (difficulty == 'hard') add('Hard mode', -10);
+  if (stage == 4) add(t('writingCanvas.writtenFromMemory'), _memoryBonus);
+  if (difficulty == 'easy') add(t('writingCanvas.easyMode'), 10);
+  if (difficulty == 'hard') add(t('writingCanvas.hardMode'), -10);
   return out;
 }
 
@@ -152,7 +153,7 @@ class _WritingCanvasScreenState extends State<WritingCanvasScreen> with TickerPr
       _grading = false;
       if (!mounted) return;
       draw.clear();
-      showInfoDialog(context, 'Try again', "We couldn't check that one. Please write the letter again.");
+      showInfoDialog(context, t('common.tryAgain2'), t('writingCanvas.weCouldnTCheckThat'));
       return;
     }
     _grading = false;
@@ -264,7 +265,7 @@ class _WritingCanvasScreenState extends State<WritingCanvasScreen> with TickerPr
     });
     final store = context.read<AppStore>();
     final letter = AppData.letterById(letterId);
-    if (letter == null) return const Scaffold(body: SafeArea(child: Center(child: Text('Letter not found'))));
+    if (letter == null) return Scaffold(body: SafeArea(child: Center(child: Text(t('writingCanvas.letterNotFound')))));
     final progress = store.letterProgress[letterId];
     final stage = progress?.currentStage ?? 1;
     final writes = goodWrites(progress);
@@ -289,8 +290,8 @@ class _WritingCanvasScreenState extends State<WritingCanvasScreen> with TickerPr
                   HeaderBar(
                     title: isLevelMode && levelName.isNotEmpty ? '${letter.character} — $levelName' : '${letter.character} — ${letter.romanized}',
                     subtitle: isLevelMode
-                        ? 'Letter ${idx + 1} of ${allIds.length} · Write $writes/$kWritesToMaster'
-                        : independent ? 'Independent writing' : guide > 0 ? 'Trace it · guide ${(guide * 100).round()}%' : 'From memory',
+                        ? t('writingCanvas.letterOfWrite', {'value': idx + 1, 'allIdsCount': allIds.length, 'writes': writes, 'kWritesToMaster': kWritesToMaster})
+                        : independent ? t('writingCanvas.independentWriting') : guide > 0 ? t('writingCanvas.traceItGuide', {'value': (guide * 100).round()}) : t('writingCanvas.fromMemory'),
                     onBack: () => Navigator.of(context).maybePop(),
                     rightAction: Container(
                       padding: const EdgeInsets.symmetric(horizontal: Sp.sm, vertical: Sp.xs),
@@ -343,7 +344,7 @@ class _WritingCanvasScreenState extends State<WritingCanvasScreen> with TickerPr
                             child: Row(mainAxisSize: MainAxisSize.min, children: [
                               Icon(Icons.volume_up, size: 18, color: AppColors.primary),
                               const SizedBox(width: Sp.xs),
-                              Text('Tap to listen again', style: Fonts.body(12, w: FontWeight.w600, color: AppColors.primary)),
+                              Text(t('writingCanvas.tapToListenAgain'), style: Fonts.body(12, w: FontWeight.w600, color: AppColors.primary)),
                             ]),
                           ))),
                     ],
@@ -360,12 +361,12 @@ class _WritingCanvasScreenState extends State<WritingCanvasScreen> with TickerPr
                       animation: draw,
                       builder: (_, __) {
                         final actions = <Widget>[
-                          if (stage == 1) _action(Icons.visibility_outlined, 'Watch', AppColors.primary, !attemptComplete, _watchDemo),
-                          _action(Icons.lightbulb_outline, 'Hint ($hintsLeft)', AppColors.warning,
+                          if (stage == 1) _action(Icons.visibility_outlined, t('writingCanvas.watch'), AppColors.primary, !attemptComplete, _watchDemo),
+                          _action(Icons.lightbulb_outline, t('writingCanvas.hint', {'hintsLeft': hintsLeft}), AppColors.warning,
                               hintsLeft > 0 && !attemptComplete && !showHint, _useHint),
-                          _action(Icons.undo, 'Undo', AppColors.primary, !draw.isEmpty && !attemptComplete, draw.undo),
-                          _action(Icons.delete_outline, 'Clear', AppColors.error, !draw.isEmpty && !attemptComplete, draw.clear),
-                          _action(Icons.check_circle, 'Done', AppColors.success, !draw.isEmpty && !attemptComplete && !_grading, _done, big: true),
+                          _action(Icons.undo, t('common.undo'), AppColors.primary, !draw.isEmpty && !attemptComplete, draw.undo),
+                          _action(Icons.delete_outline, t('common.clear'), AppColors.error, !draw.isEmpty && !attemptComplete, draw.clear),
+                          _action(Icons.check_circle, t('common.done2'), AppColors.success, !draw.isEmpty && !attemptComplete && !_grading, _done, big: true),
                         ];
                         // Left-handed: put "Done" under the left thumb.
                         final ordered = leftHanded ? actions.reversed.toList() : actions;
@@ -433,7 +434,7 @@ class _WritingCanvasScreenState extends State<WritingCanvasScreen> with TickerPr
                 const Positioned.fill(child: CustomPaint(painter: WritingGuidePainter())),
                 Positioned.fill(child: AnimatedStrokeGuide(character: letter.character)),
               ])),
-              Padding(padding: const EdgeInsets.all(Sp.sm), child: Text('Green dot = start · follow the numbers · tap to close',
+              Padding(padding: const EdgeInsets.all(Sp.sm), child: Text(t('writingCanvas.greenDotStartFollowThe'),
                   textAlign: TextAlign.center, style: Fonts.body(13, w: FontWeight.w700, color: AppColors.textSecondary))),
             ]),
           )),
@@ -442,22 +443,22 @@ class _WritingCanvasScreenState extends State<WritingCanvasScreen> with TickerPr
 
   Widget _resultOverlay(AppStore store, HindiLetter letter, LetterProgress? progress, int stage) {
     final mastered = progress?.mastered == true;
-    final title = mastered ? 'Mastered! 🏆' : stageAdvanced ? 'Stage Complete!' : earnedStars >= 2 ? 'Great Job!' : 'Keep Trying!';
+    final title = mastered ? 'Mastered! 🏆' : stageAdvanced ? t('writingCanvas.stageComplete') : earnedStars >= 2 ? t('common.greatJob') : t('writingCanvas.keepTrying');
     final after = goodWrites(progress);
     final left = kWritesToMaster - after;
     final msg = mastered && stageAdvanced
-        ? "$evalFeedback You've mastered this letter — you can write it from memory!"
+        ? t('writingCanvas.youVeMasteredThisLetter', {'evalFeedback': evalFeedback})
         : evalFeedback;
     final independent = store.writingMode == 'independent';
     final fadeStatus = mastered
         ? null
         : earnedStars >= 2
             ? (independent
-                ? '$left more good ${left == 1 ? 'write' : 'writes'} to master it'
+                ? tn('writingCanvas.moreGoodWritesToMaster', left)
                 : guideStrength(after) == 0
-                    ? 'Guide gone — write the next one from memory!'
-                    : 'Guide now ${(guideStrength(after) * 100).round()}% · $left more good ${left == 1 ? 'write' : 'writes'}')
-            : 'Score 70% (2 stars) to count this write';
+                    ? t('writingCanvas.guideGoneWriteTheNext')
+                    : tn('writingCanvas.guideNowMoreWrites', left, {'guide': (guideStrength(after) * 100).round()}))
+            : t('writingCanvas.score702StarsTo');
     final detail = shownDetail;
     final compact = store.resultStyle == 'compact';
     final needsHelp = earnedAccuracy < kTipsThreshold && !mastered;
@@ -484,10 +485,10 @@ class _WritingCanvasScreenState extends State<WritingCanvasScreen> with TickerPr
         padding: const EdgeInsets.only(top: 4),
         child: Wrap(alignment: WrapAlignment.center, spacing: Sp.sm, runSpacing: 4, children: [
           _chip(tracedThisAttempt ? Icons.gesture_rounded : Icons.edit_rounded,
-              tracedThisAttempt ? 'Traced with guide' : 'Written on your own'),
-          if (hintUsedThisAttempt) _chip(Icons.lightbulb_outline, 'Hint used · max 2 stars'),
+              tracedThisAttempt ? t('writingCanvas.tracedWithGuide') : t('writingCanvas.writtenOnYourOwn')),
+          if (hintUsedThisAttempt) _chip(Icons.lightbulb_outline, t('writingCanvas.hintUsedMax2Stars')),
           // Points only for an attempt that earned stars, with how they're worked out.
-          if (earnedPoints > 0) _chip(Icons.add_circle_outline, '+$earnedPoints points ($earnedStars ${earnedStars == 1 ? 'star' : 'stars'} × 10 × stage $stage)',
+          if (earnedPoints > 0) _chip(Icons.add_circle_outline, tn('writingCanvas.pointsEarned', earnedStars, {'points': earnedPoints, 'stage': stage}),
               color: AppColors.successDark),
         ]),
       ),
@@ -531,13 +532,13 @@ class _WritingCanvasScreenState extends State<WritingCanvasScreen> with TickerPr
         Padding(padding: const EdgeInsets.only(top: Sp.md), child: ScoreBreakdown(detail, compact: compact)),
     ]);
     final actions = Row(children: [
-      Expanded(child: ResultButton(label: earnedStars < 3 ? 'Retry' : 'Try again', icon: Icons.refresh,
+      Expanded(child: ResultButton(label: earnedStars < 3 ? t('writingCanvas.retry') : t('common.tryAgain2'), icon: Icons.refresh,
           filled: earnedStars < 2, onTap: _reset)),
       const SizedBox(width: Sp.sm),
       Expanded(child: ResultButton(
         label: isLevelMode
-            ? (idx < allIds.length - 1 ? 'Next (${idx + 2}/${allIds.length})' : 'Finish level')
-            : 'Next letter',
+            ? (idx < allIds.length - 1 ? t('writingCanvas.next', {'value': idx + 2, 'allIdsCount': allIds.length}) : t('writingCanvas.finishLevel'))
+            : t('writingCanvas.nextLetter'),
         icon: isLevelMode && idx >= allIds.length - 1 ? Icons.emoji_events : Icons.arrow_forward,
         filled: earnedStars >= 2, color: AppColors.primaryDark, onTap: _next,
       )),
@@ -572,7 +573,7 @@ class _WritingCanvasScreenState extends State<WritingCanvasScreen> with TickerPr
     return Padding(
       padding: const EdgeInsets.fromLTRB(Sp.md, Sp.xs, Sp.md, 0),
       child: Row(children: [
-        Text('Letter ${idx + 1} of ${allIds.length}', style: Fonts.body(13, w: FontWeight.w800, color: AppColors.textSecondary)),
+        Text(t('writingCanvas.letterOf', {'value': idx + 1, 'allIdsCount': allIds.length}), style: Fonts.body(13, w: FontWeight.w800, color: AppColors.textSecondary)),
         const SizedBox(width: Sp.sm),
         Expanded(child: ClipRRect(
           borderRadius: BorderRadius.circular(9999),
@@ -615,26 +616,26 @@ class _WritingCanvasScreenState extends State<WritingCanvasScreen> with TickerPr
         child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(isLast ? '🏆' : '🎉', style: const TextStyle(fontSize: 56)),
           const SizedBox(height: Sp.sm),
-          Text(isLast ? 'You finished every level!' : 'Level Complete!', textAlign: TextAlign.center,
+          Text(isLast ? t('writingCanvas.youFinishedEveryLevel') : t('writingCanvas.levelComplete'), textAlign: TextAlign.center,
               style: Fonts.display(24, color: AppColors.primaryDark)),
           const SizedBox(height: Sp.xs),
           Text(levelName.isNotEmpty
-                  ? 'You wrote all ${allIds.length} letters in "$levelName".'
-                  : 'You wrote all ${allIds.length} letters in this level.',
+                  ? t('writingCanvas.youWroteAllLettersIn', {'allIdsCount': allIds.length, 'levelName': levelName})
+                  : t('writingCanvas.youWroteAllLettersIn2', {'allIdsCount': allIds.length}),
               textAlign: TextAlign.center, style: Fonts.body(15, color: AppColors.textSecondary)),
           const SizedBox(height: Sp.md),
           StarRating(stars: stars, size: 44),
           const SizedBox(height: Sp.sm),
-          Text('$acc% accuracy', style: Fonts.display(22, color: AppColors.primary)),
+          Text(t('writingCanvas.accuracy', {'acc': acc}), style: Fonts.display(22, color: AppColors.primary)),
           if (next != null) Padding(
             padding: const EdgeInsets.only(top: Sp.sm),
-            child: Text('Next up: ${next.name}', textAlign: TextAlign.center,
+            child: Text(t('writingCanvas.nextUp', {'name': next.name}), textAlign: TextAlign.center,
                 style: Fonts.body(14, w: FontWeight.w700, color: AppColors.textSecondary)),
           ),
           const SizedBox(height: Sp.lg),
-          btn('Back to Levels', Icons.grid_view, true, () => Navigator.of(context).maybePop()),
+          btn(t('writingCanvas.backToLevels'), Icons.grid_view, true, () => Navigator.of(context).maybePop()),
           const SizedBox(height: Sp.sm),
-          btn(stars < 3 ? 'Replay for 3 stars' : 'Replay', Icons.refresh, false, _replayLevel),
+          btn(stars < 3 ? t('writingCanvas.replayFor3Stars') : t('writingCanvas.replay'), Icons.refresh, false, _replayLevel),
         ])),
       ),
     ));
@@ -648,12 +649,12 @@ class _FadeMeter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = writes >= kWritesToMaster
-        ? 'Mastered — written from memory ✓'
+        ? t('writingCanvas.masteredWrittenFromMemory')
         : independent
-            ? 'Independent mode · no tracing guide'
+            ? t('writingCanvas.independentModeNoTracingGuide')
             : guide == 0
-            ? 'Last one: write it from memory!'
-            : 'Write it $kWritesToMaster times · the guide fades each time';
+            ? t('writingCanvas.lastOneWriteItFrom')
+            : t('writingCanvas.writeItTimesTheGuide', {'kWritesToMaster': kWritesToMaster});
     return Padding(
       padding: const EdgeInsets.fromLTRB(Sp.md, Sp.sm, Sp.md, Sp.xs),
       child: Column(children: [

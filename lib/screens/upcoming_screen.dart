@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../l10n.dart';
 import '../store/app_store.dart';
 import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 import '../widgets/menu_tiles.dart';
 import '../widgets/toy_button.dart';
 import 'translation_screen.dart';
+import '../l10n.dart';
 
 class _Feature {
   final String id, emoji, title, hindi, what, why;
@@ -15,38 +15,38 @@ class _Feature {
   const _Feature(this.id, this.emoji, this.title, this.hindi, this.what, this.why, this.color, {this.preview = false});
 }
 
-const _features = [
-  _Feature('translation', '🔁', 'Translation', 'अनुवाद',
-      'Type or say a sentence in English and see it in Hindi — and back again — with the Devanagari, how to say it, and a listen button.',
-      'So you can use Hindi in real life: messages, signs, menus and homework.',
+final _features = [
+  _Feature('translation', '🔁', t('upcoming.translation'), t('upcoming.anuvaada'),
+      t('upcoming.typeOrSayASentence'),
+      t('upcoming.soYouCanUseHindi'),
       Color(0xFF1E88E5), preview: true),
-  _Feature('languages', '🌏', 'Learn from your language', 'अपनी भाषा से सीखें',
-      'Learn Hindi through Marathi, Bengali, Tamil, Telugu, Gujarati, Punjabi, Kannada, Malayalam, Urdu, Odia, Spanish, French, Arabic and more.',
-      'Everyone learns best in the language they already know.',
+  _Feature('languages', '🌏', t('upcoming.learnFromYourLanguage'), t('upcoming.apaniiBhaashaaSeSiikhen'),
+      t('upcoming.learnHindiThroughMarathiBengali'),
+      t('upcoming.everyoneLearnsBestInThe'),
       Color(0xFF00897B)),
-  _Feature('handwriting', '🤖', 'Smart handwriting check', 'स्मार्ट लिखावट जाँच',
-      'An AI checker that reads whole words you write, not just single strokes, and shows exactly which part to fix.',
-      'Faster, friendlier feedback — like a teacher looking over your shoulder.',
+  _Feature('handwriting', '🤖', t('upcoming.smartHandwritingCheck'), t('upcoming.smaartaLikhaavataJaancha'),
+      t('upcoming.anAiCheckerThatReads'),
+      t('upcoming.fasterFriendlierFeedbackLikeA'),
       Color(0xFF6E4EDF)),
-  _Feature('speech', '🎙️', 'Speak & score', 'बोलो और अंक पाओ',
-      'Real pronunciation scoring with the microphone. (Today the Pronunciation Coach is for practice only.)',
-      'Speaking is half of a language — this makes it count.',
+  _Feature('speech', '🎙️', t('upcoming.speakScore'), t('upcoming.boloAuraAnkaPaao'),
+      t('upcoming.realPronunciationScoringWithThe'),
+      t('upcoming.speakingIsHalfOfA'),
       Color(0xFFE91E63)),
-  _Feature('stories', '📚', 'Story library with audio', 'आवाज़ वाली कहानियाँ',
-      'Dozens of short Hindi stories read aloud, with tap-a-word meanings and a quiz after each one.',
-      'Reading real stories is the best way to grow vocabulary.',
+  _Feature('stories', '📚', t('upcoming.storyLibraryWithAudio'), t('upcoming.aavaajVaaliiKahaaniyaan'),
+      t('upcoming.dozensOfShortHindiStories'),
+      t('upcoming.readingRealStoriesIsThe'),
       Color(0xFFF57C00)),
-  _Feature('classes', '🏫', 'Classes & teachers', 'कक्षा और शिक्षक',
-      'Class codes, homework, and a teacher dashboard to follow every student.',
-      'So schools and tutors can use HindiMitra together.',
+  _Feature('classes', '🏫', t('upcoming.classesTeachers'), t('upcoming.kakshaaAuraShikshaka'),
+      t('upcoming.classCodesHomeworkAndA'),
+      t('upcoming.soSchoolsAndTutorsCan'),
       Color(0xFF3949AB)),
-  _Feature('sync', '☁️', 'Family accounts & sync', 'परिवार खाता',
-      'Sign in to keep progress safe across phones, tablets and the web, with a profile for each child.',
-      'Never lose stars and streaks when you change devices.',
+  _Feature('sync', '☁️', t('upcoming.familyAccountsSync'), t('upcoming.parivaaraKhaataa'),
+      t('upcoming.signInToKeepProgress'),
+      t('upcoming.neverLoseStarsAndStreaks'),
       Color(0xFF0288D1)),
-  _Feature('certificates', '🏅', 'Certificates', 'प्रमाण पत्र',
-      'Finish all tests in a course and get a certificate you can share or print.',
-      'A proud moment — and proof of what you have learned.',
+  _Feature('certificates', '🏅', t('upcoming.certificates'), t('upcoming.pramaanaPatra'),
+      t('upcoming.finishAllTestsInA'),
+      t('upcoming.aProudMomentAndProof'),
       Color(0xFFC0A000)),
 ];
 
@@ -65,13 +65,12 @@ class UpcomingScreen extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 1100),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               HeroBanner(color: const Color(0xFF3949AB), icon: const Text('🚀', style: TextStyle(fontSize: 28)),
-                  title: 'जल्द आ रहा है', subtitle: tr('Coming soon', 'जल्द आ रहा है'),
-                  stats: [('${_features.length}', tr('New features', 'नई सुविधाएँ'))]),
+                  title: t('upcoming.jaldaAaRahaaHai'), subtitle: t('upcoming.comingSoon'),
+                  stats: [('${_features.length}', t('upcoming.newFeatures'))]),
               Padding(
                 padding: const EdgeInsets.fromLTRB(Sp.xs, Sp.md, Sp.xs, Sp.sm),
                 child: Text(
-                    tr('HindiMitra keeps growing. Here is what we are building next, what each feature will do, and why it matters. Tap "Remind me" on the ones you want most.',
-                        'हिन्दी मित्र लगातार बढ़ रहा है। आगे क्या आ रहा है, वह क्या करेगा और क्यों ज़रूरी है — यहाँ देखें। जो आपको सबसे ज़्यादा चाहिए उस पर "याद दिलाएँ" दबाएँ।'),
+                    t('upcoming.hindimitraKeepsGrowingHereIs'),
                     style: Fonts.body(14, w: FontWeight.w600, color: AppColors.textSecondary, height: 1.45)),
               ),
               LayoutBuilder(builder: (_, c) {
@@ -113,7 +112,7 @@ class _FeatureCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(color: f.color.withOpacity(0.12), borderRadius: BorderRadius.circular(9999)),
-            child: Text(f.preview ? tr('PREVIEW', 'झलक') : tr('SOON', 'जल्द'),
+            child: Text(f.preview ? t('upcoming.preview') : t('upcoming.soon'),
                 style: Fonts.body(10, w: FontWeight.w800, color: shade(f.color, 0.1)).copyWith(letterSpacing: 0.5)),
           ),
         ]),
@@ -127,7 +126,7 @@ class _FeatureCard extends StatelessWidget {
         ]),
         const SizedBox(height: Sp.sm),
         Wrap(spacing: Sp.sm, runSpacing: Sp.sm, children: [
-          if (f.preview) ToyButton(label: tr('Try the preview', 'झलक देखें'), size: ToySize.sm,
+          if (f.preview) ToyButton(label: t('upcoming.tryThePreview'), size: ToySize.sm,
               onPressed: () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => const TranslationScreen())),
               trailing: Icon(Icons.arrow_forward_rounded, size: 16, color: AppColors.textOnPrimary)),
           Pressable(
@@ -143,7 +142,7 @@ class _FeatureCard extends StatelessWidget {
                 Icon(on ? Icons.notifications_active_rounded : Icons.notifications_none_rounded, size: 16,
                     color: on ? f.color : AppColors.textSecondary),
                 const SizedBox(width: 6),
-                Text(on ? tr('Reminder on', 'याद दिलाएँगे') : tr('Remind me', 'याद दिलाएँ'),
+                Text(on ? t('upcoming.reminderOn') : t('upcoming.remindMe'),
                     style: Fonts.body(13, w: FontWeight.w800, color: on ? shade(f.color, 0.1) : AppColors.textSecondary)),
               ]),
             ),

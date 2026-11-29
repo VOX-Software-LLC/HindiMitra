@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
+import '../l10n.dart';
 
 /// notificationService.ts — local scheduled notifications (no server).
 /// Not available on web (same as the original: "Push notifications are available on mobile devices only").
@@ -51,15 +52,15 @@ Future<void> scheduleDailyReminder([int hour = 18, int minute = 0]) async {
   if (kIsWeb) return;
   await _init();
   await cancelDailyReminder();
-  const messages = [
-    ('हिन्दी सीखो! 📚', 'Time for your daily Hindi practice! Keep your streak going.'),
-    ('अभ्यास का समय! ✍️', 'Your Hindi letters miss you! Come practice today.'),
-    ('नमस्ते! 🙏', "Don't break your streak — a quick 5-minute lesson awaits!"),
-    ('आज का अभ्यास 🌺', 'Master a new letter today! Your progress is waiting.'),
-    ('Hindi time! 🎯', "Just one lesson keeps your streak alive. Let's go!"),
+  final messages = [
+    (t('notificationService.hindiiSiikho'), t('notificationService.timeForYourDailyHindi')),
+    (t('notificationService.abhyaasaKaaSamay'), t('notificationService.yourHindiLettersMissYou')),
+    (t('notificationService.namaste'), t('notificationService.donTBreakYourStreak')),
+    (t('notificationService.aajaKaaAbhyaasa'), t('notificationService.masterANewLetterToday')),
+    (t('notificationService.hindiTime'), t('notificationService.justOneLessonKeepsYour')),
   ];
   final m = messages[Random().nextInt(messages.length)];
-  await _plugin.zonedSchedule(_dailyId, m.$1, m.$2, _nextDaily(hour, minute), _details('daily-reminder', 'Daily Reminders'),
+  await _plugin.zonedSchedule(_dailyId, m.$1, m.$2, _nextDaily(hour, minute), _details('daily-reminder', t('notificationService.dailyReminders')),
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
       matchDateTimeComponents: DateTimeComponents.time, payload: 'daily-reminder');
@@ -71,8 +72,8 @@ Future<void> scheduleStreakWarning() async {
   if (kIsWeb) return;
   await _init();
   await cancelStreakWarning();
-  await _plugin.zonedSchedule(_streakId, '🔥 Streak in danger!',
-      "You haven't practiced today. Open the app to keep your streak alive!", _nextDaily(20, 0), _details('streak-alert', 'Streak Alerts'),
+  await _plugin.zonedSchedule(_streakId, t('notificationService.streakInDanger'),
+      t('notificationService.youHavenTPracticedToday'), _nextDaily(20, 0), _details('streak-alert', t('notificationService.streakAlerts')),
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
       matchDateTimeComponents: DateTimeComponents.time, payload: 'streak-warning');
@@ -85,7 +86,7 @@ Future<void> dismissTodayStreakWarning() async { await cancelStreakWarning(); aw
 Future<void> sendMilestoneNotification(String milestone) async {
   if (kIsWeb) return;
   await _init();
-  await _plugin.show(DateTime.now().millisecondsSinceEpoch % 100000, '🎉 Achievement Unlocked!', milestone, _details('daily-reminder', 'Daily Reminders'));
+  await _plugin.show(DateTime.now().millisecondsSinceEpoch % 100000, t('notificationService.achievementUnlocked'), milestone, _details('daily-reminder', t('notificationService.dailyReminders')));
 }
 
 Future<void> cancelAllNotifications() async { if (kIsWeb) return; await _init(); await _plugin.cancelAll(); }

@@ -4,6 +4,7 @@ import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 import 'common.dart';
 import 'toy_button.dart';
+import '../l10n.dart';
 
 final _rng = Random();
 
@@ -44,7 +45,7 @@ class StreakBar extends StatelessWidget {
         color: AppColors.starGold.withOpacity(0.13),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           const Icon(Icons.local_fire_department, size: 16, color: AppColors.starGold), const SizedBox(width: Sp.xs),
-          Text('$streak in a row!', style: Fonts.body(12, w: FontWeight.w800, color: const Color(0xFF8A6A18))),
+          Text(t('common.inARow', {'streak': streak}), style: Fonts.body(12, w: FontWeight.w800, color: const Color(0xFF8A6A18))),
         ]),
       );
 }
@@ -54,11 +55,12 @@ class QuizResultCard extends StatelessWidget {
   final String emoji, title, scoreText, message;
   final int stars;
   final VoidCallback onRetry, onDone;
-  final String retryLabel, doneLabel;
+  /// Button labels; default to "Try Again" / "Done" in the app language.
+  final String? retryLabel, doneLabel;
   final Widget? extra;
   const QuizResultCard({super.key, required this.emoji, required this.title, required this.stars,
       required this.scoreText, required this.message, required this.onRetry, required this.onDone,
-      this.retryLabel = 'Try Again', this.doneLabel = 'Done', this.extra});
+      this.retryLabel, this.doneLabel, this.extra});
   @override
   Widget build(BuildContext context) => Center(child: SingleChildScrollView(
         padding: const EdgeInsets.all(Sp.lg),
@@ -91,7 +93,7 @@ class QuizResultCard extends StatelessWidget {
                   decoration: BoxDecoration(borderRadius: BorderRadius.circular(9999), border: Border.all(color: AppColors.primary, width: 2)),
                   child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                     Icon(Icons.refresh, size: 18, color: AppColors.primary), const SizedBox(width: Sp.sm),
-                    Flexible(child: Text(retryLabel, style: Fonts.body(16, w: FontWeight.w800, color: AppColors.primary))),
+                    Flexible(child: Text(retryLabel ?? t('common.tryAgain'), style: Fonts.body(16, w: FontWeight.w800, color: AppColors.primary))),
                   ]),
                 ),
               )),
@@ -101,7 +103,7 @@ class QuizResultCard extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.symmetric(vertical: Sp.sm + 2),
                   decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(9999), boxShadow: toyShadow(AppColors.primaryDark, 6)),
-                  child: Center(child: Text(doneLabel, style: Fonts.body(16, w: FontWeight.w800, color: AppColors.textOnPrimary))),
+                  child: Center(child: Text(doneLabel ?? t('common.done2'), style: Fonts.body(16, w: FontWeight.w800, color: AppColors.textOnPrimary))),
                 ),
               )),
             ]),
@@ -126,8 +128,8 @@ class FeedbackRow extends StatelessWidget {
 
 /// Pill "Hear it" button (primary tint).
 class HearButton extends StatelessWidget {
-  final VoidCallback onTap; final String label; final IconData icon;
-  const HearButton({super.key, required this.onTap, this.label = 'Hear it', this.icon = Icons.volume_down});
+  final VoidCallback onTap; final String? label; final IconData icon;
+  const HearButton({super.key, required this.onTap, this.label, this.icon = Icons.volume_down});
   @override
   Widget build(BuildContext context) => Pressable(
         onTap: onTap,
@@ -137,7 +139,7 @@ class HearButton extends StatelessWidget {
               border: Border.all(color: AppColors.primary.withOpacity(0.33))),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(icon, size: 20, color: AppColors.primary), const SizedBox(width: Sp.xs),
-            Text(label, style: Fonts.body(12, w: FontWeight.w800, color: AppColors.primary)),
+            Text(label ?? t('quizCommon.hearIt'), style: Fonts.body(12, w: FontWeight.w800, color: AppColors.primary)),
           ]),
         ),
       );
@@ -154,10 +156,12 @@ class ScreenScaffold extends StatelessWidget {
 
 /// Result screen without the card: emoji, big title, score, message, two buttons.
 class SimpleResult extends StatelessWidget {
-  final String emoji, title, scoreText, message, retryLabel, doneLabel;
+  final String emoji, title, scoreText, message;
+  /// Button labels; default to "Try Again" / "Done" in the app language.
+  final String? retryLabel, doneLabel;
   final VoidCallback onRetry, onDone;
   const SimpleResult({super.key, required this.emoji, required this.title, required this.scoreText, required this.message,
-      required this.onRetry, required this.onDone, this.retryLabel = 'Try Again', this.doneLabel = 'Done'});
+      required this.onRetry, required this.onDone, this.retryLabel, this.doneLabel});
   @override
   Widget build(BuildContext context) => Center(child: SingleChildScrollView(
         padding: const EdgeInsets.all(Sp.xl),
@@ -177,7 +181,7 @@ class SimpleResult extends StatelessWidget {
                 decoration: BoxDecoration(borderRadius: BorderRadius.circular(9999), border: Border.all(color: AppColors.primary, width: 2)),
                 child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                   Icon(Icons.refresh, size: 18, color: AppColors.primary), const SizedBox(width: Sp.sm),
-                  Flexible(child: Text(retryLabel, style: Fonts.body(16, w: FontWeight.w800, color: AppColors.primary))),
+                  Flexible(child: Text(retryLabel ?? t('common.tryAgain'), style: Fonts.body(16, w: FontWeight.w800, color: AppColors.primary))),
                 ]),
               ),
             )),
@@ -187,7 +191,7 @@ class SimpleResult extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: Sp.md),
                 decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(9999), boxShadow: toyShadow(AppColors.primaryDark, 6)),
-                child: Center(child: Text(doneLabel, style: Fonts.body(16, w: FontWeight.w800, color: AppColors.textOnPrimary))),
+                child: Center(child: Text(doneLabel ?? t('common.done2'), style: Fonts.body(16, w: FontWeight.w800, color: AppColors.textOnPrimary))),
               ),
             )),
           ])),
@@ -238,9 +242,11 @@ class _DashedPainter extends CustomPainter {
 
 /// Centered "Quiz Complete!" screen (80px emoji, stars, score, message, 2 buttons) shared by several quizzes.
 class PlainQuizResult extends StatelessWidget {
-  final String emoji, title, scoreText, message; final int stars;
+  final String emoji, scoreText, message; final int stars;
+  /// Defaults to "Quiz Complete!" in the app language.
+  final String? title;
   final VoidCallback onRetry, onDone;
-  const PlainQuizResult({super.key, required this.emoji, this.title = 'Quiz Complete!', required this.stars,
+  const PlainQuizResult({super.key, required this.emoji, this.title, required this.stars,
       required this.scoreText, required this.message, required this.onRetry, required this.onDone});
   @override
   Widget build(BuildContext context) => Center(child: SingleChildScrollView(
@@ -248,7 +254,7 @@ class PlainQuizResult extends StatelessWidget {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(emoji, style: const TextStyle(fontSize: 80)),
           const SizedBox(height: Sp.md),
-          Text(title, textAlign: TextAlign.center, style: Fonts.display(24)),
+          Text(title ?? t('common.quizComplete'), textAlign: TextAlign.center, style: Fonts.display(24)),
           const SizedBox(height: Sp.md),
           StarRating(stars: stars, size: 48),
           Padding(padding: const EdgeInsets.symmetric(vertical: Sp.md),
@@ -264,7 +270,7 @@ class PlainQuizResult extends StatelessWidget {
                 decoration: BoxDecoration(borderRadius: BorderRadius.circular(9999), border: Border.all(color: AppColors.primary, width: 2)),
                 child: Row(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
                   Icon(Icons.refresh, size: 18, color: AppColors.primary), const SizedBox(width: Sp.sm),
-                  Text('Try Again', style: Fonts.body(16, w: FontWeight.w800, color: AppColors.primary)),
+                  Text(t('common.tryAgain'), style: Fonts.body(16, w: FontWeight.w800, color: AppColors.primary)),
                 ]),
               ),
             )),
@@ -274,7 +280,7 @@ class PlainQuizResult extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: Sp.md, horizontal: Sp.xl),
                 decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(9999), boxShadow: toyShadow(AppColors.primaryDark, 6)),
-                child: Text('Done', style: Fonts.body(16, w: FontWeight.w800, color: AppColors.textOnPrimary)),
+                child: Text(t('common.done2'), style: Fonts.body(16, w: FontWeight.w800, color: AppColors.textOnPrimary)),
               ),
             )),
           ]),
@@ -310,7 +316,7 @@ class StreakChip extends StatelessWidget {
           boxShadow: toyShadow(AppColors.toyShadowColor, 3)),
         child: Row(children: [
           const Icon(Icons.local_fire_department, size: 16, color: AppColors.starGold), const SizedBox(width: Sp.sm),
-          Text('$streak in a row!', style: Fonts.body(14, w: FontWeight.w700, color: AppColors.textPrimary)),
+          Text(t('common.inARow', {'streak': streak}), style: Fonts.body(14, w: FontWeight.w700, color: AppColors.textPrimary)),
         ]),
       );
 }

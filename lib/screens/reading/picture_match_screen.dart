@@ -10,6 +10,7 @@ import '../../theme/palette.dart';
 import '../../widgets/common.dart';
 import '../../widgets/quiz_common.dart';
 import '../../util/num_ext.dart';
+import '../../l10n.dart';
 
 /// PictureMatchScreen.tsx — match a Hindi word to its emoji.
 class PictureMatchScreen extends StatefulWidget {
@@ -74,7 +75,7 @@ class _PictureMatchScreenState extends State<PictureMatchScreen> with SingleTick
     final options = (q['options'] as List).cast<String>();
     return ScreenScaffold(child: Stack(children: [
       Column(children: [
-        HeaderBar(title: 'Picture Matching', subtitle: 'चित्र मिलान', onBack: _exit),
+        HeaderBar(title: t('pictureMatch.pictureMatching'), subtitle: t('pictureMatch.chitraMilaana'), onBack: _exit),
         Padding(padding: const EdgeInsets.symmetric(horizontal: Sp.lg, vertical: Sp.sm), child: Column(children: [
           Wrap(spacing: 4, runSpacing: 4, alignment: WrapAlignment.center, children: [
             for (int i = 0; i < total; i++) Container(
@@ -104,7 +105,7 @@ class _PictureMatchScreenState extends State<PictureMatchScreen> with SingleTick
               Text(q['meaning'], style: Fonts.body(20, w: FontWeight.w600, color: AppColors.textSecondary)),
             ])),
             Padding(padding: const EdgeInsets.only(bottom: Sp.lg),
-                child: Text('Pick the right picture!', textAlign: TextAlign.center, style: Fonts.body(15, w: FontWeight.w500, color: AppColors.textSecondary))),
+                child: Text(t('pictureMatch.pickTheRightPicture'), textAlign: TextAlign.center, style: Fonts.body(15, w: FontWeight.w500, color: AppColors.textSecondary))),
             Wrap(spacing: Sp.md, runSpacing: Sp.md, alignment: WrapAlignment.center, children: [
               for (int i = 0; i < options.length; i++) _EmojiCard(
                 key: ValueKey('$cardKey-$i'),
@@ -129,7 +130,7 @@ class _PictureMatchScreenState extends State<PictureMatchScreen> with SingleTick
       child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 480), child: Column(mainAxisSize: MainAxisSize.min, children: [
         Text(s == 3 ? '🏆' : s == 2 ? '🎉' : s >= 1 ? '💪' : '📚', style: const TextStyle(fontSize: 80)),
         const SizedBox(height: Sp.md),
-        Text(s == 3 ? 'Amazing!' : s == 2 ? 'Great Job!' : s >= 1 ? 'Good Try!' : 'Keep Learning!',
+        Text(s == 3 ? t('pictureMatch.amazing') : s == 2 ? t('common.greatJob') : s >= 1 ? t('pictureMatch.goodTry') : t('pictureMatch.keepLearning'),
             textAlign: TextAlign.center, style: Fonts.display(32, height: 40 / 32)),
         const SizedBox(height: Sp.lg),
         Container(
@@ -138,7 +139,7 @@ class _PictureMatchScreenState extends State<PictureMatchScreen> with SingleTick
               border: Border.all(color: AppColors.border, width: 2), boxShadow: softShadow(AppColors.primary)),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             Text('$score', style: Fonts.display(48, color: AppColors.primary, height: 52 / 48)),
-            Text('out of', style: Fonts.body(11, w: FontWeight.w500, color: AppColors.textSecondary)),
+            Text(t('pictureMatch.outOf'), style: Fonts.body(11, w: FontWeight.w500, color: AppColors.textSecondary)),
             Text('$total', style: Fonts.body(20, w: FontWeight.w600, color: AppColors.textSecondary)),
           ]),
         ),
@@ -153,7 +154,7 @@ class _PictureMatchScreenState extends State<PictureMatchScreen> with SingleTick
             decoration: BoxDecoration(gradient: toneGradient(AppColors.primary), borderRadius: BorderRadius.circular(9999), boxShadow: toyShadow(AppColors.primaryDark, 6)),
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               Icon(Icons.refresh, size: 22, color: AppColors.textOnPrimary), const SizedBox(width: Sp.sm),
-              Text('Play Again', style: Fonts.body(16, w: FontWeight.w800, color: AppColors.textOnPrimary)),
+              Text(t('common.playAgain'), style: Fonts.body(16, w: FontWeight.w800, color: AppColors.textOnPrimary)),
             ]),
           ),
         ),
@@ -165,7 +166,7 @@ class _PictureMatchScreenState extends State<PictureMatchScreen> with SingleTick
             decoration: BoxDecoration(borderRadius: BorderRadius.circular(9999), border: Border.all(color: AppColors.primary, width: 2)),
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               Icon(Icons.arrow_back, size: 22, color: AppColors.primary), const SizedBox(width: Sp.sm),
-              Text('Exit', style: Fonts.body(16, w: FontWeight.w800, color: AppColors.primary)),
+              Text(t('pictureMatch.exit'), style: Fonts.body(16, w: FontWeight.w800, color: AppColors.primary)),
             ]),
           ),
         ),

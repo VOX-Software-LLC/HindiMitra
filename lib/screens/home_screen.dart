@@ -8,11 +8,11 @@ import '../widgets/toy_button.dart';
 import '../widgets/progress_bar.dart';
 import '../widgets/common.dart';
 import 'app_shell.dart';
-import '../l10n.dart';
 import '../routes.dart';
 import '../widgets/hindi_name.dart';
 import '../widgets/profile_menu.dart';
 import 'accounts/important_info.dart';
+import '../l10n.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -40,14 +40,14 @@ class _HomeScreenState extends State<HomeScreen> {
     void goWrite() => AppShell.of(context)?.goLearn(0);
 
     final cards = [
-      _ActivityCard(icon: Icons.grid_view_rounded, tone: const Color(0xFF6E4EDF), title: 'Learn Letters',
-          hindi: 'वर्णमाला', desc: 'Vowels, consonants & matras with sound', onTap: goRead),
-      _ActivityCard(icon: Icons.edit, tone: const Color(0xFF4FB2E6), title: 'Write & Trace',
-          hindi: 'लिखो', desc: 'Trace letters with your finger', onTap: goWrite),
-      _ActivityCard(icon: Icons.style, tone: const Color(0xFFF26E97), title: 'Word Cards',
-          hindi: 'शब्द', desc: 'Flip cards to learn new words', onTap: goRead),
-      _ActivityCard(icon: Icons.help_outline_rounded, tone: const Color(0xFF4EC58A), title: 'Play Quiz',
-          hindi: 'खेल', desc: 'Fun questions & earn stars', onTap: goRead),
+      _ActivityCard(icon: Icons.grid_view_rounded, tone: const Color(0xFF6E4EDF), title: t('home.learnLetters'),
+          hindi: t('home.varnamaalaa'), desc: t('home.vowelsConsonantsMatrasWithSound'), onTap: goRead),
+      _ActivityCard(icon: Icons.edit, tone: const Color(0xFF4FB2E6), title: t('home.writeTrace'),
+          hindi: t('home.likho'), desc: t('home.traceLettersWithYourFinger'), onTap: goWrite),
+      _ActivityCard(icon: Icons.style, tone: const Color(0xFFF26E97), title: t('home.wordCards'),
+          hindi: t('home.shabda'), desc: t('home.flipCardsToLearnNew'), onTap: goRead),
+      _ActivityCard(icon: Icons.help_outline_rounded, tone: const Color(0xFF4EC58A), title: t('home.playQuiz'),
+          hindi: 'खेल', desc: t('home.funQuestionsEarnStars'), onTap: goRead),
     ];
 
     return Scaffold(
@@ -84,7 +84,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(height: Sp.md),
                 Padding(
                   padding: const EdgeInsets.only(top: Sp.sm, bottom: Sp.md),
-                  child: Text('What do you want to do?', style: Fonts.display(26)),
+                  child: Text(t('home.whatDoYouWantTo'), style: Fonts.display(26)),
                 ),
                 if (wide)
                   LayoutBuilder(builder: (_, c) {
@@ -130,15 +130,15 @@ class _HomeScreenState extends State<HomeScreen> {
                             child: Row(mainAxisSize: MainAxisSize.min, children: [
                               Icon(Icons.star, size: 14, color: AppColors.textOnPrimary),
                               const SizedBox(width: 6),
-                              Flexible(child: Text('Namaste, $userName! नमस्ते',
+                              Flexible(child: Text(t('home.namaste', {'userName': userName}),
                                   style: Fonts.body(13, w: FontWeight.w800, color: AppColors.textOnPrimary))),
                             ]),
                           ),
-                          Text("Let's learn to read & write Hindi!",
+                          Text(t('home.letSLearnToRead'),
                               style: Fonts.display(wide ? 38 : 28, color: AppColors.textOnPrimary,
                                   height: wide ? 44 / 38 : 34 / 28)),
                           const SizedBox(height: Sp.sm),
-                          Text('Tap letters to hear them, trace to write them, and play games to remember them.',
+                          Text(t('home.tapLettersToHearThem'),
                               style: Fonts.body(15, color: AppColors.textOnPrimary.withOpacity(0.94),
                                   w: FontWeight.w500, height: 21 / 15)),
                           const SizedBox(height: Sp.md),
@@ -151,7 +151,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   borderRadius: BorderRadius.circular(9999),
                                   boxShadow: toyShadow(AppColors.primaryDark, 5)),
                               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                                Text('Start learning', style: Fonts.body(16, w: FontWeight.w800, color: AppColors.primary)),
+                                Text(t('home.startLearning'), style: Fonts.body(16, w: FontWeight.w800, color: AppColors.primary)),
                                 const SizedBox(width: 8),
                                 Icon(Icons.arrow_forward, size: 18, color: AppColors.primary),
                               ]),
@@ -165,14 +165,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _statsRow(bool wide, int currentStreak, int totalStars, int mastered, int total, double pct) {
     const a = _StreakCard();
-    final b = _StatCard(icon: Icons.star, tint: AppColors.starGold, value: '$totalStars', label: 'Stars earned');
+    final b = _StatCard(icon: Icons.star, tint: AppColors.starGold, value: '$totalStars', label: t('home.starsEarned'));
     final c = Container(
       padding: const EdgeInsets.all(Sp.md),
       decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(Rad.xl),
           border: Border.all(color: AppColors.border), boxShadow: toyShadow(AppColors.toyShadowColor, 3)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text('Letters learned', style: Fonts.body(14, w: FontWeight.w700, color: AppColors.textSecondary)),
+          Text(t('home.lettersLearned'), style: Fonts.body(14, w: FontWeight.w700, color: AppColors.textSecondary)),
           Text('$mastered/$total', style: Fonts.body(14, w: FontWeight.w800)),
         ]),
         const SizedBox(height: Sp.sm),
@@ -217,7 +217,7 @@ class _HomeHeaderState extends State<_HomeHeader> {
         context.select<AppStore, (String, String, int)>((s) => (s.userName, s.avatar, s.totalStars));
     final streak = context.select<AppStore, int>((s) => s.currentStreak);
     return Row(children: [
-      Expanded(child: Tooltip(message: tr('Profile menu', 'प्रोफ़ाइल मेनू'), child: Pressable(
+      Expanded(child: Tooltip(message: t('home.profileMenu'), child: Pressable(
         onTap: () => showProfileMenu(context, _anchor),
         child: Row(key: _anchor, children: [
           Container(
@@ -239,7 +239,7 @@ class _HomeHeaderState extends State<_HomeHeader> {
         ]),
       ))),
       const SizedBox(width: Sp.sm),
-      Tooltip(message: tr('$streak-day streak', '$streak दिन लगातार'), child: Container(
+      Tooltip(message: t('home.dayStreak', {'streak': streak}), child: Container(
         height: 44, padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
             color: streak > 0 ? const Color(0xFFFFF1E3) : AppColors.surface,
@@ -278,9 +278,9 @@ class _GoalCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final done = current >= goal;
     final left = (goal - current).clamp(0, goal);
-    final title = Text("Today's goal", style: Fonts.display(tall ? 22 : 18, height: 1.2));
+    final title = Text(t('home.todaySGoal'), style: Fonts.display(tall ? 22 : 18, height: 1.2));
     final msg = Text(
-        done ? 'Goal reached — shabaash! 🎉' : '$left more ${left == 1 ? 'practice' : 'practices'} to hit your goal',
+        done ? t('home.goalReachedShabaash') : tn('home.morePracticesToGoal', left),
         maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: tall ? TextAlign.center : TextAlign.start,
         style: Fonts.body(13, w: FontWeight.w600, color: AppColors.textSecondary, height: 1.35));
     final decoration = BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(tall ? Rad.xl2 : Rad.xl),
@@ -309,7 +309,7 @@ class _GoalCard extends StatelessWidget {
         const SizedBox(height: Sp.md),
         msg,
         const SizedBox(height: Sp.md),
-        ToyButton(label: done ? 'Keep practising' : 'Practice now', size: ToySize.sm, variant: done ? ToyVariant.success : ToyVariant.primary,
+        ToyButton(label: done ? t('home.keepPractising') : t('home.practiceNow'), size: ToySize.sm, variant: done ? ToyVariant.success : ToyVariant.primary,
             onPressed: onTap, trailing: Icon(Icons.arrow_forward_rounded, size: 16, color: AppColors.textOnPrimary)),
       ]),
     );
@@ -425,10 +425,10 @@ class _StreakCard extends StatelessWidget {
             Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
               Text('$streak', style: Fonts.display(30, color: const Color(0xFF7A3A0C), height: 1.1)),
               const SizedBox(width: 6),
-              Flexible(child: Text(tr('day streak', 'दिन की लगातार गिनती'),
+              Flexible(child: Text(t('home.dayStreak2'),
                   style: Fonts.display(17, color: const Color(0xFF7A3A0C)))),
             ]),
-            Text(tr('$streak दिन लगातार · Best: $best ${best == 1 ? 'day' : 'days'}', '$streak दिन लगातार · सबसे अच्छा: $best दिन'),
+            Text(tn('home.streakBest', best, {'streak': streak}),
                 style: Fonts.body(12.5, w: FontWeight.w700, color: const Color(0xFF9A5A2A))),
           ])),
         ]),
@@ -471,10 +471,8 @@ class _StreakCard extends StatelessWidget {
           const SizedBox(width: 6),
           Expanded(child: Text(
             practisedToday
-                ? tr('You practised today — come back tomorrow to keep the fire going!',
-                    'आज अभ्यास हो गया — कल फिर आना, आग जलती रहे!')
-                : tr('Practise one activity today to keep your streak alive.',
-                    'अपनी लगातार गिनती बचाने के लिए आज एक अभ्यास करें।'),
+                ? t('home.youPractisedTodayComeBack')
+                : t('home.practiseOneActivityTodayTo'),
             style: Fonts.body(12.5, w: FontWeight.w700, color: const Color(0xFF8A4B1E)))),
         ]),
       ]),

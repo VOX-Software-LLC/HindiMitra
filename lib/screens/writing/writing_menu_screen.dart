@@ -8,6 +8,7 @@ import '../../theme/palette.dart';
 import '../../widgets/common.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/menu_tiles.dart';
+import '../../l10n.dart';
 
 const _levelColors = [
   Color(0xFFFF6B6B), Color(0xFFFF9F43), Color(0xFFFECA57), Color(0xFF48DBFB), Color(0xFF0ABDE3),
@@ -33,15 +34,15 @@ class _WritingMenuScreenState extends State<WritingMenuScreen> {
     final unlocked = AppData.isLevelUnlocked(level, all, s.letterProgress, played: s.levelBestAccuracy);
     if (!unlocked) {
       final needed = level.requiredStars - AppData.sectionStars(all, s.letterProgress);
-      showInfoDialog(context, 'Level ${level.level} Locked 🔒',
-          'Earn $needed more star${needed > 1 ? 's' : ''} to unlock "${level.name}"!\nKeep practicing previous levels.',
-          actions: [('Got it!', null)]);
+      showInfoDialog(context, t('writingMenu.levelLocked', {'level': level.level}),
+          tn('writingMenu.earnMoreStarsToUnlock', needed, {'level': level.name}),
+          actions: [(t('writingMenu.gotIt'), null)]);
       return;
     }
     if (section == 'consonant' && level.level > 1 && !s.isPremium) {
-      showInfoDialog(context, 'Premium Feature 🔒',
-          '"${level.name}" requires Premium to unlock consonant levels beyond Level 1.',
-          actions: [('Not Now', null), ('View Plans', _goPaywall)]);
+      showInfoDialog(context, t('writingMenu.premiumFeature'),
+          t('writingMenu.requiresPremiumToUnlockConsonant', {'name': level.name}),
+          actions: [(t('writingMenu.notNow'), null), (t('writingMenu.viewPlans'), _goPaywall)]);
       return;
     }
     openScreen(context, 'WritingCanvas', {
@@ -52,16 +53,16 @@ class _WritingMenuScreenState extends State<WritingMenuScreen> {
 
   void _onActivityLevel(ActivityDef a, LevelDef level, int idx) {
     final s = context.read<AppStore>();
-    final st = AppData.activityLevelState(a.id, idx, s.activityProgress);
+    final st = AppData.activityLevelState(a.id, idx, s.activityProgress, s.activityLevelStars);
     if (!st.unlocked) {
-      showInfoDialog(context, 'Level ${level.level} Locked 🔒',
-          'Complete Level ${level.level - 1} first to unlock "${level.name}"!', actions: [('Got it!', null)]);
+      showInfoDialog(context, t('writingMenu.levelLocked', {'level': level.level}),
+          t('writingMenu.completeLevelFirstToUnlock', {'value': level.level - 1, 'name': level.name}), actions: [(t('writingMenu.gotIt'), null)]);
       return;
     }
     if (a.isPremium && !s.isPremium) {
-      showInfoDialog(context, 'Premium Feature 🔒',
-          '"${a.title}" is a Premium feature! Upgrade to unlock all levels.',
-          actions: [('Not Now', null), ('View Plans', _goPaywall)]);
+      showInfoDialog(context, t('writingMenu.premiumFeature'),
+          t('writingMenu.isAPremiumFeatureUpgrade', {'title': a.title}),
+          actions: [(t('writingMenu.notNow'), null), (t('writingMenu.viewPlans'), _goPaywall)]);
       return;
     }
     openScreen(context, a.screen, {
@@ -100,20 +101,20 @@ class _WritingMenuScreenState extends State<WritingMenuScreen> {
             HeroBanner(
               color: AppColors.primary,
               icon: const Icon(Icons.draw_rounded, size: 30, color: Colors.white),
-              title: 'लिखना सीखें', subtitle: 'Learn to Write',
-              stats: [('$mastered', 'Mastered'), ('${vDone + cDone + actLevels}', 'Levels'), ('$totalStars', 'Stars')],
+              title: t('writingMenu.likhanaaSiikhen'), subtitle: t('writingMenu.learnToWrite'),
+              stats: [('$mastered', t('writingMenu.mastered')), ('${vDone + cDone + actLevels}', t('writingMenu.levels')), ('$totalStars', t('common.stars2'))],
               progress: mastered / total,
             ),
             const SizedBox(height: Sp.sm),
             _accordion('vowels', child: Text('अ', style: Fonts.hindi(26, color: const Color(0xFFE5484D))),
-                circleColor: const Color(0xFFFF6B6B), title: 'स्वर',
-                subtitle: 'Vowels · $vStars stars', done: vDone, locked: false,
+                circleColor: const Color(0xFFFF6B6B), title: t('writingMenu.svara'),
+                subtitle: t('writingMenu.vowelsStars', {'vStars': vStars}), done: vDone, locked: false,
                 children: [for (int i = 0; i < AppData.vowelLevels.length; i++)
                   _letterLevelCard(AppData.vowelLevels[i], i, AppData.vowelLevels, progress, false,
                       () => _onLetterLevel(AppData.vowelLevels[i], AppData.vowelLevels, 'vowel'))]),
             _accordion('consonants', child: Text('क', style: Fonts.hindi(26, color: const Color(0xFF6C5CE7))),
-                circleColor: const Color(0xFF6C5CE7), title: 'व्यंजन',
-                subtitle: 'Consonants · $cStars stars${!isPremium ? ' · Premium' : ''}',
+                circleColor: const Color(0xFF6C5CE7), title: t('writingMenu.vynjana'),
+                subtitle: t('writingMenu.consonantsStars', {'stars': cStars}) + (!isPremium ? t('writingMenu.premiumSuffix') : ''),
                 done: cDone, locked: !isPremium,
                 children: [for (int i = 0; i < AppData.consonantLevels.length; i++)
                   _letterLevelCard(AppData.consonantLevels[i], i, AppData.consonantLevels, progress,
@@ -130,8 +131,8 @@ class _WritingMenuScreenState extends State<WritingMenuScreen> {
                     child: Icon(Icons.edit_note, size: 28, color: AppColors.secondary)),
                 const SizedBox(width: Sp.md),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Rough Page · रफ़ पन्ना', style: Fonts.display(18)),
-                  Text('Free practice for every word on ruled lines — no scores',
+                  Text(t('writingMenu.roughPage'), style: Fonts.display(18)),
+                  Text(t('writingMenu.freePracticeForEveryWord'),
                       style: Fonts.body(13, color: AppColors.textSecondary)),
                 ])),
                 Icon(Icons.chevron_right, color: AppColors.textSecondary),
@@ -146,7 +147,7 @@ class _WritingMenuScreenState extends State<WritingMenuScreen> {
   Widget _activityAccordion(ActivityDef a, AppStore s) {
     final color = hexColor(a.color);
     final done = s.activityProgress[a.id] ?? 0;
-    final stars = done * 3;
+    final stars = [for (int i = 0; i < a.levels.length; i++) AppData.activityLevelState(a.id, i, s.activityProgress, s.activityLevelStars).stars].fold<int>(0, (x, y) => x + y);
     final locked = a.isPremium && !s.isPremium;
     return _accordion(a.id,
         child: a.iconEmoji != null
@@ -194,7 +195,7 @@ class _WritingMenuScreenState extends State<WritingMenuScreen> {
     final isLocked = !unlocked || premiumLocked;
     final preview = level.letterIds.take(6).map((id) => AppData.letterById(id)?.character ?? '').join(' ');
     final more = level.letterIds.length > 6 ? level.letterIds.length - 6 : 0;
-    final bonus = {'speed': '⚡ SPEED', 'dictation': '👂 LISTEN', 'random': '🌀 RANDOM', 'master': '👑 BOSS'}[level.bonusType];
+    final bonus = {'speed': t('writingMenu.speed'), 'dictation': t('writingMenu.listen'), 'random': t('writingMenu.random'), 'master': t('writingMenu.boss')}[level.bonusType];
     return _levelShell(
       isLocked: isLocked, completed: st.completed, color: color, number: level.level, onTap: onTap,
       info: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -211,14 +212,14 @@ class _WritingMenuScreenState extends State<WritingMenuScreen> {
         if (!isLocked)
           _starRow(color, ratio, st.earned, filled: [for (int k = 1; k <= 3; k++) st.earned >= st.total * (k / 3)]),
         if (isLocked && !premiumLocked)
-          _hint('Need ${level.requiredStars - AppData.sectionStars(all, prog)} more stars', Palette.light.pink),
-        if (premiumLocked) _hint('Premium required', AppColors.secondary),
+          _hint(t('writingMenu.needMoreStars', {'value': level.requiredStars - AppData.sectionStars(all, prog)}), Palette.light.pink),
+        if (premiumLocked) _hint(t('writingMenu.premiumRequired'), AppColors.secondary),
       ]),
     );
   }
 
   Widget _activityLevelCard(ActivityDef a, LevelDef level, int index, AppStore s, bool premiumLocked) {
-    final st = AppData.activityLevelState(a.id, index, s.activityProgress);
+    final st = AppData.activityLevelState(a.id, index, s.activityProgress, s.activityLevelStars);
     final color = _levelColors[index % _levelColors.length];
     final isLocked = !st.unlocked || (premiumLocked && index > 0);
     final hasTime = level.params['timeLimit'] != null;
@@ -231,9 +232,9 @@ class _WritingMenuScreenState extends State<WritingMenuScreen> {
         Wrap(spacing: 6, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
           Text(level.emoji, style: const TextStyle(fontSize: 18)),
           Text(level.name, style: Fonts.display(15, w: FontWeight.w700, color: isLocked ? AppColors.textSecondary : AppColors.textPrimary)),
-          if (boss) _tag('👑 BOSS', color)
-          else if (hasTime) _tag('⚡ TIMED', color)
-          else if (hard) _tag('🔥 HARD', color),
+          if (boss) _tag(t('writingMenu.boss'), color)
+          else if (hasTime) _tag(t('writingMenu.timed'), color)
+          else if (hard) _tag(t('writingMenu.hard'), color),
         ]),
         Padding(padding: const EdgeInsets.only(top: 1),
             child: Text(level.hindiName, style: Fonts.hindi(12, color: isLocked ? AppColors.textSecondary : AppColors.primary))),
@@ -242,8 +243,8 @@ class _WritingMenuScreenState extends State<WritingMenuScreen> {
                 style: Fonts.body(12, color: AppColors.textSecondary, w: FontWeight.w500))),
         if (!isLocked)
           _starRow(color, st.stars / 3, st.stars, filled: [for (int k = 1; k <= 3; k++) st.stars >= k]),
-        if (isLocked && premiumLocked && index > 0) _hint('Premium required', AppColors.secondary),
-        if (isLocked && !premiumLocked) _hint('Complete Level ${level.level - 1} first', Palette.light.pink),
+        if (isLocked && premiumLocked && index > 0) _hint(t('writingMenu.premiumRequired'), AppColors.secondary),
+        if (isLocked && !premiumLocked) _hint(t('writingMenu.completeLevelFirst', {'value': level.level - 1}), Palette.light.pink),
       ]),
     );
   }

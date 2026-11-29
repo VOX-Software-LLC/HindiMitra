@@ -8,6 +8,7 @@ import '../../widgets/common.dart';
 import '../../widgets/progress_bar.dart';
 import '../../widgets/quiz_common.dart';
 import '../../util/num_ext.dart';
+import '../../l10n.dart';
 
 class _Sentence {
   final String hindi, english, difficulty;
@@ -83,16 +84,16 @@ class _SentenceBuildScreenState extends State<SentenceBuildScreen> {
     if (done) {
       return ScreenScaffold(child: Stack(children: [
         SimpleResult(
-          emoji: good ? '🎉' : '💪', title: 'Sentences Complete!', scoreText: '$score / $total correct',
-          message: score >= total - 1 ? 'Outstanding! You can build Hindi sentences!'
-              : good ? 'Great work! Keep practicing!' : 'Good effort! Review and try again.',
+          emoji: good ? '🎉' : '💪', title: t('sentenceBuild.sentencesComplete'), scoreText: t('common.correct', {'score': score, 'total': total}),
+          message: score >= total - 1 ? t('sentenceBuild.outstandingYouCanBuildHindi')
+              : good ? t('sentenceBuild.greatWorkKeepPracticing') : t('sentenceBuild.goodEffortReviewAndTry'),
           onRetry: _restart, onDone: () => Navigator.of(context).maybePop(),
         ),
         Positioned.fill(child: Confetti(visible: confetti, onComplete: () => setState(() => confetti = false))),
       ]));
     }
     return ScreenScaffold(child: Column(children: [
-      HeaderBar(title: 'Sentence Building', subtitle: '${idx + 1} of $total',
+      HeaderBar(title: t('sentenceBuild.sentenceBuilding'), subtitle: '${idx + 1} of $total',
           onBack: () => Navigator.of(context).maybePop(), rightAction: ScoreBadge(score)),
       HsProgressBar(progress: (idx + 1) / total, height: 4),
       Expanded(child: screenScroll(
@@ -105,7 +106,7 @@ class _SentenceBuildScreenState extends State<SentenceBuildScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Padding(padding: const EdgeInsets.only(bottom: Sp.sm), child: difficultyBadge(s.difficulty)),
               Padding(padding: const EdgeInsets.only(bottom: Sp.xs),
-                  child: Text('Translate to Hindi:', style: Fonts.body(12, w: FontWeight.w600, color: AppColors.textSecondary))),
+                  child: Text(t('sentenceBuild.translateToHindi'), style: Fonts.body(12, w: FontWeight.w600, color: AppColors.textSecondary))),
               Padding(padding: const EdgeInsets.only(bottom: Sp.sm), child: Text(s.english, style: Fonts.display(24, height: 32 / 24))),
               GestureDetector(
                 onTap: () => speakHindi(s.hindi, rate: 0.7),
@@ -114,7 +115,7 @@ class _SentenceBuildScreenState extends State<SentenceBuildScreen> {
                   decoration: BoxDecoration(color: AppColors.primary.withOpacity(0.08), borderRadius: BorderRadius.circular(9999)),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     Icon(Icons.volume_up_outlined, size: 16, color: AppColors.primary), const SizedBox(width: Sp.xs),
-                    Text('Hear answer', style: Fonts.body(12, w: FontWeight.w700, color: AppColors.primary)),
+                    Text(t('sentenceBuild.hearAnswer'), style: Fonts.body(12, w: FontWeight.w700, color: AppColors.primary)),
                   ]),
                 ),
               ),
@@ -122,12 +123,12 @@ class _SentenceBuildScreenState extends State<SentenceBuildScreen> {
           ),
           Padding(padding: const EdgeInsets.only(bottom: Sp.lg), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Padding(padding: const EdgeInsets.only(bottom: Sp.sm),
-                child: Text('Your sentence:', style: Fonts.body(12, w: FontWeight.w600, color: AppColors.textSecondary))),
+                child: Text(t('sentenceBuild.yourSentence'), style: Fonts.body(12, w: FontWeight.w600, color: AppColors.textSecondary))),
             DashedBorder(child: Container(
               width: double.infinity, constraints: const BoxConstraints(minHeight: 64), padding: const EdgeInsets.all(Sp.md),
               decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(Rad.xl), boxShadow: softShadow(AppColors.primary)),
               child: placed.isEmpty
-                  ? Opacity(opacity: 0.7, child: Text('Tap words below to build the sentence', style: Fonts.body(16, color: AppColors.textSecondary)))
+                  ? Opacity(opacity: 0.7, child: Text(t('sentenceBuild.tapWordsBelowToBuild'), style: Fonts.body(16, color: AppColors.textSecondary)))
                   : Wrap(spacing: Sp.sm, runSpacing: Sp.sm, children: [
                       for (int i = 0; i < placed.length; i++) _chip(placed[i], placedStyle: true, state: isCorrect, onTap: isCorrect != null ? null : () => _remove(i)),
                     ]),
@@ -142,11 +143,11 @@ class _SentenceBuildScreenState extends State<SentenceBuildScreen> {
               decoration: BoxDecoration(color: isCorrect! ? AppColors.success : AppColors.error, borderRadius: BorderRadius.circular(Rad.xl)),
               child: Row(children: [
                 Icon(isCorrect! ? Icons.check_circle : Icons.cancel, size: 22, color: AppColors.textOnPrimary), const SizedBox(width: Sp.sm),
-                Text(isCorrect! ? 'Correct!' : 'Not quite right', style: Fonts.body(16, w: FontWeight.w800, color: AppColors.textOnPrimary)),
+                Text(isCorrect! ? t('common.correct2') : t('sentenceBuild.notQuiteRight'), style: Fonts.body(16, w: FontWeight.w800, color: AppColors.textOnPrimary)),
               ]),
             ),
             if (!isCorrect!) Padding(padding: const EdgeInsets.only(top: Sp.sm),
-                child: Text('Correct: ${s.hindi}', textAlign: TextAlign.center, style: Fonts.hindi(16, color: AppColors.textSecondary))),
+                child: Text(t('sentenceBuild.correct', {'hindi': s.hindi}), textAlign: TextAlign.center, style: Fonts.hindi(16, color: AppColors.textSecondary))),
           ])),
           Row(children: isCorrect == null ? [
             Expanded(child: GestureDetector(
@@ -156,7 +157,7 @@ class _SentenceBuildScreenState extends State<SentenceBuildScreen> {
                 decoration: BoxDecoration(borderRadius: BorderRadius.circular(9999), border: Border.all(color: AppColors.primary, width: 2)),
                 child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                   Icon(Icons.refresh, size: 18, color: AppColors.primary), const SizedBox(width: Sp.xs),
-                  Text('Reset', style: Fonts.body(16, w: FontWeight.w800, color: AppColors.primary)),
+                  Text(t('sentenceBuild.reset'), style: Fonts.body(16, w: FontWeight.w800, color: AppColors.primary)),
                 ]),
               ),
             )),
@@ -168,7 +169,7 @@ class _SentenceBuildScreenState extends State<SentenceBuildScreen> {
                 decoration: BoxDecoration(color: placed.isEmpty ? AppColors.disabled : AppColors.primary, borderRadius: BorderRadius.circular(9999),
                     boxShadow: toyShadow(AppColors.primaryDark, 6)),
                 child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Text('Check', style: Fonts.body(16, w: FontWeight.w800, color: AppColors.textOnPrimary)), const SizedBox(width: Sp.sm),
+                  Text(t('common.check'), style: Fonts.body(16, w: FontWeight.w800, color: AppColors.textOnPrimary)), const SizedBox(width: Sp.sm),
                   Icon(Icons.arrow_forward, size: 18, color: AppColors.textOnPrimary),
                 ]),
               ),
@@ -180,7 +181,7 @@ class _SentenceBuildScreenState extends State<SentenceBuildScreen> {
                 padding: const EdgeInsets.symmetric(vertical: Sp.md),
                 decoration: BoxDecoration(gradient: toneGradient(AppColors.primary), borderRadius: BorderRadius.circular(9999), boxShadow: toyShadow(AppColors.primaryDark, 6)),
                 child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Text(idx < total - 1 ? 'Next Sentence' : 'See Results', style: Fonts.body(16, w: FontWeight.w800, color: AppColors.textOnPrimary)),
+                  Text(idx < total - 1 ? t('sentenceBuild.nextSentence') : t('common.seeResults'), style: Fonts.body(16, w: FontWeight.w800, color: AppColors.textOnPrimary)),
                   const SizedBox(width: Sp.sm),
                   Icon(Icons.arrow_forward, size: 18, color: AppColors.textOnPrimary),
                 ]),

@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../data/reading_data.dart';
 import '../../services/speech_service.dart';
 import '../../store/app_store.dart';
@@ -9,6 +8,8 @@ import '../../theme/app_theme.dart';
 import '../../theme/palette.dart';
 import '../../widgets/common.dart';
 import '../../widgets/quiz_common.dart';
+import '../../widgets/voice_speed_picker.dart';
+import '../../l10n.dart';
 
 class _WA {
   final Color bg, fg, border;
@@ -40,10 +41,8 @@ class _StoryReadingScreenState extends State<StoryReadingScreen> {
   Timer? _t;
 
   // ── Read-along ──
-  /// Speed as a multiple of a natural speaking pace (1.0 = natural). Learners
-  /// start a little slower; the choice is remembered.
-  double speed = 0.75;
-  static const _speeds = [(0.5, 'Very slow', '🐢'), (0.75, 'Slow', '🚶'), (0.9, 'Normal', '🙂'), (1.1, 'Fast', '🐇')];
+  /// The shared, remembered voice speed (a multiple of natural speech).
+  double get speed => VoiceSpeed.value;
   bool playing = false, paused = false, wordByWord = false, repeatEach = false, showEnglish = true;
   int? currentSentence, currentWord;
   int _run = 0; // bumped to cancel a read-along in progress
@@ -52,19 +51,11 @@ class _StoryReadingScreenState extends State<StoryReadingScreen> {
   @override
   void initState() {
     super.initState();
-    SharedPreferences.getInstance().then((p) {
-      final v = p.getDouble('storySpeed');
-      if (v != null && mounted) setState(() => speed = v);
-    }).catchError((_) {});
+    VoiceSpeed.load();
   }
 
   @override
   void dispose() { _t?.cancel(); _run++; stopSpeaking(); super.dispose(); }
-
-  void _setSpeed(double v) {
-    setState(() => speed = v);
-    SharedPreferences.getInstance().then((p) => p.setDouble('storySpeed', v)).catchError((_) => false);
-  }
 
   List get _sentences => story['sentences'] as List;
 
@@ -87,7 +78,8 @@ class _StoryReadingScreenState extends State<StoryReadingScreen> {
             if (run != _run || !mounted) return;
             setState(() => currentWord = wi);
             await speakHindiPaced((words[wi] as Map)['hindi'], speed: speed);
-            await Future.delayed(Duration(milliseconds: (350 / speed).round()));
+            // A short breath between words: long gaps made reading sound choppy.
+            await Future.delayed(Duration(milliseconds: (120 / speed).round()));
           }
           if (run != _run || !mounted) return;
           setState(() => currentWord = null);
@@ -96,7 +88,7 @@ class _StoryReadingScreenState extends State<StoryReadingScreen> {
         }
         if (run != _run || !mounted) return;
         // A pause between sentences, longer at slower speeds.
-        await Future.delayed(Duration(milliseconds: (800 / speed).round()));
+        await Future.delayed(Duration(milliseconds: (450 / speed).round()));
       }
     }
     if (run == _run && mounted) setState(() { playing = false; currentSentence = null; currentWord = null; });
@@ -154,12 +146,12 @@ class _StoryReadingScreenState extends State<StoryReadingScreen> {
   Widget _list() {
     final tints = [Palette.light.purple, Palette.light.green, Palette.light.pink];
     return ScreenScaffold(child: Column(children: [
-      HeaderBar(title: 'Story Reading', subtitle: 'कहानी पढ़ना', onBack: () => Navigator.of(context).maybePop()),
+      HeaderBar(title: t('storyReading.storyReading'), subtitle: t('storyReading.kahaaniiPadhnaa'), onBack: () => Navigator.of(context).maybePop()),
       Expanded(child: screenScroll(
         padding: const EdgeInsets.all(Sp.md),
         child: Column(children: [
           Padding(padding: const EdgeInsets.only(bottom: Sp.lg), child: Text(
-              'Read simple stories in Hindi. Tap any word to hear it and see its meaning.',
+              t('storyReading.readSimpleStoriesInHindi'),
               textAlign: TextAlign.center, style: Fonts.body(16, color: AppColors.textSecondary))),
           for (int i = 0; i < storiesData.length; i++) Padding(
             padding: const EdgeInsets.only(bottom: Sp.md),
@@ -186,7 +178,7 @@ class _StoryReadingScreenState extends State<StoryReadingScreen> {
                     ),
                   ])),
                   Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                    Text('${(storiesData[i]['sentences'] as List).length} sentences', style: Fonts.body(12, color: AppColors.textMuted)),
+                    Text(tn('storyReading.sentencesCount', (storiesData[i]['sentences'] as List).length),style: Fonts.body(12, color: AppColors.textMuted)),
                     const SizedBox(height: Sp.xs),
                     Icon(Icons.chevron_right, size: 20, color: AppColors.textMuted),
                   ]),
@@ -218,7 +210,7 @@ class _StoryReadingScreenState extends State<StoryReadingScreen> {
               decoration: BoxDecoration(gradient: toneGradient(AppColors.primary), borderRadius: BorderRadius.circular(9999), boxShadow: toyShadow(AppColors.primaryDark, 6)),
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Icon(Icons.help_outline, size: 20, color: AppColors.surface), const SizedBox(width: Sp.sm),
-                Text('Take Quiz', style: Fonts.body(14, w: FontWeight.w800, color: AppColors.textOnPrimary)),
+                Text(t('storyReading.takeQuiz'), style: Fonts.body(14, w: FontWeight.w800, color: AppColors.textOnPrimary)),
               ]),
             ),
           ),
@@ -235,37 +227,12 @@ class _StoryReadingScreenState extends State<StoryReadingScreen> {
         decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(Rad.xl),
             border: Border.all(color: AppColors.border), boxShadow: toyShadow(AppColors.toyShadowColor, 4)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Icon(Icons.speed_rounded, size: 18, color: AppColors.textSecondary), const SizedBox(width: 6),
-            Flexible(child: Text('Voice speed · आवाज़ की गति', style: Fonts.body(14, w: FontWeight.w800, color: AppColors.textPrimary))),
-          ]),
-          const SizedBox(height: Sp.sm),
-          Row(children: [
-            for (final (v, label, icon) in _speeds) Expanded(child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 3),
-              child: GestureDetector(
-                onTap: () => _setSpeed(v),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  padding: const EdgeInsets.symmetric(vertical: Sp.sm),
-                  decoration: BoxDecoration(
-                    color: speed == v ? AppColors.primary : AppColors.background, borderRadius: BorderRadius.circular(Rad.md),
-                    border: Border.all(color: speed == v ? AppColors.primary : AppColors.border),
-                    boxShadow: speed == v ? toyShadow(AppColors.primaryDark, 3) : null),
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Text(icon, style: const TextStyle(fontSize: 18)),
-                    Text(label, textAlign: TextAlign.center, style: Fonts.body(11.5, w: FontWeight.w800,
-                        color: speed == v ? AppColors.textOnPrimary : AppColors.textSecondary)),
-                  ]),
-                ),
-              ),
-            )),
-          ]),
+          VoiceSpeedPicker(previewText: (_sentences.first as Map)['fullHindi'] as String?),
           const SizedBox(height: Sp.sm),
           Wrap(spacing: Sp.sm, runSpacing: Sp.sm, children: [
-            _toggle('Word by word', Icons.short_text_rounded, wordByWord, (v) => setState(() => wordByWord = v)),
-            _toggle('Repeat each sentence', Icons.repeat_rounded, repeatEach, (v) => setState(() => repeatEach = v)),
-            _toggle('Show English', Icons.translate_rounded, showEnglish, (v) => setState(() => showEnglish = v)),
+            _toggle(t('storyReading.wordByWord'), Icons.short_text_rounded, wordByWord, (v) => setState(() => wordByWord = v)),
+            _toggle(t('storyReading.repeatEachSentence'), Icons.repeat_rounded, repeatEach, (v) => setState(() => repeatEach = v)),
+            _toggle(t('storyReading.showEnglish'), Icons.translate_rounded, showEnglish, (v) => setState(() => showEnglish = v)),
           ]),
         ]),
       );
@@ -297,20 +264,20 @@ class _StoryReadingScreenState extends State<StoryReadingScreen> {
           boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.06), blurRadius: 16, offset: const Offset(0, -4))]),
       child: SafeArea(top: false, child: Row(children: [
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          Text(playing ? 'Reading…' : paused ? 'Paused' : 'Read the story to me',
+          Text(playing ? t('storyReading.reading') : paused ? t('storyReading.paused') : t('storyReading.readTheStoryToMe'),
               maxLines: 1, overflow: TextOverflow.ellipsis,
               style: Fonts.body(14, w: FontWeight.w800, color: AppColors.textPrimary)),
-          Text(cur == null ? '$n sentences' : 'Sentence ${cur + 1} of $n',
+          Text(cur == null ? tn('storyReading.sentencesCount', n) :t('storyReading.sentenceOf', {'value': cur + 1, 'n': n}),
               style: Fonts.body(12, w: FontWeight.w600, color: AppColors.textSecondary)),
         ])),
-        _round(Icons.skip_previous_rounded, cur == null || cur == 0 ? null : () => _jump(-1), 'Previous sentence'),
+        _round(Icons.skip_previous_rounded, cur == null || cur == 0 ? null : () => _jump(-1), t('storyReading.previousSentence')),
         const SizedBox(width: 6),
         _round(playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-            playing ? _pause : () => _readAlong(paused ? (cur ?? 0) : 0), playing ? 'Pause' : 'Play', big: true),
+            playing ? _pause : () => _readAlong(paused ? (cur ?? 0) : 0), playing ? t('storyReading.pause') : t('storyReading.play'), big: true),
         const SizedBox(width: 6),
-        _round(Icons.skip_next_rounded, cur == null || cur >= n - 1 ? null : () => _jump(1), 'Next sentence'),
+        _round(Icons.skip_next_rounded, cur == null || cur >= n - 1 ? null : () => _jump(1), t('storyReading.nextSentence')),
         const SizedBox(width: 6),
-        _round(Icons.stop_rounded, playing || paused ? _stop : null, 'Stop'),
+        _round(Icons.stop_rounded, playing || paused ? _stop : null, t('storyReading.stop')),
       ])),
     );
   }
@@ -336,58 +303,108 @@ class _StoryReadingScreenState extends State<StoryReadingScreen> {
   Widget _sentenceCard(int si, Map sentence) {
     final words = sentence['words'] as List;
     final current = currentSentence == si;
+    final reading = current && playing;
     return AnimatedContainer(
       key: _sentenceKeys.putIfAbsent(si, GlobalKey.new),
       duration: const Duration(milliseconds: 250),
-      margin: const EdgeInsets.only(bottom: Sp.md), padding: const EdgeInsets.all(Sp.lg),
+      margin: const EdgeInsets.only(bottom: Sp.md),
       decoration: BoxDecoration(
-          color: current ? AppColors.primary.withOpacity(0.07) : AppColors.surface,
-          borderRadius: BorderRadius.circular(Rad.xl2),
-          border: Border.all(color: current ? AppColors.primary : AppColors.border, width: current ? 2 : 1),
-          boxShadow: softShadow(AppColors.primary)),
-      child: Column(children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Container(
-            width: 26, height: 26, margin: const EdgeInsets.only(right: Sp.sm, top: 4), alignment: Alignment.center,
-            decoration: BoxDecoration(shape: BoxShape.circle,
-                color: current ? AppColors.primary : AppColors.background, border: Border.all(color: AppColors.border)),
-            child: Text('${si + 1}', style: Fonts.body(12, w: FontWeight.w800,
-                color: current ? AppColors.textOnPrimary : AppColors.textSecondary)),
-          ),
-          Expanded(child: Padding(padding: const EdgeInsets.only(bottom: Sp.md), child: Wrap(spacing: Sp.sm, runSpacing: Sp.sm, children: [
-            for (int wi = 0; wi < words.length; wi++) _word(si, wi, words[wi] as Map),
-          ]))),
-        ]),
-        Container(
-          padding: const EdgeInsets.only(top: Sp.sm),
-          decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.border))),
-          child: Row(children: [
-            Expanded(child: showEnglish
-                ? Text(sentence['english'], style: Fonts.body(16, color: AppColors.textSecondary))
-                : GestureDetector(
-                    onTap: () => showInfoDialog(context, 'Meaning', sentence['english']),
-                    child: Row(children: [
-                      Icon(Icons.visibility_outlined, size: 18, color: AppColors.textMuted), const SizedBox(width: 6),
-                      Flexible(child: Text('Tap to check the meaning', style: Fonts.body(13, w: FontWeight.w700, color: AppColors.textMuted))),
-                    ]),
-                  )),
-            Tooltip(message: 'Read from here', child: GestureDetector(
-              onTap: () => _readAlong(si),
-              child: Padding(padding: const EdgeInsets.all(Sp.xs), child: Icon(Icons.playlist_play_rounded, size: 28, color: AppColors.textSecondary)),
-            )),
-            Tooltip(message: 'Hear this sentence', child: GestureDetector(
-              onTap: () { setState(() => currentSentence = si); _sayOnce(sentence['fullHindi']); },
-              child: Padding(padding: const EdgeInsets.all(Sp.xs), child: Icon(Icons.play_circle_fill, size: 28, color: AppColors.primary)),
-            )),
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(Rad.xl),
+          border: Border.all(color: current ? AppColors.primary.withOpacity(0.7) : AppColors.border, width: current ? 2 : 1),
+          boxShadow: current
+              ? [BoxShadow(color: AppColors.primary.withOpacity(0.22), blurRadius: 20, offset: const Offset(0, 8))]
+              : toyShadow(AppColors.toyShadowColor, 3)),
+      clipBehavior: Clip.antiAlias,
+      child: IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        // Accent strip: lit while this sentence is being read.
+        AnimatedContainer(duration: const Duration(milliseconds: 250), width: 6,
+            decoration: BoxDecoration(gradient: current ? toneGradient(AppColors.primary) : null,
+                color: current ? null : AppColors.border.withOpacity(0.6))),
+        Expanded(child: Padding(
+          padding: const EdgeInsets.fromLTRB(Sp.md, Sp.sm, Sp.sm, Sp.md),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            // Number, "now reading", and the sentence's own controls.
+            Row(children: [
+              Container(
+                width: 28, height: 28, alignment: Alignment.center,
+                decoration: BoxDecoration(shape: BoxShape.circle,
+                    gradient: current ? toneGradient(AppColors.primary) : null,
+                    color: current ? null : AppColors.background, border: current ? null : Border.all(color: AppColors.border)),
+                child: Text('${si + 1}', style: Fonts.body(12.5, w: FontWeight.w800,
+                    color: current ? AppColors.textOnPrimary : AppColors.textSecondary)),
+              ),
+              const SizedBox(width: Sp.sm),
+              if (reading) Flexible(child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: Sp.sm, vertical: 3),
+                decoration: BoxDecoration(color: AppColors.primary.withOpacity(0.12), borderRadius: BorderRadius.circular(9999)),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.graphic_eq_rounded, size: 14, color: AppColors.primary), const SizedBox(width: 4),
+                  Flexible(child: Text(t('storyReading.nowReading'), maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: Fonts.body(11.5, w: FontWeight.w800, color: AppColors.primaryDark))),
+                ]),
+              )),
+              const Spacer(),
+              _cardAction(Icons.playlist_play_rounded, t('storyReading.readFromHere'), false, () => _readAlong(si)),
+              const SizedBox(width: 6),
+              _cardAction(Icons.volume_up_rounded, t('storyReading.hearThisSentence'), true,
+                  () { setState(() => currentSentence = si); _sayOnce(sentence['fullHindi']); }),
+            ]),
+            const SizedBox(height: Sp.sm),
+            Wrap(spacing: 6, runSpacing: Sp.sm, children: [
+              for (int wi = 0; wi < words.length; wi++) _word(si, wi, words[wi] as Map),
+            ]),
+            const SizedBox(height: Sp.md),
+            if (showEnglish)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),
+                decoration: BoxDecoration(color: AppColors.background, borderRadius: BorderRadius.circular(Rad.md)),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Icon(Icons.translate_rounded, size: 16, color: AppColors.textMuted), const SizedBox(width: Sp.sm),
+                  Expanded(child: Text(sentence['english'], style: Fonts.body(14.5, w: FontWeight.w600, color: AppColors.textSecondary))),
+                ]),
+              )
+            else
+              GestureDetector(
+                onTap: () => showInfoDialog(context, t('storyReading.meaning'), sentence['english']),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: 6),
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(9999), border: Border.all(color: AppColors.border)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.visibility_outlined, size: 16, color: AppColors.textSecondary), const SizedBox(width: 6),
+                    Flexible(child: Text(t('storyReading.tapToCheckTheMeaning'),
+                        style: Fonts.body(12.5, w: FontWeight.w700, color: AppColors.textSecondary))),
+                  ]),
+                ),
+              ),
           ]),
-        ),
-      ]),
+        )),
+      ])),
     );
   }
+
+  Widget _cardAction(IconData icon, String tip, bool primary, VoidCallback onTap) => Tooltip(
+        message: tip,
+        child: GestureDetector(
+          onTap: onTap,
+          child: Container(
+            width: 38, height: 38, alignment: Alignment.center,
+            decoration: BoxDecoration(shape: BoxShape.circle,
+                gradient: primary ? toneGradient(AppColors.primary) : null,
+                color: primary ? null : AppColors.background,
+                border: primary ? null : Border.all(color: AppColors.border),
+                boxShadow: primary ? toyShadow(AppColors.primaryDark, 2) : null),
+            child: Icon(icon, size: 22, color: primary ? AppColors.textOnPrimary : AppColors.textSecondary),
+          ),
+        ),
+      );
 
   Widget _word(int si, int wi, Map word) {
     final reading = currentSentence == si && currentWord == wi;
     final active = reading || (tapped != null && tapped!.s == si && tapped!.w == wi);
+    // Words already read in the sentence being read stay softly marked.
+    final read = playing && currentSentence == si && currentWord != null && wi < currentWord!;
     final a = _wordAccents[(si + wi) % _wordAccents.length];
     return GestureDetector(
       onTap: () {
@@ -396,15 +413,22 @@ class _StoryReadingScreenState extends State<StoryReadingScreen> {
         _t?.cancel();
         _t = Timer(const Duration(milliseconds: 1800), () { if (mounted) setState(() => tapped = null); });
       },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(horizontal: Sp.sm, vertical: Sp.xs),
-        decoration: BoxDecoration(color: active ? a.bg : AppColors.background, borderRadius: BorderRadius.circular(Rad.md),
-            border: Border.all(color: active ? a.border : Colors.transparent, width: 1.5)),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(word['hindi'], style: Fonts.hindi(24, color: active ? a.fg : AppColors.textPrimary, height: 32 / 24)),
-          if (active) Text(word['meaning'], style: Fonts.body(10, w: FontWeight.w700, color: a.fg)),
-        ]),
+      child: AnimatedScale(
+        scale: active ? 1.06 : 1, duration: const Duration(milliseconds: 150),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: Sp.xs),
+          decoration: BoxDecoration(
+              color: active ? a.bg : read ? AppColors.primary.withOpacity(0.06) : Colors.transparent,
+              borderRadius: BorderRadius.circular(Rad.md),
+              border: Border.all(color: active ? a.border : read ? AppColors.primary.withOpacity(0.25) : AppColors.border.withOpacity(0.7),
+                  width: active ? 2 : 1),
+              boxShadow: active ? [BoxShadow(color: a.border.withOpacity(0.35), blurRadius: 10, offset: const Offset(0, 4))] : null),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(word['hindi'], style: Fonts.hindi(26, color: active ? a.fg : AppColors.textPrimary, height: 34 / 26)),
+            if (active) Text(word['meaning'], style: Fonts.body(10.5, w: FontWeight.w800, color: a.fg)),
+          ]),
+        ),
       ),
     );
   }
@@ -414,7 +438,7 @@ class _StoryReadingScreenState extends State<StoryReadingScreen> {
     final correct = selected == q['correctIndex'];
     final options = q['options'] as List;
     return ScreenScaffold(child: Column(children: [
-      HeaderBar(title: 'Quiz', subtitle: 'प्रश्न ${qIdx + 1}/$n', onBack: () => setState(() => storyIdx = null)),
+      HeaderBar(title: t('common.quiz'), subtitle: t('storyReading.prashna', {'value': qIdx + 1, 'n': n}), onBack: () => setState(() => storyIdx = null)),
       Expanded(child: SingleChildScrollView(padding: const EdgeInsets.all(Sp.md), child: Container(
         padding: const EdgeInsets.all(Sp.lg),
         decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(Rad.xl2),
@@ -429,7 +453,7 @@ class _StoryReadingScreenState extends State<StoryReadingScreen> {
           if (answered) Container(
             width: double.infinity, margin: const EdgeInsets.only(bottom: Sp.md), padding: const EdgeInsets.all(Sp.md),
             decoration: BoxDecoration(color: AppColors.background, borderRadius: BorderRadius.circular(Rad.lg)),
-            child: Text(correct ? 'सही! (Correct!)' : 'गलत (Incorrect)', textAlign: TextAlign.center,
+            child: Text(correct ? t('storyReading.correct') : t('storyReading.incorrect'), textAlign: TextAlign.center,
                 style: Fonts.body(16, w: FontWeight.w700, color: correct ? AppColors.success : AppColors.error)),
           ),
           if (answered) GestureDetector(
@@ -445,7 +469,7 @@ class _StoryReadingScreenState extends State<StoryReadingScreen> {
               width: double.infinity, padding: const EdgeInsets.symmetric(vertical: Sp.md, horizontal: Sp.lg),
               decoration: BoxDecoration(gradient: toneGradient(AppColors.primary), borderRadius: BorderRadius.circular(9999), boxShadow: toyShadow(AppColors.primaryDark, 6)),
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Text(qIdx == n - 1 ? 'See Results' : 'Next Question', style: Fonts.body(14, w: FontWeight.w800, color: AppColors.textOnPrimary)),
+                Text(qIdx == n - 1 ? t('common.seeResults') : t('storyReading.nextQuestion'), style: Fonts.body(14, w: FontWeight.w800, color: AppColors.textOnPrimary)),
                 const SizedBox(width: Sp.sm),
                 Icon(Icons.arrow_forward, size: 18, color: AppColors.surface),
               ]),
@@ -496,8 +520,8 @@ class _StoryReadingScreenState extends State<StoryReadingScreen> {
               Text('/$n', style: Fonts.body(18, color: AppColors.textSecondary)),
             ]),
           ),
-          Padding(padding: const EdgeInsets.only(bottom: Sp.sm), child: Text('Quiz Complete!', textAlign: TextAlign.center, style: Fonts.display(24))),
-          Padding(padding: const EdgeInsets.only(bottom: Sp.xl), child: Text('आपका स्कोर: ${(score / n * 100).round()}%',
+          Padding(padding: const EdgeInsets.only(bottom: Sp.sm), child: Text(t('common.quizComplete'), textAlign: TextAlign.center, style: Fonts.display(24))),
+          Padding(padding: const EdgeInsets.only(bottom: Sp.xl), child: Text(t('storyReading.aapakaaSkor', {'value': (score / n * 100).round()}),
               textAlign: TextAlign.center, style: Fonts.body(16, color: AppColors.textSecondary))),
           GestureDetector(
             onTap: () => setState(_resetQuiz),
@@ -506,7 +530,7 @@ class _StoryReadingScreenState extends State<StoryReadingScreen> {
               decoration: BoxDecoration(gradient: toneGradient(AppColors.primary), borderRadius: BorderRadius.circular(9999), boxShadow: toyShadow(AppColors.primaryDark, 6)),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(Icons.arrow_back, size: 18, color: AppColors.surface), const SizedBox(width: Sp.sm),
-                Text('Back to Stories', style: Fonts.body(14, w: FontWeight.w800, color: AppColors.textOnPrimary)),
+                Text(t('storyReading.backToStories'), style: Fonts.body(14, w: FontWeight.w800, color: AppColors.textOnPrimary)),
               ]),
             ),
           ),

@@ -8,6 +8,7 @@ import '../widgets/common.dart';
 import '../widgets/progress_bar.dart';
 import 'matra/matra_level_screen.dart';
 import 'matra/matra_text.dart';
+import '../l10n.dart';
 
 /// ParentDashboardScreen.tsx (the Profile-stack version that reads the local store)
 class ParentDashboardScreen extends StatelessWidget {
@@ -45,8 +46,8 @@ class ParentDashboardScreen extends StatelessWidget {
           decoration: BoxDecoration(color: AppColors.surface, shape: BoxShape.circle, border: Border.all(color: AppColors.border)),
           child: Icon(Icons.chevron_left, size: 24, color: AppColors.textPrimary))),
         Expanded(child: Column(children: [
-          Text('Parent Dashboard', style: Fonts.display(20, color: AppColors.textPrimary, w: FontWeight.w800)),
-          Text('अभिभावक डैशबोर्ड', style: Fonts.body(12, color: AppColors.textSecondary)),
+          Text(t('parentDashboard.parentDashboard'), style: Fonts.display(20, color: AppColors.textPrimary, w: FontWeight.w800)),
+          Text(t('parentDashboard.abhibhaavakaDaishaborda'), style: Fonts.body(12, color: AppColors.textSecondary)),
         ])),
         const SizedBox(width: 40),
       ])),
@@ -57,7 +58,7 @@ class ParentDashboardScreen extends StatelessWidget {
           const SizedBox(width: Sp.md),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(s.userName, style: Fonts.display(16, color: AppColors.textPrimary, w: FontWeight.w700)),
-            Text('Level ${s.userLevel}', style: Fonts.body(12, color: AppColors.textSecondary)),
+            Text(t('parentDashboard.level', {'userLevel': s.userLevel}), style: Fonts.body(12, color: AppColors.textSecondary)),
           ])),
           const SizedBox(width: Sp.md),
           DailyGoalRing(current: s.todayPracticeCount, goal: s.dailyGoal, size: 56, strokeWidth: 6),
@@ -65,15 +66,15 @@ class ParentDashboardScreen extends StatelessWidget {
         Padding(padding: const EdgeInsets.only(bottom: Sp.lg), child: LayoutBuilder(builder: (context, c) {
           final w = (c.maxWidth - Sp.sm) / 2;
           return Wrap(spacing: Sp.sm, runSpacing: Sp.sm, children: [
-            _stat(w, Icons.star, AppColors.starGold, '${s.totalStars}', 'Stars Earned'),
-            _stat(w, Icons.local_fire_department, const Color(0xFFFF6B35), '${s.currentStreak}', 'Current Streak'),
-            _stat(w, Icons.emoji_events, AppColors.primary, '${s.longestStreak}', 'Best Streak'),
-            _stat(w, Icons.calendar_today, AppColors.readingModule, '$daysActive/7', 'Active This Week'),
+            _stat(w, Icons.star, AppColors.starGold, '${s.totalStars}', t('parentDashboard.starsEarned')),
+            _stat(w, Icons.local_fire_department, const Color(0xFFFF6B35), '${s.currentStreak}', t('parentDashboard.currentStreak')),
+            _stat(w, Icons.emoji_events, AppColors.primary, '${s.longestStreak}', t('parentDashboard.bestStreak')),
+            _stat(w, Icons.calendar_today, AppColors.readingModule, '$daysActive/7', t('parentDashboard.activeThisWeek')),
           ]);
         })),
-        _section('Letter Mastery'),
+        _section(t('parentDashboard.letterMastery')),
         _card(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          _mrow('Overall Progress', '$mastered/$total'),
+          _mrow(t('parentDashboard.overallProgress'), '$mastered/$total'),
           const SizedBox(height: Sp.sm),
           HsProgressBar(progress: total == 0 ? 0 : mastered / total, height: 8, color: AppColors.success),
           const SizedBox(height: Sp.sm),
@@ -85,7 +86,7 @@ class ParentDashboardScreen extends StatelessWidget {
             Text('Consonants: $consMastered/${AppData.consonants.length}', style: Fonts.body(12, color: AppColors.textSecondary)),
           ])),
           const SizedBox(height: Sp.sm),
-          _mrow('Letters Started', '$started'),
+          _mrow(t('parentDashboard.lettersStarted'), '$started'),
           const SizedBox(height: Sp.sm),
           HsProgressBar(progress: total == 0 ? 0 : started / total, height: 6, color: AppColors.primary),
         ])),
@@ -105,12 +106,12 @@ class ParentDashboardScreen extends StatelessWidget {
           ]);
         })),
         const SizedBox(height: Sp.lg),
-        _section('Activity Summary'),
+        _section(t('parentDashboard.activitySummary')),
         _card(Column(children: [
-          _arow(Icons.create_outlined, 'Total Practice Sessions', '$totalSessions'), const SizedBox(height: Sp.md),
-          _arow(Icons.workspace_premium_outlined, 'Points Earned', '${s.totalPoints}'), const SizedBox(height: Sp.md),
-          _arow(Icons.calendar_today_outlined, 'Total Days Practiced', '${s.practicedDates.length}'), const SizedBox(height: Sp.md),
-          _arow(Icons.today_outlined, "Today's Letters", '${s.todayPracticeCount}/${s.dailyGoal}'),
+          _arow(Icons.create_outlined, t('parentDashboard.totalPracticeSessions'), '$totalSessions'), const SizedBox(height: Sp.md),
+          _arow(Icons.workspace_premium_outlined, t('parentDashboard.pointsEarned'), '${s.totalPoints}'), const SizedBox(height: Sp.md),
+          _arow(Icons.calendar_today_outlined, t('parentDashboard.totalDaysPracticed'), '${s.practicedDates.length}'), const SizedBox(height: Sp.md),
+          _arow(Icons.today_outlined, t('parentDashboard.todaySLetters'), '${s.todayPracticeCount}/${s.dailyGoal}'),
         ])),
         const SizedBox(height: Sp.lg),
         Container(
@@ -120,14 +121,14 @@ class ParentDashboardScreen extends StatelessWidget {
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Icon(Icons.lightbulb_outline, size: 22, color: AppColors.primaryDark), const SizedBox(width: Sp.md),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Tips for Parents', style: Fonts.display(14, color: AppColors.primaryDark, w: FontWeight.w700)),
+              Text(t('parentDashboard.tipsForParents'), style: Fonts.display(14, color: AppColors.primaryDark, w: FontWeight.w700)),
               const SizedBox(height: Sp.xs),
               Text(
                 s.currentStreak == 0
-                    ? 'Encourage your child to practice daily — even 5 minutes helps build consistency!'
+                    ? t('parentDashboard.encourageYourChildToPractice')
                     : s.currentStreak < 7
-                        ? 'Great start! ${s.userName} has a ${s.currentStreak}-day streak. Regular short sessions work better than long occasional ones.'
-                        : 'Wonderful! ${s.userName} is showing great dedication with a ${s.currentStreak}-day streak. Keep celebrating their progress!',
+                        ? t('parentDashboard.greatStartHasADay', {'userName': s.userName, 'currentStreak': s.currentStreak})
+                        : t('parentDashboard.wonderfulIsShowingGreatDedication', {'userName': s.userName, 'currentStreak': s.currentStreak}),
                 style: Fonts.body(14, color: AppColors.textSecondary, height: 20 / 14)),
             ])),
           ]),
@@ -147,19 +148,19 @@ class ParentDashboardScreen extends StatelessWidget {
             Container(width: 80, height: 80, alignment: Alignment.center, decoration: BoxDecoration(color: AppColors.primary.withAlpha(0x20), shape: BoxShape.circle),
                 child: const Text('👑', style: TextStyle(fontSize: 40))),
             const SizedBox(height: Sp.md),
-            Text('Premium Feature', style: Fonts.display(24, color: AppColors.textPrimary, w: FontWeight.w800)),
+            Text(t('parentDashboard.premiumFeature'), style: Fonts.display(24, color: AppColors.textPrimary, w: FontWeight.w800)),
             const SizedBox(height: Sp.md),
-            Text('Parent Dashboard', style: Fonts.display(20, color: AppColors.primary, w: FontWeight.w700)),
+            Text(t('parentDashboard.parentDashboard'), style: Fonts.display(20, color: AppColors.primary, w: FontWeight.w700)),
             const SizedBox(height: Sp.md),
             Padding(padding: const EdgeInsets.symmetric(horizontal: Sp.lg), child: Text(
-              "Monitor your child's progress, track learning streaks, and get personalized tips to support their Hindi learning journey.",
+              t('parentDashboard.monitorYourChildSProgress'),
               textAlign: TextAlign.center, style: Fonts.body(16, color: AppColors.textSecondary, height: 20 / 16))),
             const SizedBox(height: Sp.md),
             // NOTE: in the original this button has no onPress handler.
             Container(
               margin: const EdgeInsets.only(top: Sp.md), padding: const EdgeInsets.symmetric(horizontal: Sp.xl, vertical: Sp.md),
               decoration: BoxDecoration(gradient: toneGradient(AppColors.primary), borderRadius: BorderRadius.circular(9999), boxShadow: toyShadow(AppColors.primaryDark, 6)),
-              child: Text('Upgrade to Premium', textAlign: TextAlign.center, style: Fonts.body(14, w: FontWeight.w800, color: AppColors.textOnPrimary)),
+              child: Text(t('parentDashboard.upgradeToPremium'), textAlign: TextAlign.center, style: Fonts.body(14, w: FontWeight.w800, color: AppColors.textOnPrimary)),
             ),
           ]),
         ),

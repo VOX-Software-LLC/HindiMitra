@@ -1,4 +1,5 @@
 import 'dart:math';
+import '../l10n.dart';
 
 /// Account IDs: a kind prefix and 8 characters in two groups, e.g.
 /// `HMS-4F7K-29QX` for a student and `HMP-B3DR-7M0C` for a parent. The
@@ -146,11 +147,12 @@ class StudentAccount {
   /// 6-character code that opens this learner's profile ([StudentCodes]).
   /// Kept readable on this device so a parent can tell a child their code.
   String loginCode;
-  StudentAccount({required this.id, this.name = 'Student', this.avatar = '', String? createdAt,
+  StudentAccount({required this.id, String? name, this.avatar = '', String? createdAt,
       List<String>? parentIds, this.dateOfBirth = '', this.grade = '', this.school = '', this.city = '',
       this.emergencyContact = '', this.notes = '', this.remote = false, this.paired = false,
       Map<String, dynamic>? devices, this.loginCode = ''})
-      : createdAt = createdAt ?? _now(), parentIds = parentIds ?? [], devices = devices ?? {};
+      : name = name ?? t('common.student'), createdAt = createdAt ?? _now(), parentIds = parentIds ?? [],
+        devices = devices ?? {};
 
   /// The details shared through the cloud (notes stay on the device).
   static const cloudInfoKeys = ['name', 'avatar', 'dateOfBirth', 'grade', 'school', 'city', 'emergencyContact'];
@@ -167,7 +169,7 @@ class StudentAccount {
         if (loginCode.isNotEmpty) 'loginCode': loginCode,
       };
   factory StudentAccount.fromJson(Map<String, dynamic> j) => StudentAccount(
-        id: j['id'], name: j['name'] ?? 'Student', avatar: j['avatar'] ?? '', createdAt: j['createdAt'],
+        id: j['id'], name: j['name'] ?? t('common.student'), avatar: j['avatar'] ?? '', createdAt: j['createdAt'],
         parentIds: List<String>.from(j['parentIds'] ?? const []),
         dateOfBirth: j['dateOfBirth'] ?? '', grade: j['grade'] ?? '', school: j['school'] ?? '',
         city: j['city'] ?? '', emergencyContact: j['emergencyContact'] ?? '', notes: j['notes'] ?? '',
@@ -193,10 +195,10 @@ class ParentAccount {
   /// device), and when their children were last backed up to the cloud.
   String cloudUid;
   String? lastBackupAt;
-  ParentAccount({required this.id, required this.name, this.relationship = 'Parent', this.phone = '',
+  ParentAccount({required this.id, required this.name, String? relationship, this.phone = '',
       this.email = '', String? createdAt, this.pinHash = '', this.cloudUid = '', this.lastBackupAt, String? pinSalt,
       this.pinLength = 6})
-      : createdAt = createdAt ?? _now(), pinSalt = pinSalt ?? id;
+      : relationship = relationship ?? t('common.parent'), createdAt = createdAt ?? _now(), pinSalt = pinSalt ?? id;
 
   /// A parent known only from a child's cloud record (on the child's own
   /// device): their name and contact, but no PIN here, so no parent control.
@@ -218,7 +220,7 @@ class ParentAccount {
         'lastBackupAt': lastBackupAt,
       };
   factory ParentAccount.fromJson(Map<String, dynamic> j) => ParentAccount(
-        id: j['id'], name: j['name'] ?? '', relationship: j['relationship'] ?? 'Parent', phone: j['phone'] ?? '',
+        id: j['id'], name: j['name'] ?? '', relationship: j['relationship'] ?? t('common.parent'), phone: j['phone'] ?? '',
         email: j['email'] ?? '', createdAt: j['createdAt'], pinHash: j['pinHash'] ?? '',
         cloudUid: j['cloudUid'] ?? '', lastBackupAt: j['lastBackupAt'], pinSalt: j['pinSalt'] ?? j['id'],
         // Saved before 6-character PINs: a 4-digit PIN.

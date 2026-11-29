@@ -15,6 +15,7 @@ import '../../widgets/draw_canvas.dart';
 import '../../widgets/hindi_name.dart';
 import 'matra_level_screen.dart';
 import 'matra_text.dart';
+import '../../l10n.dart';
 
 /// "Write my name": the child traces their own name in Devanagari (graded
 /// with the word grader), then gets a name card they can share.
@@ -147,7 +148,7 @@ class _NameCardScreenState extends State<NameCardScreen> {
             const SizedBox(height: Sp.md),
             if (known > 0) Text('⭐ ${MT.matrasIKnow(known)}', style: Fonts.body(16, w: FontWeight.w800, color: const Color(0xFF6D4C41))),
             const SizedBox(height: Sp.xs),
-            Text('HindiMitra', style: Fonts.body(12, w: FontWeight.w700, color: const Color(0xFF8D6E63))),
+            Text(t('common.hindimitra'), style: Fonts.body(12, w: FontWeight.w700, color: const Color(0xFF8D6E63))),
           ]),
         ),
       ),

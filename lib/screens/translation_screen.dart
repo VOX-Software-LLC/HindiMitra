@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import '../data/lexicon.dart';
 import '../data/reading_data.dart';
 import '../data/word_bank.dart';
-import '../l10n.dart';
 import '../services/speech_service.dart';
 import '../theme/app_theme.dart';
 import '../util/transliterate.dart';
 import '../theme/palette.dart';
 import '../widgets/common.dart';
 import '../widgets/toy_button.dart';
+import '../l10n.dart';
 
 /// One translation of a word: the Hindi (or English) text, plus a usage note.
 class Sense {
@@ -115,7 +115,7 @@ class _TranslationScreenState extends State<TranslationScreen> {
   @override
   void dispose() { _ctrl.dispose(); super.dispose(); }
 
-  static const _examples = ['My name is Ram', 'apple banana mango', 'red blue green', 'mother father', 'water house book'];
+  static List<String> get _examples => [t('translation.myNameIsRam'), t('translation.appleBananaMango'), t('translation.redBlueGreen'), t('translation.motherFather'), t('translation.waterHouseBook')];
 
   @override
   Widget build(BuildContext context) {
@@ -129,7 +129,7 @@ class _TranslationScreenState extends State<TranslationScreen> {
     final unknown = pairs.where((p) => p.$2.isEmpty).length;
     return Scaffold(
       body: SafeArea(bottom: false, child: Column(children: [
-        HeaderBar(title: tr('Translation', 'अनुवाद'), subtitle: tr('Preview · झलक', 'झलक'),
+        HeaderBar(title: t('translation.translation'), subtitle: t('translation.preview'),
             onBack: () => Navigator.of(context).maybePop()),
         Expanded(child: screenScroll(maxWidth: 720, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Container(
@@ -140,18 +140,14 @@ class _TranslationScreenState extends State<TranslationScreen> {
               const Icon(Icons.info_outline_rounded, size: 18, color: Color(0xFF1565C0)),
               const SizedBox(width: Sp.sm),
               Expanded(child: Text(
-                  tr('Uses HindiMitra\'s checked word list (${_dict.enToHi.length} English words) and works offline. '
-                          'Whole sentences are shown only when they are a checked lesson sentence; otherwise you get each word '
-                          'with every meaning — words it doesn\'t know are marked, never guessed.',
-                      'हिन्दी मित्र की जाँची हुई शब्द-सूची (${_dict.enToHi.length} शब्द) से, बिना इंटरनेट। पूरा वाक्य तभी दिखता है जब वह '
-                          'पाठ का जाँचा हुआ वाक्य हो; नहीं तो हर शब्द के सभी अर्थ। अनजान शब्द चिह्नित होते हैं, अनुमान नहीं लगाया जाता।'),
+                  t('translation.usesHindimitraSCheckedWord', {'enToHiCount': _dict.enToHi.length}),
                   style: Fonts.body(13, w: FontWeight.w600, color: AppColors.textPrimary, height: 1.4))),
             ]),
           ),
           const SizedBox(height: Sp.md),
           Row(children: [
-            Expanded(child: Text(_hiToEn ? 'हिन्दी → English' : 'English → हिन्दी', style: Fonts.display(20))),
-            PillButton(label: tr('Swap', 'बदलें'), icon: Icons.swap_horiz_rounded,
+            Expanded(child: Text(_hiToEn ? t('translation.english') : t('translation.english2'), style: Fonts.display(20))),
+            PillButton(label: t('translation.swap'), icon: Icons.swap_horiz_rounded,
                 onTap: () => setState(() { _hiToEn = !_hiToEn; _ctrl.clear(); })),
           ]),
           const SizedBox(height: Sp.sm),
@@ -159,7 +155,7 @@ class _TranslationScreenState extends State<TranslationScreen> {
             controller: _ctrl, minLines: 2, maxLines: 4, onChanged: (_) => setState(() {}),
             style: Fonts.body(18, w: FontWeight.w600),
             decoration: InputDecoration(
-              hintText: _hiToEn ? 'जैसे: सेब पानी घर' : tr('Type in English, e.g. apple water house', 'अंग्रेज़ी में लिखें, जैसे: apple water house'),
+              hintText: _hiToEn ? t('translation.jaiseSebaPaaniiGhara') : t('translation.typeInEnglishEG'),
               hintStyle: Fonts.body(16, color: AppColors.textSecondary),
               filled: true, fillColor: AppColors.surface,
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(Rad.lg), borderSide: BorderSide(color: AppColors.border)),
@@ -179,13 +175,12 @@ class _TranslationScreenState extends State<TranslationScreen> {
           ],
           if (pairs.isNotEmpty) ...[
             const SizedBox(height: Sp.md),
-            Text(tr('Word by word', 'शब्द-दर-शब्द'), style: Fonts.display(18)),
+            Text(t('translation.wordByWord'), style: Fonts.display(18)),
             if (!_hiToEn && full == null && words.length > 1) Text(
-                tr('Hindi puts the verb last (मैं दूध पीता हूँ = I milk drink), so the words below are not yet a sentence.',
-                    'हिन्दी में क्रिया अंत में आती है, इसलिए नीचे के शब्द अभी वाक्य नहीं हैं।'),
+                t('translation.hindiPutsTheVerbLast'),
                 style: Fonts.body(12.5, w: FontWeight.w600, color: AppColors.textSecondary)),
             if (unknown > 0) Text(
-                tr('$unknown not in the word list yet (shown as ?).', '$unknown शब्द अभी सूची में नहीं (? से दिखाए गए)।'),
+                t('translation.notInTheWordList', {'unknown': unknown}),
                 style: Fonts.body(12.5, w: FontWeight.w600, color: AppColors.textSecondary)),
             const SizedBox(height: Sp.sm),
             Wrap(spacing: Sp.sm, runSpacing: Sp.sm, children: [
@@ -241,7 +236,7 @@ class _TranslationScreenState extends State<TranslationScreen> {
             Text(senses.map((x) => x.text).join(' · '), style: Fonts.body(16, w: FontWeight.w800)),
           if (note.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2),
               child: Text(note, style: Fonts.body(11, w: FontWeight.w600, color: AppColors.textMuted))),
-          if (!hindiOut && senses.length > 1) Text('meaning depends on the sentence',
+          if (!hindiOut && senses.length > 1) Text(t('translation.meaningDependsOnTheSentence'),
               style: Fonts.body(11, w: FontWeight.w600, color: AppColors.textMuted)),
         ]),
       ),

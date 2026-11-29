@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import '../theme/palette.dart';
 import '../util/num_ext.dart';
+import '../l10n.dart';
 
 /// Finger/mouse drawing surface (react-native-svg + PanResponder equivalent).
 /// Strokes are stored as point lists; Done -> graded by stroke_evaluator.
@@ -124,8 +125,8 @@ class WritingGuidePainter extends CustomPainter {
           textDirection: TextDirection.ltr)..layout();
       tp.paint(c, Offset(s.width - inset - tp.width, y - tp.height - 2));
     }
-    label('header line', yTop, const Color(0xFFE57373));
-    label('base line', yBottom, const Color(0xFF64B5F6));
+    label(t('drawCanvas.headerLine'), yTop, const Color(0xFFE57373));
+    label(t('drawCanvas.baseLine'), yBottom, const Color(0xFF64B5F6));
   }
 
   @override

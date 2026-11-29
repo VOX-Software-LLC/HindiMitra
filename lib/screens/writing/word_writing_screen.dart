@@ -16,6 +16,7 @@ import '../../widgets/common.dart';
 import '../../widgets/draw_canvas.dart';
 import '../../widgets/stroke_guide.dart';
 import '../../util/num_ext.dart';
+import '../../l10n.dart';
 
 /// A whole-word attempt: score per written block, plus whether the header
 /// line (शिरोरेखा) was drawn across the word.
@@ -31,7 +32,7 @@ class _WordCheck {
 ///  * Word Writing — the whole word on one ruled line (header + base line),
 ///    graded block by block, repeated an adaptive number of times.
 ///  * Letter Writing — one block at a time with an animated stroke-order guide.
-/// Every word of the level is listed at the top; a Rough Page is one tap away.
+/// Every word of the level is listed at the top; a Scratch Pad is one tap away.
 class WordWritingScreen extends StatefulWidget {
   final Map<String, dynamic> params;
   const WordWritingScreen({super.key, this.params = const {}});
@@ -133,7 +134,7 @@ class _WordWritingScreenState extends State<WordWritingScreen> {
       wordDraw.locked = false;
       CrashReporter.record(e, st, reason: 'word check ${word.word}');
       wordDraw.clear();
-      if (mounted) showInfoDialog(context, 'Try again', "We couldn't check that one. Please write the word again.");
+      if (mounted) showInfoDialog(context, t('common.tryAgain2'), t('wordWriting.weCouldnTCheckThat'));
       return;
     } finally {
       _checking = false;
@@ -147,9 +148,9 @@ class _WordWritingScreenState extends State<WordWritingScreen> {
       check = c;
       repsDone = newDone;
       if (c.accuracy > (bestAcc[wi] ?? -1)) bestAcc[wi] = c.accuracy;
-      repNote = gained == 2 ? 'Excellent — counts as 2 practices!'
-          : gained == 1 ? 'Good — 1 practice done.'
-          : 'Below 60% — this one doesn\'t count yet. Use Hint and try again.';
+      repNote = gained == 2 ? t('wordWriting.excellentCountsAs2Practices')
+          : gained == 1 ? t('wordWriting.good1PracticeDone')
+          : t('wordWriting.below60ThisOneDoesn');
       if (repsDone >= repsNeeded) { doneWords.add(wi); confetti = true; }
     });
     wordDraw.locked = true;
@@ -236,7 +237,7 @@ class _WordWritingScreenState extends State<WordWritingScreen> {
         child: Stack(children: [
           Column(children: [
             HeaderBar(
-              title: 'Word Writing', subtitle: 'शब्द लेखन',
+              title: t('wordWriting.wordWriting'), subtitle: t('wordWriting.shabdaLekhana'),
               onBack: () => Navigator.of(context).maybePop(),
               rightAction: GestureDetector(
                 onTap: () => openScreen(context, 'RoughPad', {'words': [for (final x in words) x.word]}),
@@ -247,7 +248,7 @@ class _WordWritingScreenState extends State<WordWritingScreen> {
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     Icon(Icons.edit_note, size: 20, color: AppColors.secondary),
                     const SizedBox(width: 2),
-                    Text('Rough', style: Fonts.body(12, w: FontWeight.w800, color: AppColors.secondary)),
+                    Text(t('wordWriting.rough'), style: Fonts.body(12, w: FontWeight.w800, color: AppColors.secondary)),
                   ]),
                 ),
               ),
@@ -300,9 +301,9 @@ class _WordWritingScreenState extends State<WordWritingScreen> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(Sp.md, 0, Sp.md, Sp.sm),
       child: Row(children: [
-        tab('शब्द लेखन', 'Word Writing', Icons.short_text, false),
+        tab(t('wordWriting.shabdaLekhana'), t('wordWriting.wordWriting'), Icons.short_text, false),
         const SizedBox(width: Sp.sm),
-        tab('अक्षर लेखन', 'Letter Writing', Icons.text_fields, true),
+        tab(t('wordWriting.aksharaLekhana'), t('wordWriting.letterWriting'), Icons.text_fields, true),
       ]),
     );
   }
@@ -350,7 +351,7 @@ class _WordWritingScreenState extends State<WordWritingScreen> {
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(showWord ? word.word : '🔊  ? ? ?', style: Fonts.hindi(40, height: 1.3, color: AppColors.textPrimary)),
           Text(word.meaning, style: Fonts.body(15, w: FontWeight.w700, color: AppColors.textSecondary)),
-          if (skill != null) Text('Your skill on this word: $skill%',
+          if (skill != null) Text(t('wordWriting.yourSkillOnThisWord', {'skill': skill}),
               style: Fonts.body(12, w: FontWeight.w700, color: AppColors.secondary)),
         ])),
         GestureDetector(
@@ -372,9 +373,9 @@ class _WordWritingScreenState extends State<WordWritingScreen> {
           Icon(Icons.repeat, size: 18, color: AppColors.secondary),
           const SizedBox(width: Sp.sm),
           Expanded(child: Text(
-              repsDone >= repsNeeded ? 'Word practiced ✓'
-                  : _wordGuide == 0 ? 'Last one — write it from memory!'
-                  : 'Write it $repsNeeded× · the guide fades each time',
+              repsDone >= repsNeeded ? t('wordWriting.wordPracticed')
+                  : _wordGuide == 0 ? t('wordWriting.lastOneWriteItFrom')
+                  : t('wordWriting.writeItTheGuideFades', {'repsNeeded': repsNeeded}),
               style: Fonts.body(13, w: FontWeight.w800, color: AppColors.secondary))),
           for (int i = 0; i < repsNeeded; i++)
             Padding(padding: const EdgeInsets.only(left: 4), child: AnimatedContainer(
@@ -417,8 +418,8 @@ class _WordWritingScreenState extends State<WordWritingScreen> {
       builder: (_) => SafeArea(child: Padding(
         padding: const EdgeInsets.all(Sp.lg),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text('How to write  $text', style: Fonts.display(20)),
-          Text('Start at the green dot · follow the numbers · stop at the red dot',
+          Text(t('wordWriting.howToWrite', {'text': text}), style: Fonts.display(20)),
+          Text(t('wordWriting.startAtTheGreenDot'),
               textAlign: TextAlign.center, style: Fonts.body(13, w: FontWeight.w600, color: AppColors.textSecondary)),
           const SizedBox(height: Sp.md),
           Container(
@@ -444,7 +445,7 @@ class _WordWritingScreenState extends State<WordWritingScreen> {
       for (int k = 0; k < n; k++) Row(mainAxisSize: MainAxisSize.min, children: [
         Container(width: 14, height: 4, color: kStrokeColors[k % kStrokeColors.length]),
         const SizedBox(width: 4),
-        Text('Stroke ${k + 1}', style: Fonts.body(12, w: FontWeight.w700, color: AppColors.textSecondary)),
+        Text(t('wordWriting.stroke', {'value': k + 1}), style: Fonts.body(12, w: FontWeight.w700, color: AppColors.textSecondary)),
       ]),
     ]);
   }
@@ -467,7 +468,7 @@ class _WordWritingScreenState extends State<WordWritingScreen> {
         TextButton.icon(
           onPressed: () => setState(() => _showStrokeOrder = !_showStrokeOrder),
           icon: Icon(_showStrokeOrder ? Icons.expand_less_rounded : Icons.format_list_numbered_rounded, size: 18),
-          label: Text(_showStrokeOrder ? 'Hide stroke order' : 'Show stroke order',
+          label: Text(_showStrokeOrder ? t('wordWriting.hideStrokeOrder') : t('wordWriting.showStrokeOrder'),
               style: Fonts.body(13, w: FontWeight.w800, color: AppColors.primaryDark)),
         ),
         if (_showStrokeOrder) ...[
@@ -476,9 +477,9 @@ class _WordWritingScreenState extends State<WordWritingScreen> {
         ],
         const SizedBox(height: Sp.xs),
       ] else
-        Padding(padding: const EdgeInsets.only(bottom: Sp.md), child: Text('Dictation: listen and write the word you hear',
+        Padding(padding: const EdgeInsets.only(bottom: Sp.md), child: Text(t('wordWriting.dictationListenAndWriteThe'),
             style: Fonts.body(14, w: FontWeight.w700, color: AppColors.textSecondary))),
-      Text('Trace the light word, or write it anywhere on the pad — header line across the top',
+      Text(t('wordWriting.traceTheLightWordOr'),
           textAlign: TextAlign.center, style: Fonts.body(14, w: FontWeight.w600, color: AppColors.textSecondary)),
       const SizedBox(height: Sp.sm),
       Container(
@@ -489,30 +490,32 @@ class _WordWritingScreenState extends State<WordWritingScreen> {
         child: Stack(children: [
           if (context.select<AppStore, String>((s) => s.boardStyle) != 'plain')
             const Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: WritingGuidePainter()))),
-          Positioned.fill(child: IgnorePointer(child: Row(children: [
-            for (int i = 0; i < n; i++) Expanded(child: Container(
-              decoration: BoxDecoration(
-                color: check == null ? null
-                    : (check!.unitScores[i] >= 60 ? AppColors.success : AppColors.error).withOpacity(0.08),
-                border: i == 0 ? null : Border(left: BorderSide(color: AppColors.border.withOpacity(0.8), width: 1)),
-              ),
-              child: Stack(children: [
-                // The word in light grey to trace over; it fades after every good
-                // write. "Hint" shows the coloured stroke order instead.
-                if (reveal && wordHint)
-                  Positioned.fill(child: Opacity(opacity: 0.85, child: StrokeOrderGuide(character: word.units[i])))
-                else if (reveal && _wordGuide > 0)
-                  Positioned.fill(child: AnimatedOpacity(
-                    opacity: _wordGuide, duration: const Duration(milliseconds: 700),
-                    child: _LightBlock(word.units[i]))),
-                if (check != null) Positioned(left: 0, right: 0, bottom: 2, child: Text('${word.units[i]} ${check!.unitScores[i]}%',
-                    textAlign: TextAlign.center,
-                    style: Fonts.body(12, w: FontWeight.w800, color: check!.unitScores[i] >= 60 ? AppColors.successDark : AppColors.error))),
-              ]),
-            )),
-          ]))),
+          // The word to trace, written as one real word: a single header line
+          // joins the letters and they sit close together, as in print.
+          if (reveal && wordHint)
+            Positioned.fill(child: IgnorePointer(child: Row(children: [
+              for (int i = 0; i < n; i++) Expanded(child: Opacity(opacity: 0.85,
+                  child: StrokeOrderGuide(character: word.units[i]))),
+            ])))
+          else if (reveal && _wordGuide > 0)
+            Positioned.fill(child: IgnorePointer(child: AnimatedOpacity(
+              opacity: _wordGuide, duration: const Duration(milliseconds: 700),
+              child: _LightBlock(word.word)))),
           Positioned.fill(child: DrawSurface(controller: wordDraw,
               child: RepaintBoundary(child: CustomPaint(painter: StrokePainterPublic(wordDraw, AppColors.primaryDark, 9))))),
+        ]),
+      ),
+      if (check != null) Padding(
+        padding: const EdgeInsets.only(top: Sp.sm),
+        child: Wrap(alignment: WrapAlignment.center, spacing: Sp.sm, runSpacing: Sp.xs, children: [
+          for (int i = 0; i < n; i++) Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+            decoration: BoxDecoration(
+                color: (check!.unitScores[i] >= 60 ? AppColors.success : AppColors.error).withOpacity(0.12),
+                borderRadius: BorderRadius.circular(9999)),
+            child: Text('${word.units[i]} ${check!.unitScores[i]}%', style: Fonts.body(13, w: FontWeight.w800,
+                color: check!.unitScores[i] >= 60 ? AppColors.successDark : AppColors.error)),
+          ),
         ]),
       ),
       const SizedBox(height: Sp.md),
@@ -520,7 +523,7 @@ class _WordWritingScreenState extends State<WordWritingScreen> {
         AnimatedBuilder(animation: wordDraw, builder: (_, __) {
           final empty = wordDraw.isEmpty;
           return Row(children: [
-            Expanded(child: ResultButton(label: wordHint ? 'Hide' : 'Hint', icon: Icons.lightbulb_outline, filled: wordHint,
+            Expanded(child: ResultButton(label: wordHint ? t('wordWriting.hide') : t('wordWriting.hint'), icon: Icons.lightbulb_outline, filled: wordHint,
                 color: const Color(0xFFE0A800),
                 onTap: reveal ? () => setState(() => wordHint = !wordHint) : null)),
             const SizedBox(width: Sp.sm),
@@ -529,7 +532,7 @@ class _WordWritingScreenState extends State<WordWritingScreen> {
             SizedBox(width: 56, child: ResultButton(label: '', icon: Icons.delete_outline, filled: false, color: AppColors.error,
                 onTap: empty ? null : wordDraw.clear)),
             const SizedBox(width: Sp.sm),
-            Expanded(child: ResultButton(label: 'Check', icon: Icons.check, color: AppColors.success,
+            Expanded(child: ResultButton(label: t('common.check'), icon: Icons.check, color: AppColors.success,
                 onTap: empty ? null : () => _checkWord(canvasW, canvasH))),
           ]);
         })
@@ -550,7 +553,7 @@ class _WordWritingScreenState extends State<WordWritingScreen> {
           border: Border.all(color: finished ? AppColors.success : AppColors.border, width: 2),
           boxShadow: toyShadow(AppColors.toyShadowColor, 4)),
       child: Column(children: [
-        if (finished) Text('Word practiced! 🎉', style: Fonts.display(22, color: AppColors.success)),
+        if (finished) Text(t('wordWriting.wordPracticed2'), style: Fonts.display(22, color: AppColors.success)),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           StarRating(stars: starsForAccuracy(c.accuracy), size: 32),
           const SizedBox(width: Sp.md),
@@ -562,35 +565,35 @@ class _WordWritingScreenState extends State<WordWritingScreen> {
           padding: const EdgeInsets.only(top: Sp.xs),
           child: Text(
               c.unitScores.length > 1
-                  ? 'Average of the ${c.unitScores.length} letters: ${_avg(c.unitScores)}%'
-                      '${c.headerDrawn ? '' : ' · no header line −$kNoHeaderPenalty'}'
-                      '${c.modelBonus > 0 ? ' · read correctly +${c.modelBonus}' : ''} = ${c.accuracy}%'
-                  : 'Letter score: ${c.accuracy}%',
+                  ? t('wordWriting.averageOfLetters', {'count': c.unitScores.length, 'average': _avg(c.unitScores)}) +
+                      (c.headerDrawn ? '' : t('wordWriting.noHeaderPenalty', {'penalty': kNoHeaderPenalty})) +
+                      (c.modelBonus > 0 ? t('wordWriting.readCorrectlyBonus', {'bonus': c.modelBonus}) : '') +
+                      t('wordWriting.equalsScore', {'accuracy': c.accuracy})
+                  : t('wordWriting.letterScore', {'accuracy': c.accuracy}),
               textAlign: TextAlign.center, style: Fonts.body(12, w: FontWeight.w700, color: AppColors.textMuted)),
         ),
         if (c.readByModel == true) Padding(
           padding: const EdgeInsets.only(top: Sp.xs),
-          child: Text('✓ The handwriting model read this as ${word.word}',
+          child: Text(t('wordWriting.theHandwritingModelReadThis', {'word': word.word}),
               textAlign: TextAlign.center, style: Fonts.body(13, w: FontWeight.w700, color: AppColors.successDark)),
         ),
         if (!c.headerDrawn) Padding(
           padding: const EdgeInsets.only(top: Sp.sm),
-          child: Text('Draw one header line (शिरोरेखा) across the whole word — it joins the letters.',
+          child: Text(t('wordWriting.drawOneHeaderLineAcross'),
               textAlign: TextAlign.center, style: Fonts.body(13, w: FontWeight.w700, color: AppColors.error)),
         ),
         if (c.unitScores.any((s) => s < 60)) Padding(
           padding: const EdgeInsets.only(top: Sp.sm),
-          child: Text('Practise ${[for (int i = 0; i < c.unitScores.length; i++) if (c.unitScores[i] < 60) word.units[i]].join(', ')} '
-              'in Letter Writing, or tap it above to watch the strokes.',
+          child: Text(t('wordWriting.practiseInLetterWriting', {'letters': [for (int i = 0; i < c.unitScores.length; i++) if (c.unitScores[i] < 60) word.units[i]].join(', ')}),
               textAlign: TextAlign.center, style: Fonts.body(13, w: FontWeight.w600, color: AppColors.textSecondary)),
         ),
         const SizedBox(height: Sp.md),
         Row(children: [
-          Expanded(child: ResultButton(label: finished ? 'Extra practice' : 'Write again', icon: Icons.refresh, filled: !finished,
+          Expanded(child: ResultButton(label: finished ? t('wordWriting.extraPractice') : t('wordWriting.writeAgain'), icon: Icons.refresh, filled: !finished,
               onTap: _writeAgain)),
           const SizedBox(width: Sp.sm),
           Expanded(child: ResultButton(
-              label: doneWords.length == words.length ? 'Finish' : 'Next word', icon: Icons.arrow_forward,
+              label: doneWords.length == words.length ? t('common.finish') : t('wordWriting.nextWord'), icon: Icons.arrow_forward,
               filled: finished, color: AppColors.success,
               onTap: _nextWord)),
         ]),
@@ -626,12 +629,12 @@ class _WordWritingScreenState extends State<WordWritingScreen> {
       const SizedBox(height: Sp.md),
       if (allDone && r == null) ...[
         PopIn(child: ToyCard(padding: const EdgeInsets.all(Sp.lg), child: SizedBox(width: double.infinity, child: Column(children: [
-          Text('All letters written! ✨', style: Fonts.display(22, color: AppColors.success)),
+          Text(t('wordWriting.allLettersWritten'), style: Fonts.display(22, color: AppColors.success)),
           const SizedBox(height: Sp.xs),
-          Text('Now join them: write the whole word in Word Writing.', textAlign: TextAlign.center,
+          Text(t('wordWriting.nowJoinThemWriteThe'), textAlign: TextAlign.center,
               style: Fonts.body(14, w: FontWeight.w600, color: AppColors.textSecondary)),
           const SizedBox(height: Sp.md),
-          ResultButton(label: 'Go to Word Writing', icon: Icons.short_text, onTap: () {
+          ResultButton(label: t('wordWriting.goToWordWriting'), icon: Icons.short_text, onTap: () {
             setState(() { letterSection = false; check = null; });
             wordDraw.clear(); wordDraw.locked = false;
             _say(word.word);
@@ -639,10 +642,10 @@ class _WordWritingScreenState extends State<WordWritingScreen> {
         ])))),
       ] else ...[
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Text('Write  ', style: Fonts.body(16, w: FontWeight.w700, color: AppColors.textSecondary)),
+          Text(t('wordWriting.write'), style: Fonts.body(16, w: FontWeight.w700, color: AppColors.textSecondary)),
           Text(unit, style: Fonts.hindi(28, color: AppColors.secondary)),
           const SizedBox(width: Sp.sm),
-          SoftPill(icon: Icons.volume_up, label: 'Hear', onTap: () => speakHindi(unit, rate: 0.6)),
+          SoftPill(icon: Icons.volume_up, label: t('wordWriting.hear'), onTap: () => speakHindi(unit, rate: 0.6)),
         ]),
         const SizedBox(height: Sp.sm),
         SimpleCanvas(controller: letterDraw, size: size, stroke: AppColors.primaryDark,
@@ -655,7 +658,7 @@ class _WordWritingScreenState extends State<WordWritingScreen> {
           AnimatedBuilder(animation: letterDraw, builder: (_, __) {
             final empty = letterDraw.isEmpty;
             return Row(children: [
-              Expanded(child: ResultButton(label: letterHint ? 'Hide' : 'Hint', icon: Icons.lightbulb_outline, filled: letterHint,
+              Expanded(child: ResultButton(label: letterHint ? t('wordWriting.hide') : t('wordWriting.hint'), icon: Icons.lightbulb_outline, filled: letterHint,
                   color: const Color(0xFFE0A800), onTap: () => setState(() => letterHint = !letterHint))),
               const SizedBox(width: Sp.sm),
               SizedBox(width: 56, child: ResultButton(label: '', icon: Icons.undo, filled: false, onTap: empty ? null : letterDraw.undo)),
@@ -663,7 +666,7 @@ class _WordWritingScreenState extends State<WordWritingScreen> {
               SizedBox(width: 56, child: ResultButton(label: '', icon: Icons.delete_outline, filled: false, color: AppColors.error,
                   onTap: empty ? null : letterDraw.clear)),
               const SizedBox(width: Sp.sm),
-              Expanded(child: ResultButton(label: 'Check', icon: Icons.check, color: AppColors.success,
+              Expanded(child: ResultButton(label: t('common.check'), icon: Icons.check, color: AppColors.success,
                   onTap: empty ? null : () => _checkLetter(size))),
             ]);
           })
@@ -682,7 +685,7 @@ class _WordWritingScreenState extends State<WordWritingScreen> {
       decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(Rad.xl),
           border: Border.all(color: ok ? AppColors.success : AppColors.border, width: 2), boxShadow: toyShadow(AppColors.toyShadowColor, 4)),
       child: Column(children: [
-        Text(ok ? 'Well written!' : wrong ? 'That looks like ${r.bestMatchCharacter}' : 'Not quite $unit yet',
+        Text(ok ? t('wordWriting.wellWritten') : wrong ? t('wordWriting.thatLooksLike', {'bestMatchCharacter': r.bestMatchCharacter}) : t('wordWriting.notQuiteYet', {'unit': unit}),
             style: Fonts.display(20, color: ok ? AppColors.success : AppColors.primaryDark)),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           StarRating(stars: r.stars, size: 30),
@@ -702,10 +705,10 @@ class _WordWritingScreenState extends State<WordWritingScreen> {
         ScoreBreakdown(r, compact: context.select<AppStore, bool>((s) => s.resultStyle == 'compact')),
         const SizedBox(height: Sp.md),
         Row(children: [
-          Expanded(child: ResultButton(label: 'Try again', icon: Icons.refresh, filled: !ok, onTap: _letterAgain)),
+          Expanded(child: ResultButton(label: t('common.tryAgain2'), icon: Icons.refresh, filled: !ok, onTap: _letterAgain)),
           const SizedBox(width: Sp.sm),
           // After 3 tries the child may move on even without 2 stars.
-          Expanded(child: ResultButton(label: li < word.units.length - 1 ? 'Next letter' : 'Done', icon: Icons.arrow_forward,
+          Expanded(child: ResultButton(label: li < word.units.length - 1 ? t('wordWriting.nextLetter') : t('common.done2'), icon: Icons.arrow_forward,
               filled: ok, color: AppColors.success,
               onTap: ok || letterTries >= 3 ? () { if (!ok) lettersDone.add(li); _nextLetter(); } : null)),
         ]),
@@ -717,18 +720,18 @@ class _WordWritingScreenState extends State<WordWritingScreen> {
     final avg = bestAcc.isEmpty ? 0 : (bestAcc.values.fold<int>(0, (a, b) => a + b) / bestAcc.length).round();
     return SessionCompleteCard(
       emoji: avg >= 85 ? '🏆' : avg >= 70 ? '🎉' : '✍️',
-      title: 'All Words Practiced!', stars: starsForAccuracy(avg),
-      stats: [('${words.length}', 'Words'), ('$avg%', 'Best avg')],
-      message: 'Words you write well will need fewer repetitions next time.',
-      retryLabel: 'Practise Again',
+      title: t('wordWriting.allWordsPracticed'), stars: starsForAccuracy(avg),
+      stats: [('${words.length}', t('wordWriting.words')), ('$avg%', t('wordWriting.bestAvg'))],
+      message: t('wordWriting.wordsYouWriteWellWill'),
+      retryLabel: t('wordWriting.practiseAgain'),
       onRetry: () { doneWords.clear(); bestAcc.clear(); setState(() => sessionComplete = false); _enterWord(0); },
       onDone: () => Navigator.of(context).maybePop(),
     );
   }
 }
 
-/// One block of the word drawn as a light grey letter to trace, sitting
-/// between the header line and the base line of the box.
+/// Light grey text to trace (a whole word or one block), sitting between the
+/// header line and the base line of the box.
 class _LightBlock extends StatelessWidget {
   final String text;
   const _LightBlock(this.text);

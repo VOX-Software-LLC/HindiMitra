@@ -8,6 +8,7 @@ import '../../theme/app_theme.dart';
 import '../../theme/palette.dart';
 import '../../widgets/common.dart';
 import '../../widgets/quiz_common.dart';
+import '../../l10n.dart';
 
 /// NumbersScreen.tsx — Hindi numerals 0–20 with a 1–10 quiz.
 /// Behaviours kept from the original: quiz options reshuffle on every state
@@ -65,14 +66,14 @@ class _NumbersScreenState extends State<NumbersScreen> {
   @override
   Widget build(BuildContext context) {
     return ScreenScaffold(child: Column(children: [
-      HeaderBar(title: 'Hindi Numbers', subtitle: 'हिन्दी अंक', onBack: () => Navigator.of(context).maybePop()),
+      HeaderBar(title: t('numbers.hindiNumbers'), subtitle: t('numbers.hindiiAnka'), onBack: () => Navigator.of(context).maybePop()),
       Container(
         margin: const EdgeInsets.fromLTRB(Sp.md, 0, Sp.md, Sp.md), padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(9999), border: Border.all(color: AppColors.border)),
         child: Row(children: [
-          Expanded(child: _modeBtn('Learn', Icons.grid_view, !quizMode, () => setState(() => quizMode = false))),
+          Expanded(child: _modeBtn(t('numbers.learn'), Icons.grid_view, !quizMode, () => setState(() => quizMode = false))),
           const SizedBox(width: 4),
-          Expanded(child: _modeBtn('Quiz', Icons.help_outline, quizMode, () => setState(() => quizMode = true))),
+          Expanded(child: _modeBtn(t('common.quiz'), Icons.help_outline, quizMode, () => setState(() => quizMode = true))),
         ]),
       ),
       Expanded(child: quizMode ? _quiz() : _grid()),
@@ -155,9 +156,9 @@ class _NumbersScreenState extends State<NumbersScreen> {
       return Center(child: Padding(padding: const EdgeInsets.all(Sp.xl), child: Column(mainAxisSize: MainAxisSize.min, children: [
         Text(quizScore >= 8 ? '🎉' : '💪', style: const TextStyle(fontSize: 56)),
         const SizedBox(height: Sp.md),
-        Text('Numbers Quiz Done!', style: Fonts.display(24, w: FontWeight.w400)),
+        Text(t('numbers.numbersQuizDone'), style: Fonts.display(24, w: FontWeight.w400)),
         const SizedBox(height: Sp.sm),
-        Text('$quizScore/${quizItems.length} correct', style: Fonts.display(20, color: AppColors.primaryDark, w: FontWeight.w700)),
+        Text(t('numbers.correct', {'quizScore': quizScore, 'quizItemsCount': quizItems.length}), style: Fonts.display(20, color: AppColors.primaryDark, w: FontWeight.w700)),
         const SizedBox(height: Sp.xl),
         GestureDetector(
           onTap: () => setState(() { quizIndex = 0; quizAnswer = null; quizScore = 0; }),
@@ -166,7 +167,7 @@ class _NumbersScreenState extends State<NumbersScreen> {
             decoration: BoxDecoration(gradient: toneGradient(AppColors.primary), borderRadius: BorderRadius.circular(9999), boxShadow: toyShadow(AppColors.primaryDark, 6)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Icon(Icons.refresh, size: 18, color: AppColors.textOnPrimary), const SizedBox(width: Sp.sm),
-              Text('Try Again', style: Fonts.body(16, w: FontWeight.w800, color: AppColors.textOnPrimary)),
+              Text(t('common.tryAgain'), style: Fonts.body(16, w: FontWeight.w800, color: AppColors.textOnPrimary)),
             ]),
           ),
         ),
@@ -182,9 +183,9 @@ class _NumbersScreenState extends State<NumbersScreen> {
         decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(Rad.xl2),
             border: Border.all(color: AppColors.border), boxShadow: toyShadow(AppColors.toyShadowColor, 6)),
         child: Column(children: [
-          Text('Question ${quizIndex + 1}/${quizItems.length}', style: Fonts.body(12, w: FontWeight.w700, color: AppColors.textSecondary)),
+          Text(t('numbers.question', {'value': quizIndex + 1, 'quizItemsCount': quizItems.length}), style: Fonts.body(12, w: FontWeight.w700, color: AppColors.textSecondary)),
           const SizedBox(height: Sp.md),
-          Text('What number is this?', style: Fonts.body(16, color: AppColors.textSecondary)),
+          Text(t('numbers.whatNumberIsThis'), style: Fonts.body(16, color: AppColors.textSecondary)),
           const SizedBox(height: Sp.sm),
           Text(item['digit'], style: Fonts.hindi(72, color: AppColors.primaryDark, height: 82 / 72)),
           Padding(padding: const EdgeInsets.only(bottom: Sp.xl), child: Text(item['hindiWord'], style: Fonts.hindi(26, color: AppColors.textPrimary, height: 34 / 26))),

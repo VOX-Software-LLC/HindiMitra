@@ -8,6 +8,7 @@ import '../../theme/palette.dart';
 import '../../widgets/common.dart';
 import '../../widgets/quiz_common.dart';
 import '../../util/num_ext.dart';
+import '../../l10n.dart';
 
 enum _Coach { idle, listening, evaluating, result }
 
@@ -42,7 +43,7 @@ class _PronunciationCoachScreenState extends State<PronunciationCoachScreen> wit
     if (res == null) {
       setState(() {
         state = _Coach.idle;
-        error = 'Microphone unavailable. Check mic permission and try again.';
+        error = t('pronunciationCoach.microphoneUnavailableCheckMicPermission');
       });
       return;
     }
@@ -53,7 +54,7 @@ class _PronunciationCoachScreenState extends State<PronunciationCoachScreen> wit
   }
 
   Color _sc(int s) => s >= 90 ? AppColors.success : s >= 70 ? AppColors.primaryDark : AppColors.error;
-  String _label(int s) => s >= 90 ? 'Excellent!' : s >= 80 ? 'Great!' : s >= 70 ? 'Good' : 'Keep Practicing';
+  String _label(int s) => s >= 90 ? t('pronunciationCoach.excellent') : s >= 80 ? t('pronunciationCoach.great') : s >= 70 ? t('pronunciationCoach.good') : t('pronunciationCoach.keepPracticing');
   String _emoji(int s) => s >= 90 ? '🌟' : s >= 80 ? '👍' : s >= 70 ? '👌' : '💪';
 
   @override
@@ -62,7 +63,7 @@ class _PronunciationCoachScreenState extends State<PronunciationCoachScreen> wit
     final isWord = it['type'] == 'word';
     return ScreenScaffold(child: Column(children: [
       HeaderBar(
-        title: 'Pronunciation Coach', subtitle: 'उच्चारण कोच', onBack: () => Navigator.of(context).maybePop(),
+        title: t('pronunciationCoach.pronunciationCoach'), subtitle: t('pronunciationCoach.uchchaaranaKocha'), onBack: () => Navigator.of(context).maybePop(),
         rightAction: attempts > 0 ? Container(
           padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: 4),
           decoration: BoxDecoration(color: AppColors.primary.withOpacity(0.13), borderRadius: BorderRadius.circular(9999),
@@ -106,7 +107,7 @@ class _PronunciationCoachScreenState extends State<PronunciationCoachScreen> wit
                       border: Border.all(color: AppColors.primary.withOpacity(0.33))),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     Icon(Icons.volume_up, size: 20, color: AppColors.primary), const SizedBox(width: Sp.sm),
-                    Text('Listen First', style: Fonts.body(14, w: FontWeight.w800, color: AppColors.primaryDark)),
+                    Text(t('pronunciationCoach.listenFirst'), style: Fonts.body(14, w: FontWeight.w800, color: AppColors.primaryDark)),
                   ]),
                 ),
               ),
@@ -119,7 +120,7 @@ class _PronunciationCoachScreenState extends State<PronunciationCoachScreen> wit
                 border: Border.all(color: AppColors.border), boxShadow: toyShadow(AppColors.toyShadowColor, 3)),
             child: Row(children: [
               Icon(Icons.info_outline, size: 18, color: AppColors.primary), const SizedBox(width: Sp.sm),
-              Expanded(child: Text('Live on-device speech recognition — speak clearly in a quiet room for the best score.',
+              Expanded(child: Text(t('pronunciationCoach.liveOnDeviceSpeechRecognition'),
                   style: Fonts.body(12, color: AppColors.textSecondary, height: 18 / 12))),
             ]),
           ),
@@ -133,7 +134,7 @@ class _PronunciationCoachScreenState extends State<PronunciationCoachScreen> wit
     switch (state) {
       case _Coach.idle:
         return Column(mainAxisSize: MainAxisSize.min, children: [
-          Text('Tap the microphone and say:', style: Fonts.body(16, color: AppColors.textSecondary)),
+          Text(t('pronunciationCoach.tapTheMicrophoneAndSay'), style: Fonts.body(16, color: AppColors.textSecondary)),
           const SizedBox(height: Sp.xs),
           Text(it['hindi'], style: Fonts.hindi(32, color: AppColors.primaryDark, height: 44 / 32)),
           const SizedBox(height: Sp.lg),
@@ -144,7 +145,7 @@ class _PronunciationCoachScreenState extends State<PronunciationCoachScreen> wit
                 child: Icon(Icons.mic, size: 36, color: AppColors.textOnPrimary)),
           ),
           const SizedBox(height: Sp.md),
-          Text('Tap to start speaking', style: Fonts.body(12, color: AppColors.textMuted)),
+          Text(t('pronunciationCoach.tapToStartSpeaking'), style: Fonts.body(12, color: AppColors.textMuted)),
           if (error != null) ...[
             const SizedBox(height: Sp.md),
             Row(mainAxisSize: MainAxisSize.min, children: [
@@ -168,13 +169,13 @@ class _PronunciationCoachScreenState extends State<PronunciationCoachScreen> wit
           const SizedBox(height: Sp.md),
           Text('Listening...', style: Fonts.body(16, w: FontWeight.w800, color: AppColors.error)),
           const SizedBox(height: Sp.xs),
-          Text('Say "${it['hindi']}" clearly', style: Fonts.body(12, color: AppColors.textMuted)),
+          Text(t('pronunciationCoach.sayClearly', {'word': it['hindi']}), style: Fonts.body(12, color: AppColors.textMuted)),
         ]);
       case _Coach.evaluating:
         return Column(mainAxisSize: MainAxisSize.min, children: [
           Icon(Icons.hourglass_empty, size: 36, color: AppColors.primary),
           const SizedBox(height: Sp.md),
-          Text('Analyzing pronunciation...', style: Fonts.body(16, color: AppColors.textSecondary)),
+          Text(t('pronunciationCoach.analyzingPronunciation'), style: Fonts.body(16, color: AppColors.textSecondary)),
         ]);
       case _Coach.result:
         final r = result;
@@ -194,18 +195,18 @@ class _PronunciationCoachScreenState extends State<PronunciationCoachScreen> wit
           Text(_label(s), style: Fonts.body(18, w: FontWeight.w800, color: _sc(s))),
           const SizedBox(height: Sp.sm),
           Text(
-            r == null || r.recognizedText.isEmpty ? 'I heard: (nothing detected)' : 'I heard: "${r.recognizedText}"',
+            r == null || r.recognizedText.isEmpty ? t('pronunciationCoach.iHeardNothingDetected') : t('pronunciationCoach.iHeard', {'recognizedText': r.recognizedText}),
             textAlign: TextAlign.center, style: Fonts.body(13, color: AppColors.textSecondary),
           ),
           if (r?.usedFallbackLocale == true) Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text('No Hindi voice model on this device — results may be less accurate.',
+            child: Text(t('pronunciationCoach.noHindiVoiceModelOn'),
                 textAlign: TextAlign.center, style: Fonts.body(11, color: AppColors.textMuted)),
           ),
           const SizedBox(height: Sp.lg),
-          bar('Accuracy', (r?.similarity ?? 0) * 100),
-          bar('Clarity', (r?.confidence ?? 0) * 100),
-          bar('Timing', (r?.timing ?? 0) * 100),
+          bar(t('common.accuracy'), (r?.similarity ?? 0) * 100),
+          bar(t('pronunciationCoach.clarity'), (r?.confidence ?? 0) * 100),
+          bar(t('pronunciationCoach.timing'), (r?.timing ?? 0) * 100),
           const SizedBox(height: Sp.md),
           Row(children: [
             Expanded(child: GestureDetector(
@@ -215,7 +216,7 @@ class _PronunciationCoachScreenState extends State<PronunciationCoachScreen> wit
                 decoration: BoxDecoration(borderRadius: BorderRadius.circular(9999), border: Border.all(color: AppColors.primary, width: 2)),
                 child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                   Icon(Icons.refresh, size: 18, color: AppColors.primary), const SizedBox(width: Sp.xs),
-                  Text('Try Again', style: Fonts.body(16, w: FontWeight.w800, color: AppColors.primary)),
+                  Text(t('common.tryAgain'), style: Fonts.body(16, w: FontWeight.w800, color: AppColors.primary)),
                 ]),
               ),
             )),
@@ -229,7 +230,7 @@ class _PronunciationCoachScreenState extends State<PronunciationCoachScreen> wit
                 padding: const EdgeInsets.symmetric(vertical: Sp.md),
                 decoration: BoxDecoration(gradient: toneGradient(AppColors.primary), borderRadius: BorderRadius.circular(9999), boxShadow: toyShadow(AppColors.primaryDark, 6)),
                 child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Text('Next', style: Fonts.body(16, w: FontWeight.w800, color: AppColors.textOnPrimary)), const SizedBox(width: Sp.xs),
+                  Text(t('common.next'), style: Fonts.body(16, w: FontWeight.w800, color: AppColors.textOnPrimary)), const SizedBox(width: Sp.xs),
                   Icon(Icons.arrow_forward, size: 18, color: AppColors.textOnPrimary),
                 ]),
               ),

@@ -9,6 +9,7 @@ import 'cloud.dart';
 import 'cloud_accounts.dart';
 import 'crash_reporter.dart';
 import 'record_merge.dart';
+import '../l10n.dart';
 
 enum SyncState { off, syncing, synced, offline, error }
 
@@ -298,7 +299,7 @@ class SyncService {
   static void _onError(Object e, StackTrace st) {
     debugPrint('Sync: $e');
     if (e is FirebaseException && e.code == 'permission-denied') {
-      _set(SyncState.error, 'The cloud refused access.');
+      _set(SyncState.error, t('syncService.theCloudRefusedAccess'));
     } else {
       _set(SyncState.offline);
     }

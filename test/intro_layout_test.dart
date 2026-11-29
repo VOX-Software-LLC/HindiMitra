@@ -11,7 +11,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(MaterialApp(home: IntroScreen(onContinue: () {})));
     await tester.pump(const Duration(seconds: 2));
-    expect(find.textContaining('VoxCRE', findRichText: true), findsOneWidget);
+    expect(find.textContaining('Vox Software LLC', findRichText: true), findsOneWidget);
     expect(find.text('Made in India'), findsOneWidget);
   });
 }

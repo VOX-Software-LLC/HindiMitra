@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../data/models.dart';
-import '../l10n.dart';
 import '../routes.dart';
 import '../screens/accounts/account_widgets.dart';
 import '../store/app_store.dart';
 import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 import 'hindi_name.dart';
+import '../l10n.dart';
 
 /// Drop-down card that opens under the avatar on Home: the learner's score
 /// (stars, streak, letters) and every account action in one place.
@@ -19,7 +19,7 @@ Future<void> showProfileMenu(BuildContext context, GlobalKey anchorKey) {
     context: context,
     useRootNavigator: true,
     barrierDismissible: true,
-    barrierLabel: 'Close profile menu',
+    barrierLabel: t('profileMenu.closeProfileMenu'),
     barrierColor: Colors.black.withOpacity(0.12),
     transitionDuration: const Duration(milliseconds: 180),
     pageBuilder: (ctx, _, __) {
@@ -80,7 +80,7 @@ class _ProfileMenuCard extends StatelessWidget {
                 learnerAvatar(s.userName, s.avatar, size: 48),
                 const SizedBox(width: Sp.sm + 4),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(s.userName.isEmpty ? tr('Learner', 'विद्यार्थी') : s.userName,
+                  Text(s.userName.isEmpty ? t('profileMenu.learner') : s.userName,
                       maxLines: 1, overflow: TextOverflow.ellipsis, style: Fonts.display(18, height: 1.15)),
                   HindiNameLine(color: AppColors.textSecondary, size: 14),
                 ])),
@@ -95,38 +95,38 @@ class _ProfileMenuCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(Rad.md)),
                 child: IntrinsicHeight(child: Row(children: [
                   _Score(icon: Icons.star_rounded, color: AppColors.starGold, value: '${s.totalStars}',
-                      label: tr('Stars', 'तारे')),
+                      label: t('profileMenu.stars')),
                   VerticalDivider(width: 1, color: AppColors.border),
                   _Score(icon: Icons.local_fire_department_rounded, color: AppColors.primary,
-                      value: '${s.currentStreak}', label: tr('Day streak', 'दिन लगातार')),
+                      value: '${s.currentStreak}', label: t('profileMenu.dayStreak')),
                   VerticalDivider(width: 1, color: AppColors.border),
                   _Score(icon: Icons.school_rounded, color: const Color(0xFF138808),
-                      value: '${s.masteredCount}/$total', label: tr('Letters', 'अक्षर')),
+                      value: '${s.masteredCount}/$total', label: t('common.letters')),
                 ])),
               ),
             ),
             const SizedBox(height: Sp.sm),
-            _Item(Icons.person_outline_rounded, tr('My profile', 'मेरी प्रोफ़ाइल'),
+            _Item(Icons.person_outline_rounded, t('profileMenu.myProfile'),
                 () => run((c) => openScreen(c, 'Profile'))),
-            _Item(Icons.emoji_events_outlined, tr('Rewards & badges', 'इनाम और बैज'),
+            _Item(Icons.emoji_events_outlined, t('profileMenu.rewardsBadges'),
                 () => run((c) => openScreen(c, 'Rewards'))),
-            _Item(Icons.leaderboard_outlined, tr('Leaderboard', 'लीडरबोर्ड'),
+            _Item(Icons.leaderboard_outlined, t('profileMenu.leaderboard'),
                 () => run((c) => openScreen(c, 'Leaderboard'))),
             const _Rule(),
-            _Item(Icons.switch_account_outlined, tr('Switch learner', 'विद्यार्थी बदलें'),
+            _Item(Icons.switch_account_outlined, t('profileMenu.switchLearner'),
                 () => run(showLearnerSwitcher)),
-            _Item(Icons.family_restroom_rounded, tr('Parent zone', 'अभिभावक क्षेत्र'),
+            _Item(Icons.family_restroom_rounded, t('profileMenu.parentZone'),
                 () => run(openParentControl), trailing: Icons.lock_outline_rounded),
             const _Rule(),
-            _Item(Icons.settings_outlined, tr('Settings', 'सेटिंग्स'),
+            _Item(Icons.settings_outlined, t('common.settings'),
                 () => run((c) => openScreen(c, 'Settings'))),
-            _Item(Icons.help_outline_rounded, tr('Help & support', 'सहायता'),
+            _Item(Icons.help_outline_rounded, t('profileMenu.helpSupport'),
                 () => run((c) => openScreen(c, 'HelpSupport'))),
             const SizedBox(height: Sp.xs),
             Container(
               padding: const EdgeInsets.symmetric(vertical: 10),
               color: AppColors.background,
-              child: Text('Made in India  ·  Developed by VoxCRE', textAlign: TextAlign.center,
+              child: Text(t('profileMenu.madeInIndiaDevelopedBy'), textAlign: TextAlign.center,
                   style: Fonts.body(11.5, w: FontWeight.w700, color: AppColors.textSecondary)),
             ),
           ],

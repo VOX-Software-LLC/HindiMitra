@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/services.dart' show rootBundle;
+import '../l10n.dart';
 
 /// Opens every level and activity: no star requirements, no "complete the
 /// previous level" rule and no Premium gate. Set to false to restore the locks.
@@ -95,6 +96,7 @@ class AppData {
       json.decode(await rootBundle.loadString('assets/data/$n.json'));
 
   static Future<void> load() async {
+    await Strings.load(); // UI text (assets/i18n), needed by every screen
     final l = await _j('letters');
     vowels = (l['vowels'] as List).map((e) => HindiLetter.fromJson(e)).toList();
     consonants = (l['consonants'] as List).map((e) => HindiLetter.fromJson(e)).toList();
@@ -205,12 +207,22 @@ class AppData {
     return sectionStars(all, progress) >= lvl.requiredStars;
   }
 
+  /// [best] holds the stars actually earned per level ('<activityId>#<level>').
+  /// A level not played yet shows no stars; one passed before stars were
+  /// recorded shows 3.
   static ({bool unlocked, bool completed, int stars}) activityLevelState(
-      String activityId, int levelIndex, Map<String, int> completed) {
+      String activityId, int levelIndex, Map<String, int> completed, [Map<String, int> best = const {}]) {
     final h = completed[activityId] ?? 0;
     final unlocked = unlockAll || levelIndex == 0 || h >= levelIndex;
     final done = h > levelIndex;
-    final stars = done ? 3 : (h == levelIndex ? 2 : 0);
+    final stars = (best['$activityId#${levelIndex + 1}'] ?? (done ? 3 : 0)).clamp(0, 3);
     return (unlocked: unlocked, completed: done, stars: stars);
+  }
+
+  /// Stars for a quiz result: 3★ at 90 %+, 2★ at 70 %+, 1★ at 50 %+ (a pass).
+  static int quizStars(int correct, int total) {
+    if (total <= 0) return 0;
+    final pct = correct * 100 / total;
+    return pct >= 90 ? 3 : pct >= 70 ? 2 : pct >= 50 ? 1 : 0;
   }
 }

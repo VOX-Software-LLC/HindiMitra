@@ -8,6 +8,7 @@ import '../theme/palette.dart';
 import '../widgets/badge_reveal.dart';
 import '../widgets/common.dart';
 import '../widgets/icons.dart';
+import '../l10n.dart';
 
 /// RewardsScreen.tsx — badge grid with per-badge progress, category tabs,
 /// a detail sheet on tap and an unlock animation the first time a badge is earned.
@@ -20,7 +21,7 @@ class RewardsScreen extends StatefulWidget {
 class _RewardsScreenState extends State<RewardsScreen> {
   BadgeInfo? reveal;
   bool confetti = false;
-  String category = 'All';
+  String category = 'All'; // a badgeCategories id
   bool _checkScheduled = false;
 
   /// Plays the unlock animation for a badge earned since the last visit.
@@ -59,16 +60,16 @@ class _RewardsScreenState extends State<RewardsScreen> {
         constraints: BoxConstraints(maxWidth: maxW),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text('Rewards', textAlign: TextAlign.center, style: Fonts.display(32, color: AppColors.textPrimary, w: FontWeight.w800)),
-          Padding(padding: const EdgeInsets.only(bottom: Sp.lg), child: Text('पुरस्कार', textAlign: TextAlign.center,
+          Padding(padding: const EdgeInsets.only(bottom: Sp.lg), child: Text(t('rewards.puraskaara'), textAlign: TextAlign.center,
               style: Fonts.hindi(20, color: AppColors.secondary))),
           Container(
             margin: const EdgeInsets.only(bottom: Sp.lg), padding: const EdgeInsets.all(Sp.lg),
             decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(Rad.xl), border: Border.all(color: AppColors.border),
                 boxShadow: toyShadow(AppColors.toyShadowColor, 4)),
             child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-              _stat(Icons.star, AppColors.starGold, '${s.totalStars}', 'Stars'),
-              _stat(Icons.emoji_events, AppColors.secondary, '${s.totalPoints}', 'Points'),
-              _stat(Icons.workspace_premium, AppColors.primary, '$earnedCount/${badgeDefs.length}', 'Badges'),
+              _stat(Icons.star, AppColors.starGold, '${s.totalStars}', t('common.stars2')),
+              _stat(Icons.emoji_events, AppColors.secondary, '${s.totalPoints}', t('rewards.points')),
+              _stat(Icons.workspace_premium, AppColors.primary, '$earnedCount/${badgeDefs.length}', t('rewards.badges')),
             ]),
           ),
           SingleChildScrollView(
@@ -86,7 +87,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
                       borderRadius: BorderRadius.circular(9999),
                       border: Border.all(color: category == c ? AppColors.primary : AppColors.border),
                       boxShadow: category == c ? toyShadow(AppColors.primaryDark, 3) : null),
-                    child: Text(c, style: Fonts.body(13, w: FontWeight.w800,
+                    child: Text(badgeCategoryLabel(c), style: Fonts.body(13, w: FontWeight.w800,
                         color: category == c ? AppColors.textOnPrimary : AppColors.textSecondary)),
                   ),
                 ),
@@ -155,7 +156,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
             Text(b.description, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
                 style: Fonts.body(11, color: AppColors.textSecondary, height: 15 / 11)),
             const SizedBox(height: Sp.xs),
-            Text(earned ? 'Earned ✓' : p.tracked ? '${(p.fraction * 100).round()}% · ${p.left}' : p.left,
+            Text(earned ? t('rewards.earned') : p.tracked ? '${(p.fraction * 100).round()}% · ${p.left}' : p.left,
                 maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
                 style: Fonts.body(11, w: FontWeight.w800, color: earned ? AppColors.success : AppColors.primaryDark)),
           ]),
@@ -187,26 +188,26 @@ class _RewardsScreenState extends State<RewardsScreen> {
             Text(b.name, style: Fonts.display(24)),
             Text(b.hindiName, style: Fonts.hindi(16, color: AppColors.textSecondary)),
             const SizedBox(height: Sp.sm),
-            Text('What it is for: ${b.description}.', textAlign: TextAlign.center,
+            Text(t('rewards.whatItIsFor', {'description': b.description}), textAlign: TextAlign.center,
                 style: Fonts.body(15, color: AppColors.textSecondary)),
             const SizedBox(height: Sp.lg),
             if (p.tracked) ...[
               ClipRRect(borderRadius: BorderRadius.circular(9999), child: LinearProgressIndicator(
                   value: p.fraction, minHeight: 12, backgroundColor: AppColors.muted, color: earned ? AppColors.success : b.color)),
               const SizedBox(height: Sp.sm),
-              Text(earned ? 'Earned! 🎉' : '${p.done} / ${p.goal} — ${p.left} to earn it',
+              Text(earned ? 'Earned! 🎉' : t('rewards.toEarnIt', {'done': p.done, 'goal': p.goal, 'left': p.left}),
                   textAlign: TextAlign.center, style: Fonts.body(15, w: FontWeight.w800, color: AppColors.primaryDark)),
             ] else
-              Text('This badge is not tracked yet — coming soon!', textAlign: TextAlign.center,
+              Text(t('rewards.thisBadgeIsNotTracked'), textAlign: TextAlign.center,
                   style: Fonts.body(14, w: FontWeight.w700, color: AppColors.textMuted)),
             if (earned) ...[
               const SizedBox(height: Sp.lg),
               Row(children: [
                 Expanded(child: PillButton(
-                    label: pinned ? 'Unpin from Profile' : 'Pin to Profile', icon: Icons.push_pin_outlined,
+                    label: pinned ? t('rewards.unpinFromProfile') : t('rewards.pinToProfile'), icon: Icons.push_pin_outlined,
                     onTap: () => s.togglePinnedBadge(b.id))),
                 const SizedBox(width: Sp.sm),
-                Expanded(child: PillButton(label: 'Celebrate', icon: Icons.celebration, filled: true, onTap: () {
+                Expanded(child: PillButton(label: t('rewards.celebrate'), icon: Icons.celebration, filled: true, onTap: () {
                   Navigator.of(ctx).pop();
                   setState(() { reveal = b; confetti = true; });
                 })),

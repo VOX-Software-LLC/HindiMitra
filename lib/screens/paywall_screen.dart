@@ -6,8 +6,9 @@ import '../store/app_store.dart';
 import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 import '../widgets/common.dart';
+import '../l10n.dart';
 
-String _tierLabel(String t) => t == 'family' ? 'Family' : t == 'teacher' ? 'Teacher' : 'Individual';
+String _tierLabel(String tier) => tier == 'family' ? t('paywall.family') : tier == 'teacher' ? t('paywall.teacher') : t('paywall.individual');
 
 /// PaywallScreen.tsx
 ///
@@ -30,10 +31,10 @@ class _PaywallScreenState extends State<PaywallScreen> {
     try {
       context.read<AppStore>().setPremium(true); // local mock billing
       if (!mounted) return;
-      await showInfoDialog(context, 'Welcome to Premium! 🎉', 'Your account has been upgraded. Enjoy!');
+      await showInfoDialog(context, t('paywall.welcomeToPremium'), t('paywall.yourAccountHasBeenUpgraded'));
       if (mounted) Navigator.of(context).maybePop();
     } catch (e) {
-      if (mounted) await showInfoDialog(context, 'Purchase failed', 'Try again later.');
+      if (mounted) await showInfoDialog(context, t('paywall.purchaseFailed'), t('paywall.tryAgainLater'));
     } finally {
       if (mounted) setState(() => purchasing = false);
     }
@@ -41,7 +42,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
 
   Future<void> _restore() async {
     setState(() => purchasing = true);
-    await showInfoDialog(context, 'Done', 'Mock provider has nothing to restore.');
+    await showInfoDialog(context, t('common.done2'), t('paywall.mockProviderHasNothingTo'));
     if (mounted) setState(() => purchasing = false);
   }
 
@@ -61,7 +62,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
                 boxShadow: toyShadow(AppColors.toyShadowColor, 3)),
             child: Icon(Icons.chevron_left, size: 24, color: AppColors.textPrimary))),
           const SizedBox(width: Sp.sm),
-          Expanded(child: Text('Unlock everything', style: Fonts.display(28, color: AppColors.textPrimary, w: FontWeight.w800))),
+          Expanded(child: Text(t('paywall.unlockEverything'), style: Fonts.display(28, color: AppColors.textPrimary, w: FontWeight.w800))),
         ]),
         const SizedBox(height: Sp.md),
         Container(
@@ -96,13 +97,13 @@ class _PaywallScreenState extends State<PaywallScreen> {
           decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(Rad.xl), border: Border.all(color: AppColors.border),
               boxShadow: toyShadow(AppColors.toyShadowColor, 4)),
           child: Column(children: [
-            _benefit('All 49+ letters unlocked'),
-            _benefit(tier == 'teacher' ? 'Up to 30 students per class'
-                : '${selected.maxChildren ?? 1} child profile${(selected.maxChildren ?? 1) > 1 ? 's' : ''}'),
-            _benefit('AI tips & assignment reports'),
-            _benefit('Sentence & word writing'),
-            _benefit('Reading comprehension'),
-            _benefit('Cancel anytime', last: true),
+            _benefit(t('paywall.all49LettersUnlocked')),
+            _benefit(tier == 'teacher' ? t('paywall.upTo30StudentsPer')
+                : tn('paywall.childProfiles', selected.maxChildren ?? 1)),
+            _benefit(t('paywall.aiTipsAssignmentReports')),
+            _benefit(t('paywall.sentenceWordWriting')),
+            _benefit(t('paywall.readingComprehension')),
+            _benefit(t('paywall.cancelAnytime'), last: true),
           ]),
         ),
         const SizedBox(height: Sp.md),
@@ -114,7 +115,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
             child: purchasing
                 ? Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.textOnPrimary)))
                 : Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Text('Start subscription', style: Fonts.body(16, w: FontWeight.w800, color: AppColors.textOnPrimary)),
+                    Text(t('paywall.startSubscription'), style: Fonts.body(16, w: FontWeight.w800, color: AppColors.textOnPrimary)),
                     const SizedBox(width: Sp.xs),
                     Icon(Icons.arrow_forward, size: 18, color: AppColors.textOnPrimary),
                   ]),
@@ -122,14 +123,14 @@ class _PaywallScreenState extends State<PaywallScreen> {
         )),
         const SizedBox(height: Sp.md),
         GestureDetector(onTap: purchasing ? null : _restore, child: Padding(padding: const EdgeInsets.only(top: Sp.sm),
-            child: Text('Restore purchases', textAlign: TextAlign.center, style: Fonts.body(13, w: FontWeight.w700, color: AppColors.primary)))),
+            child: Text(t('paywall.restorePurchases'), textAlign: TextAlign.center, style: Fonts.body(13, w: FontWeight.w700, color: AppColors.primary)))),
         const SizedBox(height: Sp.md),
         Padding(padding: const EdgeInsets.only(top: Sp.md), child: Text(
-          "Subscriptions auto-renew. Cancel anytime in your device's account settings.",
+          t('paywall.subscriptionsAutoRenewCancelAnytime'),
           textAlign: TextAlign.center, style: Fonts.body(12, color: AppColors.textMuted))),
         const SizedBox(height: Sp.md),
         GestureDetector(onTap: () => openScreen(context, 'ContactSales'), child: Padding(padding: const EdgeInsets.only(top: 8),
-            child: Text('Need a school / district plan? Contact sales', textAlign: TextAlign.center,
+            child: Text(t('paywall.needASchoolDistrictPlan'), textAlign: TextAlign.center,
                 style: Fonts.body(13, w: FontWeight.w700, color: AppColors.primary)))),
       ]),
     )));
@@ -155,7 +156,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
               border: Border.all(color: sel ? AppColors.primaryDark : AppColors.border),
               boxShadow: sel ? softShadow(AppColors.primary) : toyShadow(AppColors.toyShadowColor, 4)),
           child: Column(children: [
-            Opacity(opacity: sel ? 0.85 : 1, child: Text(c == 'yearly' ? 'YEARLY' : 'MONTHLY',
+            Opacity(opacity: sel ? 0.85 : 1, child: Text(c == 'yearly' ? t('paywall.yearly') : t('paywall.monthly'),
                 style: Fonts.body(12, w: FontWeight.w700, color: sel ? AppColors.textOnPrimary : AppColors.textSecondary).copyWith(letterSpacing: 0.5))),
             const SizedBox(height: 4),
             Text(p.priceLabel, style: Fonts.display(28, color: sel ? AppColors.textOnPrimary : AppColors.textPrimary, w: FontWeight.w800)),
@@ -168,7 +169,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
         if (p.popular) Positioned(top: -10, child: Container(
           padding: const EdgeInsets.symmetric(horizontal: Sp.sm, vertical: 3),
           decoration: BoxDecoration(color: sel ? AppColors.textOnPrimary : AppColors.secondary, borderRadius: BorderRadius.circular(9999)),
-          child: Text('POPULAR', style: Fonts.body(10, w: FontWeight.w800, color: sel ? AppColors.primaryDark : AppColors.textOnPrimary).copyWith(letterSpacing: 0.5)),
+          child: Text(t('paywall.popular'), style: Fonts.body(10, w: FontWeight.w800, color: sel ? AppColors.primaryDark : AppColors.textOnPrimary).copyWith(letterSpacing: 0.5)),
         )),
       ]),
     );

@@ -10,6 +10,7 @@ import '../../theme/palette.dart';
 import '../../widgets/common.dart';
 import '../../widgets/quiz_common.dart';
 import '../../util/num_ext.dart';
+import '../../l10n.dart';
 
 class _Placed {
   final String letter; final int originalIndex;
@@ -132,7 +133,7 @@ class _WordBuilderScreenState extends State<WordBuilderScreen> with SingleTicker
     final progress = (wordIdx + 1) / total;
     return ScreenScaffold(child: Stack(children: [
       Column(children: [
-        HeaderBar(title: 'Word Builder', onBack: () => Navigator.of(context).maybePop()),
+        HeaderBar(title: t('wordBuilder.wordBuilder'), onBack: () => Navigator.of(context).maybePop()),
         Expanded(child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.lg),
           child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 520), child: Column(children: [
@@ -163,7 +164,7 @@ class _WordBuilderScreenState extends State<WordBuilderScreen> with SingleTicker
             ),
             if (feedback == 'incorrect')
               Padding(padding: const EdgeInsets.only(bottom: Sp.md),
-                  child: Text('Try again!', textAlign: TextAlign.center, style: Fonts.body(14, w: FontWeight.w700, color: AppColors.error))),
+                  child: Text(t('wordBuilder.tryAgain'), textAlign: TextAlign.center, style: Fonts.body(14, w: FontWeight.w700, color: AppColors.error))),
             Padding(padding: const EdgeInsets.only(bottom: Sp.lg), child: GestureDetector(
               onTap: (hints == 0 || feedback != null) ? null : _hint,
               child: Container(
@@ -175,7 +176,7 @@ class _WordBuilderScreenState extends State<WordBuilderScreen> with SingleTicker
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   Icon(Icons.lightbulb, size: 18, color: hints > 0 ? AppColors.primary : AppColors.textSecondary),
                   const SizedBox(width: Sp.xs),
-                  Text('Hint ($hints)', style: Fonts.body(14, w: FontWeight.w700, color: hints > 0 ? AppColors.primary : AppColors.textSecondary)),
+                  Text(t('wordBuilder.hint', {'hints': hints}), style: Fonts.body(14, w: FontWeight.w700, color: hints > 0 ? AppColors.primary : AppColors.textSecondary)),
                 ]),
               ),
             )),
@@ -224,7 +225,7 @@ class _WordBuilderScreenState extends State<WordBuilderScreen> with SingleTicker
   Widget _results() {
     final starRating = (correctAnswers / total * 5).round();
     return ScreenScaffold(child: Column(children: [
-      HeaderBar(title: 'Results', onBack: () => Navigator.of(context).maybePop()),
+      HeaderBar(title: t('wordBuilder.results'), onBack: () => Navigator.of(context).maybePop()),
       Expanded(child: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(Sp.lg), child: Column(mainAxisSize: MainAxisSize.min, children: [
         Container(
           width: 160, height: 160, margin: const EdgeInsets.only(bottom: Sp.xl),
@@ -232,7 +233,7 @@ class _WordBuilderScreenState extends State<WordBuilderScreen> with SingleTicker
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             Text('$correctAnswers/$total', style: Fonts.display(48, color: AppColors.textOnPrimary)),
             const SizedBox(height: Sp.xs),
-            Text('Correct', style: Fonts.body(14, w: FontWeight.w600, color: AppColors.textOnPrimary)),
+            Text(t('common.correct3'), style: Fonts.body(14, w: FontWeight.w600, color: AppColors.textOnPrimary)),
           ]),
         ),
         Padding(padding: const EdgeInsets.only(bottom: Sp.xl), child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -245,7 +246,7 @@ class _WordBuilderScreenState extends State<WordBuilderScreen> with SingleTicker
             margin: const EdgeInsets.only(top: Sp.lg, bottom: Sp.md),
             padding: const EdgeInsets.symmetric(vertical: Sp.md, horizontal: Sp.xl),
             decoration: BoxDecoration(gradient: toneGradient(AppColors.primary), borderRadius: BorderRadius.circular(9999), boxShadow: toyShadow(AppColors.primaryDark, 6)),
-            child: Text('Play Again', textAlign: TextAlign.center, style: Fonts.body(16, w: FontWeight.w800, color: AppColors.textOnPrimary)),
+            child: Text(t('common.playAgain'), textAlign: TextAlign.center, style: Fonts.body(16, w: FontWeight.w800, color: AppColors.textOnPrimary)),
           ),
         ),
         GestureDetector(
@@ -253,7 +254,7 @@ class _WordBuilderScreenState extends State<WordBuilderScreen> with SingleTicker
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: Sp.md, horizontal: Sp.xl),
             decoration: BoxDecoration(borderRadius: BorderRadius.circular(9999), border: Border.all(color: AppColors.primary, width: 2)),
-            child: Text('Back to Menu', textAlign: TextAlign.center, style: Fonts.body(16, w: FontWeight.w700, color: AppColors.primary)),
+            child: Text(t('common.backToMenu'), textAlign: TextAlign.center, style: Fonts.body(16, w: FontWeight.w700, color: AppColors.primary)),
           ),
         ),
       ])))),

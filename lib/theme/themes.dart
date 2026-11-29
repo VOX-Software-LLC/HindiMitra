@@ -8,14 +8,19 @@ enum ThemePattern { none, stars, web, skyline, waves, leaves, dots, tiranga }
 /// One selectable look: the colours [AppColors] reads plus the page backdrop.
 /// Hero-style themes are original designs (no character names or logos).
 class AppThemeDef {
-  final String id, name, hindiName, emoji, tagline;
+  final String id, emoji;
+  /// Keys into assets/i18n for the theme's name, Hindi name and tagline.
+  final String nameKey, hindiNameKey, taglineKey;
+  String get name => t(nameKey);
+  String get hindiName => t(hindiNameKey);
+  String get tagline => t(taglineKey);
   final bool dark;
   final Color background, surface, textPrimary, textSecondary, textOnPrimary, border, muted,
       primary, primaryDark, primaryLight, secondary, shadow, patternColor;
   final List<Color> backdrop;
   final ThemePattern pattern;
   const AppThemeDef({
-    required this.id, required this.name, required this.hindiName, required this.emoji, required this.tagline,
+    required this.id, required this.nameKey, required this.hindiNameKey, required this.emoji, required this.taglineKey,
     required this.dark, required this.background, required this.surface, required this.textPrimary,
     required this.textSecondary, required this.textOnPrimary, required this.border, required this.muted,
     required this.primary, required this.primaryDark, required this.primaryLight, required this.secondary,
@@ -25,7 +30,7 @@ class AppThemeDef {
 
 class AppThemes {
   static const sunny = AppThemeDef(
-    id: 'sunny', name: 'Sunny Day', hindiName: 'दिन', emoji: '☀️', tagline: 'Warm and bright',
+    id: 'sunny', nameKey: 'themes.sunnyDay', hindiNameKey: 'themes.sunnyHindi', emoji: '☀️', taglineKey: 'themes.warmAndBright',
     dark: false, background: Color(0xFFFCF9EE), surface: Color(0xFFFFFFFF), textPrimary: Color(0xFF453B2E),
     textSecondary: Color(0xFF8B7B62), textOnPrimary: Color(0xFFFEFCF4), border: Color(0xFFEBE1CB),
     muted: Color(0xFFF1EAD8), primary: Color(0xFFEE9A4C), primaryDark: Color(0xFFC97A2A),
@@ -34,7 +39,7 @@ class AppThemes {
   );
 
   static const night = AppThemeDef(
-    id: 'night', name: 'Starry Night', hindiName: 'रात', emoji: '🌙', tagline: 'Easy on the eyes',
+    id: 'night', nameKey: 'themes.starryNight', hindiNameKey: 'themes.nightHindi', emoji: '🌙', taglineKey: 'themes.easyOnTheEyes',
     dark: true, background: Color(0xFF161B2E), surface: Color(0xFF232A44), textPrimary: Color(0xFFF3F1EA),
     textSecondary: Color(0xFFA9B0C8), textOnPrimary: Color(0xFF241A0E), border: Color(0xFF343E5E),
     muted: Color(0xFF2A3252), primary: Color(0xFFF4A55A), primaryDark: Color(0xFFC97A2A),
@@ -43,7 +48,7 @@ class AppThemes {
   );
 
   static const webHero = AppThemeDef(
-    id: 'webHero', name: 'Web Hero', hindiName: 'जाल वीर', emoji: '🕸️', tagline: 'Red and blue, ready to swing',
+    id: 'webHero', nameKey: 'themes.webHero', hindiNameKey: 'themes.jaalaViira', emoji: '🕸️', taglineKey: 'themes.redAndBlueReadyTo',
     dark: false, background: Color(0xFFFFF3F3), surface: Color(0xFFFFFFFF), textPrimary: Color(0xFF1F2340),
     textSecondary: Color(0xFF66708F), textOnPrimary: Color(0xFFFFFFFF), border: Color(0xFFF0D6DA),
     muted: Color(0xFFFBE7EA), primary: Color(0xFFE23636), primaryDark: Color(0xFFA61E1E),
@@ -52,7 +57,7 @@ class AppThemes {
   );
 
   static const guardian = AppThemeDef(
-    id: 'guardian', name: 'Night Guardian', hindiName: 'रात का रक्षक', emoji: '🦇', tagline: 'Dark city, golden signal',
+    id: 'guardian', nameKey: 'themes.nightGuardian', hindiNameKey: 'themes.raataKaaRakshaka', emoji: '🦇', taglineKey: 'themes.darkCityGoldenSignal',
     dark: true, background: Color(0xFF15161B), surface: Color(0xFF24262E), textPrimary: Color(0xFFF2F0E8),
     textSecondary: Color(0xFFA7A8B2), textOnPrimary: Color(0xFF1B1B1B), border: Color(0xFF383A45),
     muted: Color(0xFF2C2E37), primary: Color(0xFFF2C230), primaryDark: Color(0xFFB58E12),
@@ -61,7 +66,7 @@ class AppThemes {
   );
 
   static const ocean = AppThemeDef(
-    id: 'ocean', name: 'Ocean', hindiName: 'सागर', emoji: '🌊', tagline: 'Cool blue waves',
+    id: 'ocean', nameKey: 'themes.ocean', hindiNameKey: 'themes.saagara', emoji: '🌊', taglineKey: 'themes.coolBlueWaves',
     dark: false, background: Color(0xFFEAF7FB), surface: Color(0xFFFFFFFF), textPrimary: Color(0xFF173A4D),
     textSecondary: Color(0xFF5D7F90), textOnPrimary: Color(0xFFFFFFFF), border: Color(0xFFCDE6EF),
     muted: Color(0xFFDDF0F6), primary: Color(0xFF1E9BD7), primaryDark: Color(0xFF127AAE),
@@ -70,7 +75,7 @@ class AppThemes {
   );
 
   static const jungle = AppThemeDef(
-    id: 'jungle', name: 'Jungle', hindiName: 'जंगल', emoji: '🌴', tagline: 'Leafy green adventure',
+    id: 'jungle', nameKey: 'themes.jungle', hindiNameKey: 'themes.jngala', emoji: '🌴', taglineKey: 'themes.leafyGreenAdventure',
     dark: false, background: Color(0xFFF0F7E7), surface: Color(0xFFFFFFFF), textPrimary: Color(0xFF233B1F),
     textSecondary: Color(0xFF66805C), textOnPrimary: Color(0xFFFFFFFF), border: Color(0xFFD6E6C6),
     muted: Color(0xFFE3F0D6), primary: Color(0xFF3FA34D), primaryDark: Color(0xFF2B7A36),
@@ -79,7 +84,7 @@ class AppThemes {
   );
 
   static const space = AppThemeDef(
-    id: 'space', name: 'Space', hindiName: 'अंतरिक्ष', emoji: '🚀', tagline: 'Planets and stars',
+    id: 'space', nameKey: 'themes.space', hindiNameKey: 'themes.antariksha', emoji: '🚀', taglineKey: 'themes.planetsAndStars',
     dark: true, background: Color(0xFF0E0B26), surface: Color(0xFF1D1944), textPrimary: Color(0xFFF1EEFF),
     textSecondary: Color(0xFFA8A2D0), textOnPrimary: Color(0xFFFFFFFF), border: Color(0xFF332D66),
     muted: Color(0xFF26214F), primary: Color(0xFF8B6CF6), primaryDark: Color(0xFF6243D6),
@@ -88,7 +93,7 @@ class AppThemes {
   );
 
   static const candy = AppThemeDef(
-    id: 'candy', name: 'Candy', hindiName: 'मिठाई', emoji: '🍭', tagline: 'Sweet pink and purple',
+    id: 'candy', nameKey: 'themes.candy', hindiNameKey: 'themes.mithaaii', emoji: '🍭', taglineKey: 'themes.sweetPinkAndPurple',
     dark: false, background: Color(0xFFFFF0F6), surface: Color(0xFFFFFFFF), textPrimary: Color(0xFF4A2340),
     textSecondary: Color(0xFF93698A), textOnPrimary: Color(0xFFFFFFFF), border: Color(0xFFF6D3E3),
     muted: Color(0xFFFCE3EE), primary: Color(0xFFF2559A), primaryDark: Color(0xFFC23574),
@@ -97,7 +102,7 @@ class AppThemes {
   );
 
   static const tiranga = AppThemeDef(
-    id: 'tiranga', name: 'Tiranga', hindiName: 'तिरंगा', emoji: '🇮🇳', tagline: 'Saffron, white and green',
+    id: 'tiranga', nameKey: 'themes.tiranga', hindiNameKey: 'themes.tirngaa', emoji: '🇮🇳', taglineKey: 'themes.saffronWhiteAndGreen',
     dark: false, background: Color(0xFFFFFDF7), surface: Color(0xFFFFFFFF), textPrimary: Color(0xFF1F2A44),
     textSecondary: Color(0xFF6B7488), textOnPrimary: Color(0xFFFFFFFF), border: Color(0xFFEDE6D6),
     muted: Color(0xFFF5F0E3), primary: Color(0xFFFF9933), primaryDark: Color(0xFFD9771A),

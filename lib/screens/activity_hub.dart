@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../data/models.dart';
-import '../l10n.dart';
 import '../routes.dart';
 import '../store/app_store.dart';
 import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 import '../widgets/menu_tiles.dart';
 import '../widgets/toy_button.dart';
+import '../l10n.dart';
 
 /// One card on a hub: opens [screen]. When the screen belongs to an activity
 /// with levels, tapping first asks which level to play.
@@ -37,7 +37,7 @@ class ActivityHub extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 1100),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               HeroBanner(color: color, icon: Icon(icon, size: 30, color: Colors.white),
-                  title: title, subtitle: subtitle, stats: [('$count', tr('Activities', 'गतिविधियाँ'))]),
+                  title: title, subtitle: subtitle, stats: [('$count', t('activityHub.activities'))]),
               Padding(
                 padding: const EdgeInsets.fromLTRB(Sp.xs, Sp.md, Sp.xs, 0),
                 child: Text(intro, style: Fonts.body(14, w: FontWeight.w600, color: AppColors.textSecondary, height: 1.4)),
@@ -88,12 +88,12 @@ void openHubItem(BuildContext context, HubItem item) {
           padding: const EdgeInsets.all(Sp.lg),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text('${item.emoji}  ${item.title}', style: Fonts.display(22)),
-            Text(tr('Pick a level', 'स्तर चुनें'), style: Fonts.body(14, w: FontWeight.w600, color: AppColors.textSecondary)),
+            Text(t('activityHub.pickALevel'), style: Fonts.body(14, w: FontWeight.w600, color: AppColors.textSecondary)),
             const SizedBox(height: Sp.md),
             Wrap(spacing: Sp.sm, runSpacing: Sp.sm, children: [
               for (int i = 0; i < a.levels.length; i++) Builder(builder: (_) {
                 final lvl = a.levels[i];
-                final st = AppData.activityLevelState(a.id, i, s.activityProgress);
+                final st = AppData.activityLevelState(a.id, i, s.activityProgress, s.activityLevelStars);
                 return Pressable(
                   onTap: () {
                     Navigator.of(ctx).pop();

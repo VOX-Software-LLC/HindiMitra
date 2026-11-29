@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import '../../data/accounts.dart';
 import '../../data/parent_hub.dart';
 import '../../app_session.dart';
-import '../../l10n.dart';
 import '../../routes.dart';
 import '../../store/app_store.dart';
 import '../../theme/app_theme.dart';
@@ -16,6 +15,7 @@ import 'assign_activity_screen.dart';
 import 'child_analytics_screen.dart';
 import 'hub_widgets.dart';
 import 'parent_shell.dart';
+import '../../l10n.dart';
 
 const _ages = [('kid-4-6', '4–6'), ('kid-7-10', '7–10'), ('teen', '11–16'), ('adult', '17+')];
 const _avatars = ['🦁', '🐯', '🐼', '🐨', '🐵', '🦊', '🐰', '🐸', '🦄', '🐙', '🦋', '🐢', '🚀', '⚽', '🌸', '⭐'];
@@ -27,20 +27,20 @@ String? ageLabel(ChildInsights i) {
     final now = DateTime.now();
     var y = now.year - dob.year;
     if (now.month < dob.month || (now.month == dob.month && now.day < dob.day)) y--;
-    return tr('Age $y', 'उम्र $y');
+    return t('childrenTab.age', {'y': y});
   }
   final g = _ages.where((a) => a.$1 == i.v.ageGroup).firstOrNull;
-  return g == null ? null : tr('Age ${g.$2}', 'उम्र ${g.$2}');
+  return g == null ? null : t('childrenTab.age2', {'value': g.$2});
 }
 
 /// "Practised today" / "Last active 3 days ago" / "Not started yet".
 String activityStatus(ChildInsights i) {
-  if (i.activeToday) return tr('Practised today', 'आज अभ्यास किया');
+  if (i.activeToday) return t('childrenTab.practisedToday');
   final last = DateTime.tryParse(i.lastActive ?? '');
-  if (last == null) return tr('Not started yet', 'अभी शुरू नहीं किया');
+  if (last == null) return t('childrenTab.notStartedYet');
   final d = DateTime.now().difference(last).inDays;
-  if (d <= 1) return tr('Active yesterday', 'कल सक्रिय');
-  return tr('Last active $d days ago', '$d दिन पहले सक्रिय');
+  if (d <= 1) return t('childrenTab.activeYesterday');
+  return t('childrenTab.lastActiveDaysAgo', {'d': d});
 }
 
 /// Every child the parent follows, with add, edit, switch and assign.
@@ -54,18 +54,18 @@ class ChildrenTab extends StatelessWidget {
     return HubTabBody(children: [
       Row(children: [
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(tr('Children', 'बच्चे'), style: Fonts.display(26, height: 1.1)),
-          Text(tr('${kids.length} ${kids.length == 1 ? 'child' : 'children'} on this device', 'इस डिवाइस पर ${kids.length} बच्चे'),
+          Text(t('childrenTab.children'), style: Fonts.display(26, height: 1.1)),
+          Text(tn('childrenTab.childrenOnDevice', kids.length),
               style: Fonts.body(14, w: FontWeight.w600, color: AppColors.textSecondary)),
         ])),
-        ToyButton(label: tr('Add child', 'बच्चा जोड़ें'), size: ToySize.sm, onPressed: () => showChildEditor(context),
+        ToyButton(label: t('common.addChild'), size: ToySize.sm, onPressed: () => showChildEditor(context),
             leading: Icon(Icons.person_add_alt_1_rounded, size: 18, color: AppColors.textOnPrimary)),
       ]),
       const SizedBox(height: Sp.md),
       if (kids.isEmpty)
-        EmptyState(emoji: '🧒', title: tr('No children yet', 'अभी कोई बच्चा नहीं'),
-            message: tr('Add a child to follow their progress and set them activities.', 'प्रगति देखने और काम देने के लिए बच्चा जोड़ें।'),
-            actionLabel: tr('Add child', 'बच्चा जोड़ें'), onAction: () => showChildEditor(context))
+        EmptyState(emoji: '🧒', title: t('common.noChildrenYet'),
+            message: t('childrenTab.addAChildToFollow'),
+            actionLabel: t('common.addChild'), onAction: () => showChildEditor(context))
       else
         LayoutBuilder(builder: (_, c) {
           final cols = c.maxWidth >= 640 ? 2 : 1;
@@ -75,7 +75,7 @@ class ChildrenTab extends StatelessWidget {
           ]);
         }),
       const SizedBox(height: Sp.md),
-      Text(tr('Each child’s progress, homework and reports are kept separately.', 'हर बच्चे की प्रगति, होमवर्क और रिपोर्ट अलग रखी जाती है।'),
+      Text(t('childrenTab.eachChildSProgressHomework'),
           textAlign: TextAlign.center, style: Fonts.body(12.5, w: FontWeight.w600, color: AppColors.textMuted)),
     ]);
   }
@@ -114,7 +114,7 @@ class ChildProfileCard extends StatelessWidget {
           const SizedBox(width: Sp.md),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(st.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: Fonts.display(19, height: 1.1)),
-            Text([if (st.grade.isNotEmpty) st.grade, ageLabel(i) ?? ''].where((x) => x.isNotEmpty).join(' · ').ifEmpty(tr('Add class and age', 'कक्षा और उम्र जोड़ें')),
+            Text([if (st.grade.isNotEmpty) st.grade, ageLabel(i) ?? ''].where((x) => x.isNotEmpty).join(' · ').ifEmpty(t('childrenTab.addClassAndAge')),
                 style: Fonts.body(13, w: FontWeight.w600, color: AppColors.textSecondary)),
             const SizedBox(height: 3),
             Row(children: [
@@ -138,40 +138,40 @@ class ChildProfileCard extends StatelessWidget {
               }
             },
             itemBuilder: (_) => [
-              PopupMenuItem(value: 'edit', child: _menu(Icons.edit_rounded, tr('Edit profile', 'प्रोफ़ाइल बदलें'))),
-              PopupMenuItem(value: 'code', child: _menu(Icons.key_rounded, tr('Change login code', 'लॉगिन कोड बदलें'))),
-              if (!active && !st.remote) PopupMenuItem(value: 'switch', child: _menu(Icons.swap_horiz_rounded, tr('Switch to ${st.name}', '${st.name} पर जाएँ'))),
-              PopupMenuItem(value: 'record', child: _menu(Icons.badge_rounded, tr('Record & devices', 'रिकॉर्ड और डिवाइस'))),
+              PopupMenuItem(value: 'edit', child: _menu(Icons.edit_rounded, t('childrenTab.editProfile'))),
+              PopupMenuItem(value: 'code', child: _menu(Icons.key_rounded, t('childrenTab.changeLoginCode'))),
+              if (!active && !st.remote) PopupMenuItem(value: 'switch', child: _menu(Icons.swap_horiz_rounded, t('childrenTab.switchTo', {'name': st.name}))),
+              PopupMenuItem(value: 'record', child: _menu(Icons.badge_rounded, t('childrenTab.recordDevices'))),
             ],
           ),
         ]),
         const SizedBox(height: Sp.sm),
         _CodeRow(student: st),
         const SizedBox(height: Sp.sm),
-        ProgressRow(label: tr('Overall progress', 'कुल प्रगति'), value: '${i.overallProgress}%', fraction: i.overallProgress / 100),
+        ProgressRow(label: t('childrenTab.overallProgress'), value: '${i.overallProgress}%', fraction: i.overallProgress / 100),
         const SizedBox(height: Sp.sm),
         Row(children: [
-          stat('${i.stars}', tr('Stars', 'सितारे')),
-          stat('${i.streak}', tr('Streak', 'लगातार')),
-          stat('${i.mastered}/${i.totalLetters}', tr('Letters', 'अक्षर')),
-          stat(i.writingAccuracy == null ? '—' : '${i.writingAccuracy}%', tr('Accuracy', 'सटीकता')),
+          stat('${i.stars}', t('common.stars')),
+          stat('${i.streak}', t('childrenTab.streak')),
+          stat('${i.mastered}/${i.totalLetters}', t('common.letters')),
+          stat(i.writingAccuracy == null ? '—' : '${i.writingAccuracy}%', t('childrenTab.accuracy')),
         ]),
         const SizedBox(height: Sp.sm),
         Wrap(spacing: Sp.xs, runSpacing: Sp.xs, children: [
-          SoftPill(icon: Icons.assignment_rounded, label: tr('$open open', '$open बाकी'),
+          SoftPill(icon: Icons.assignment_rounded, label: t('childrenTab.open', {'open': open}),
               color: open == 0 ? AppColors.success : AppColors.primary, onTap: () {
                 scope.selected.value = st.id;
                 ParentShell.of(context)?.goTo(2);
               }),
-          if (overdue > 0) SoftPill(icon: Icons.warning_amber_rounded, label: tr('$overdue overdue', '$overdue देर से'), color: AppColors.error),
-          if (active) SoftPill(icon: Icons.phone_android_rounded, label: tr('Using the app', 'ऐप पर है'), color: AppColors.success),
-          if (st.remote) SoftPill(icon: Icons.devices_other_rounded, label: tr('Another device', 'दूसरा डिवाइस')),
+          if (overdue > 0) SoftPill(icon: Icons.warning_amber_rounded, label: t('childrenTab.overdue', {'overdue': overdue}), color: AppColors.error),
+          if (active) SoftPill(icon: Icons.phone_android_rounded, label: t('childrenTab.usingTheApp'), color: AppColors.success),
+          if (st.remote) SoftPill(icon: Icons.devices_other_rounded, label: t('childrenTab.anotherDevice')),
         ]),
         const SizedBox(height: Sp.md),
         Row(children: [
-          Expanded(child: ResultButton(label: tr('Progress', 'प्रगति'), icon: Icons.insights_rounded, filled: false, onTap: view)),
+          Expanded(child: ResultButton(label: t('common.progress'), icon: Icons.insights_rounded, filled: false, onTap: view)),
           const SizedBox(width: Sp.sm),
-          Expanded(child: ResultButton(label: tr('Assign', 'काम दें'), icon: Icons.add_task_rounded,
+          Expanded(child: ResultButton(label: t('common.assign'), icon: Icons.add_task_rounded,
               onTap: () => pushHub(context, AssignActivityScreen(childId: st.id)))),
         ]),
       ]),
@@ -207,11 +207,11 @@ class _CodeRowState extends State<_CodeRow> {
         child: Column(children: [Row(children: [
           Icon(Icons.key_rounded, size: 18, color: AppColors.primaryDark),
           const SizedBox(width: 6),
-          Text(tr('Login code', 'लॉगिन कोड'), style: Fonts.body(13, w: FontWeight.w800, color: AppColors.textSecondary)),
+          Text(t('childrenTab.loginCode'), style: Fonts.body(13, w: FontWeight.w800, color: AppColors.textSecondary)),
           const Spacer(),
           StudentCodeChip(code: widget.student.loginCode, hidden: !shown),
           IconButton(
-            tooltip: shown ? tr('Hide', 'छुपाएँ') : tr('Show', 'दिखाएँ'),
+            tooltip: shown ? t('childrenTab.hide') : t('childrenTab.show'),
             onPressed: () => setState(() => shown = !shown),
             icon: Icon(shown ? Icons.visibility_off_rounded : Icons.visibility_rounded, size: 20, color: AppColors.textSecondary),
           ),
@@ -220,11 +220,11 @@ class _CodeRowState extends State<_CodeRow> {
           if (remembered) Row(children: [
             Icon(Icons.lock_open_rounded, size: 16, color: AppColors.successDark),
             const SizedBox(width: 6),
-            Expanded(child: Text(tr('Remembered on this phone: no code needed', 'इस फ़ोन पर याद है: कोड की ज़रूरत नहीं'),
+            Expanded(child: Text(t('childrenTab.rememberedOnThisPhoneNo'),
                 style: Fonts.body(12, w: FontWeight.w700, color: AppColors.successDark))),
             TextButton(
               onPressed: () => s.setRemembered(widget.student.id, false),
-              child: Text(tr('Forget', 'भूल जाएँ'), style: Fonts.body(13, w: FontWeight.w800, color: AppColors.error)),
+              child: Text(t('childrenTab.forget'), style: Fonts.body(13, w: FontWeight.w800, color: AppColors.error)),
             ),
           ]),
         ]),
@@ -244,33 +244,32 @@ Future<void> showChangeCode(BuildContext context, StudentAccount st) {
       padding: const EdgeInsets.all(Sp.lg),
       child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 460), child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(tr('${st.name}’s login code', '${st.name} का लॉगिन कोड'), style: Fonts.display(22)),
+          Text(t('childrenTab.sLoginCode', {'name': st.name}), style: Fonts.display(22)),
           const SizedBox(height: 4),
-          Text(tr('6 letters and numbers. Every child on this device has a different one.',
-                  '6 अक्षर और अंक। इस डिवाइस पर हर बच्चे का अलग होता है।'),
+          Text(t('childrenTab.n6LettersAndNumbersEvery'),
               style: Fonts.body(13.5, color: AppColors.textSecondary)),
           const SizedBox(height: Sp.md),
           Center(child: StudentCodeChip(code: s.studentById(st.id)?.loginCode ?? st.loginCode, big: true)),
           const SizedBox(height: Sp.md),
-          ResultButton(label: tr('Make a new code', 'नया कोड बनाएँ'), icon: Icons.autorenew_rounded, filled: false, onTap: () {
+          ResultButton(label: t('childrenTab.makeANewCode'), icon: Icons.autorenew_rounded, filled: false, onTap: () {
             s.newStudentCode(st.id);
-            set(() => message = tr('New code made. Tell ${st.name}!', 'नया कोड बना। ${st.name} को बताएँ!'));
+            set(() => message = t('childrenTab.newCodeMadeTell', {'name': st.name}));
           }),
           const SizedBox(height: Sp.lg),
-          Text(tr('Or type your own', 'या अपना लिखें'), style: Fonts.display(16)),
+          Text(t('childrenTab.orTypeYourOwn'), style: Fonts.display(16)),
           const SizedBox(height: Sp.sm),
           CodePad(
             message: message,
             onComplete: (code) async {
               final why = s.setStudentCode(st.id, code);
               if (why == null) {
-                set(() => message = tr('Saved! The new code is ${StudentCodes.format(code)}.', 'सेव हुआ! नया कोड ${StudentCodes.format(code)}।'));
+                set(() => message = t('childrenTab.savedTheNewCodeIs', {'value': StudentCodes.format(code)}));
                 return null;
               }
               return switch (why) {
-                'mix' => tr('Use at least one letter and one number.', 'कम से कम एक अक्षर और एक अंक रखें।'),
-                'taken' => tr('Another child already has that code.', 'यह कोड किसी और बच्चे का है।'),
-                _ => tr('That code can’t be used.', 'यह कोड नहीं चल सकता।'),
+                'mix' => t('childrenTab.useAtLeastOneLetter'),
+                'taken' => t('childrenTab.anotherChildAlreadyHasThat'),
+                _ => t('childrenTab.thatCodeCanTBe'),
               };
             },
           ),
@@ -286,9 +285,9 @@ extension on String {
 
 /// Makes [st] the learner using the app: leaves the hub and opens their Home.
 Future<void> switchToChild(BuildContext context, StudentAccount st) async {
-  final ok = await confirmDialog(context, title: tr('Switch to ${st.name}?', '${st.name} पर जाएँ?'),
-      message: tr('The Parent Hub locks and the app opens for ${st.name}.', 'अभिभावक केंद्र लॉक होगा और ऐप ${st.name} के लिए खुलेगा।'),
-      confirmLabel: tr('Switch', 'बदलें'), cancelLabel: tr('Cancel', 'रद्द करें'));
+  final ok = await confirmDialog(context, title: t('childrenTab.switchTo2', {'name': st.name}),
+      message: t('childrenTab.theParentHubLocksAnd', {'name': st.name}),
+      confirmLabel: t('childrenTab.switch'), cancelLabel: t('common.cancel'));
   if (!ok || !context.mounted) return;
   AppSession.enterLearner(context, st.id);
 }
@@ -308,20 +307,20 @@ Future<void> showChildEditor(BuildContext context, {StudentAccount? child}) {
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(Rad.xl2))),
     builder: (ctx) => StatefulBuilder(builder: (ctx, set) {
       void save() {
-        if (name.text.trim().isEmpty) { set(() => error = tr('Enter a name', 'नाम लिखें')); return; }
+        if (name.text.trim().isEmpty) { set(() => error = t('childrenTab.enterAName')); return; }
         if (child == null) {
           final st = s.addStudent(name.text, ageGroup: age, parentId: scope.parentId);
           s.updateStudentProfile(st.id, avatar: avatar, grade: grade.text);
           scope.selected.value = st.id;
           Navigator.of(ctx).pop();
           // Tell the parent the new child's login code straight away.
-          showStudentCode(context, st, title: tr('${st.name} is added! Their code:', '${st.name} जुड़ गए! उनका कोड:'));
+          showStudentCode(context, st, title: t('childrenTab.isAddedTheirCode', {'name': st.name}));
           return;
         } else {
           s.updateStudentProfile(child.id, name: name.text, avatar: avatar, ageGroup: age, grade: grade.text);
         }
         Navigator.of(ctx).pop();
-        ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(tr('Profile saved', 'प्रोफ़ाइल सेव हुई'))));
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(t('childrenTab.profileSaved'))));
       }
 
       return Padding(
@@ -332,19 +331,19 @@ Future<void> showChildEditor(BuildContext context, {StudentAccount? child}) {
             Row(children: [
               learnerAvatar(name.text, avatar, size: 56),
               const SizedBox(width: Sp.md),
-              Expanded(child: Text(child == null ? tr('Add a child', 'बच्चा जोड़ें') : tr('Edit ${child.name}', '${child.name} बदलें'),
+              Expanded(child: Text(child == null ? t('childrenTab.addAChild') : t('childrenTab.edit', {'name': child.name}),
                   style: Fonts.display(22))),
             ]),
             const SizedBox(height: Sp.md),
-            AccountField(controller: name, label: tr("Child's name", 'बच्चे का नाम'), hint: tr('e.g. Aarav', 'जैसे Aarav'), maxLength: 30),
+            AccountField(controller: name, label: t('childrenTab.childSName'), hint: t('childrenTab.eGAarav'), maxLength: 30),
             if (error != null) Padding(padding: const EdgeInsets.only(bottom: Sp.sm),
                 child: Text(error!, style: Fonts.body(13, w: FontWeight.w700, color: AppColors.error))),
-            AccountField(controller: grade, label: tr('Class (optional)', 'कक्षा (वैकल्पिक)'), hint: tr('e.g. Class 2', 'जैसे कक्षा 2'), maxLength: 20),
-            fieldLabel(tr('Age', 'उम्र')),
+            AccountField(controller: grade, label: t('childrenTab.classOptional'), hint: t('childrenTab.eGClass2'), maxLength: 20),
+            fieldLabel(t('childrenTab.age3')),
             Wrap(spacing: Sp.xs, runSpacing: Sp.xs, children: [
               for (final a in _ages) HubChip(a.$2, selected: age == a.$1, onTap: () => set(() => age = a.$1)),
             ]),
-            fieldLabel(tr('Avatar', 'अवतार')),
+            fieldLabel(t('childrenTab.avatar')),
             Wrap(spacing: 6, runSpacing: 6, children: [
               for (final e in ['', ..._avatars]) Pressable(
                 onTap: () => set(() => avatar = e),
@@ -359,7 +358,7 @@ Future<void> showChildEditor(BuildContext context, {StudentAccount? child}) {
               ),
             ]),
             const SizedBox(height: Sp.lg),
-            ResultButton(label: child == null ? tr('Add child', 'बच्चा जोड़ें') : tr('Save', 'सेव करें'),
+            ResultButton(label: child == null ? t('common.addChild') : t('common.save'),
                 icon: child == null ? Icons.person_add_alt_1_rounded : Icons.check_rounded, onTap: save),
           ]),
         )))),

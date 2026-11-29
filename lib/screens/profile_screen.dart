@@ -11,6 +11,7 @@ import '../widgets/profile_sections.dart';
 import '../widgets/hindi_name.dart';
 import 'accounts/account_widgets.dart';
 import 'accounts/important_info.dart';
+import '../l10n.dart';
 
 const _feedbackEmail = 'shahi.aditya@gmail.com';
 const _appVersion = '1.0.0';
@@ -25,8 +26,8 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _signOut() async {
     final ok = await confirmDialog(context,
-        title: 'Sign Out', message: 'Your progress will be saved to your account. Continue?',
-        confirmLabel: 'Sign Out', destructive: true);
+        title: t('profile.signOut'), message: t('profile.yourProgressWillBeSaved'),
+        confirmLabel: t('profile.signOut'), destructive: true);
     if (!ok || !mounted) return;
     // Clear identity only; local progress is kept (same as the original).
     context.read<AppStore>().setPremium(false);
@@ -36,22 +37,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final store = context.read<AppStore>();
     try {
       final platform = defaultTargetPlatform.name;
-      final subject = 'HindiMitra feedback — v$_appVersion ($platform)';
+      final subject = t('profile.hindimitraFeedbackV', {'appVersion': _appVersion, 'platform': platform});
       final body = [
-        'What went wrong (please describe):', '', '',
-        '— Diagnostic info (please leave this) —',
-        'User: ${store.userName}',
-        'App version: $_appVersion',
+        t('profile.whatWentWrongPleaseDescribe'), '', '',
+        t('profile.diagnosticInfoPleaseLeaveThis'),
+        t('profile.user', {'userName': store.userName}),
+        t('profile.appVersion', {'appVersion': _appVersion}),
         'Device: ? · $platform ?',
       ].join('\n');
       final url = Uri.parse('mailto:$_feedbackEmail?subject=${Uri.encodeComponent(subject)}&body=${Uri.encodeComponent(body)}');
       if (!await canLaunchUrl(url)) {
-        if (mounted) showInfoDialog(context, 'Email not configured', 'Please send your feedback to $_feedbackEmail.');
+        if (mounted) showInfoDialog(context, t('profile.emailNotConfigured'), t('profile.pleaseSendYourFeedbackTo', {'feedbackEmail': _feedbackEmail}));
         return;
       }
       await launchUrl(url);
     } catch (_) {
-      if (mounted) showInfoDialog(context, 'Could not open email', 'Please email $_feedbackEmail directly.');
+      if (mounted) showInfoDialog(context, t('profile.couldNotOpenEmail'), t('profile.pleaseEmailDirectly', {'feedbackEmail': _feedbackEmail}));
     }
   }
 
@@ -65,14 +66,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
         decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(Rad.xl2),
             border: Border.all(color: AppColors.border), boxShadow: toyShadow(AppColors.toyShadowColor, 6)),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('Edit Profile', textAlign: TextAlign.center, style: Fonts.display(24, color: AppColors.textPrimary, w: FontWeight.w800)),
+          Text(t('profile.editProfile'), textAlign: TextAlign.center, style: Fonts.display(24, color: AppColors.textPrimary, w: FontWeight.w800)),
           const SizedBox(height: Sp.lg),
-          Padding(padding: const EdgeInsets.only(bottom: Sp.xs), child: Text('Your Name', style: Fonts.body(14, w: FontWeight.w700, color: AppColors.textSecondary))),
+          Padding(padding: const EdgeInsets.only(bottom: Sp.xs), child: Text(t('profile.yourName'), style: Fonts.body(14, w: FontWeight.w700, color: AppColors.textSecondary))),
           TextField(
             controller: ctrl, autofocus: true, maxLength: 30,
             style: Fonts.body(16, color: AppColors.textPrimary),
             decoration: InputDecoration(
-              counterText: '', hintText: 'Enter your name', hintStyle: Fonts.body(16, color: AppColors.textMuted),
+              counterText: '', hintText: t('profile.enterYourName'), hintStyle: Fonts.body(16, color: AppColors.textMuted),
               filled: true, fillColor: AppColors.surface, contentPadding: const EdgeInsets.all(Sp.md),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(Rad.lg), borderSide: BorderSide(color: AppColors.border)),
               enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(Rad.lg), borderSide: BorderSide(color: AppColors.border)),
@@ -84,19 +85,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
             Expanded(child: GestureDetector(onTap: () => Navigator.of(ctx).pop(), child: Container(
               padding: const EdgeInsets.symmetric(vertical: Sp.sm), alignment: Alignment.center,
               decoration: BoxDecoration(border: Border.all(color: AppColors.primary, width: 2), borderRadius: BorderRadius.circular(9999)),
-              child: Text('Cancel', style: Fonts.body(16, w: FontWeight.w800, color: AppColors.primary))))),
+              child: Text(t('profile.cancel'), style: Fonts.body(16, w: FontWeight.w800, color: AppColors.primary))))),
             const SizedBox(width: Sp.md),
             Expanded(child: GestureDetector(
               onTap: () {
-                final t = ctrl.text.trim();
-                if (t.isEmpty) { showInfoDialog(ctx, 'Invalid Name', 'Please enter a name.'); return; }
-                store.setUserName(t);
+                final name = ctrl.text.trim();
+                if (name.isEmpty) { showInfoDialog(ctx, t('profile.invalidName'), t('profile.pleaseEnterAName')); return; }
+                store.setUserName(name);
                 Navigator.of(ctx).pop();
               },
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: Sp.sm), alignment: Alignment.center,
                 decoration: BoxDecoration(gradient: toneGradient(AppColors.primary), borderRadius: BorderRadius.circular(9999), boxShadow: toyShadow(AppColors.primaryDark, 6)),
-                child: Text('Save', style: Fonts.body(16, w: FontWeight.w800, color: AppColors.textOnPrimary))),
+                child: Text(t('profile.save'), style: Fonts.body(16, w: FontWeight.w800, color: AppColors.textOnPrimary))),
             )),
           ]),
         ]),
@@ -114,7 +115,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       builder: (ctx) => SafeArea(child: Padding(
         padding: const EdgeInsets.all(Sp.lg),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text('Choose your avatar', style: Fonts.display(20)),
+          Text(t('profile.chooseYourAvatar'), style: Fonts.display(20)),
           const SizedBox(height: Sp.md),
           Wrap(spacing: Sp.sm, runSpacing: Sp.sm, alignment: WrapAlignment.center, children: [
             for (final a in ['', ..._avatars]) GestureDetector(
@@ -138,14 +139,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
         context.select<AppStore, (String, int, bool, String, String)>(
             (store) => (store.userName, store.userLevel, store.isPremium, store.avatar, store.activeStudentId));
     final menu = <(IconData, String)>[
-      (Icons.person_outline, 'Edit Profile'),
-      (Icons.swap_horiz_rounded, 'Switch Learner'),
-      (Icons.shield_outlined, 'Parent Control'),
+      (Icons.person_outline, t('profile.editProfile')),
+      (Icons.swap_horiz_rounded, t('profile.switchLearner')),
+      (Icons.shield_outlined, t('profile.parentControl')),
       (Icons.settings_outlined, 'Settings'),
-      (Icons.bar_chart, 'Detailed Progress'),
-      (Icons.diamond_outlined, isPremium ? 'Manage Subscription' : 'Go Premium'),
-      (Icons.mail_outline, 'Send Feedback'),
-      (Icons.help_outline, 'Help & Support'),
+      (Icons.bar_chart, t('profile.detailedProgress')),
+      (Icons.diamond_outlined, isPremium ? t('profile.manageSubscription') : t('profile.goPremium')),
+      (Icons.mail_outline, t('profile.sendFeedback')),
+      (Icons.help_outline, t('profile.helpSupport')),
     ];
     void tap(String label) {
       switch (label) {
@@ -187,7 +188,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             Text(userName, style: Fonts.display(24, color: AppColors.textOnPrimary, w: FontWeight.w800)),
             HindiNameLine(color: AppColors.textOnPrimary, size: 20),
-            Opacity(opacity: 0.92, child: Text('Level $userLevel', style: Fonts.body(16, w: FontWeight.w700, color: AppColors.textOnPrimary))),
+            Opacity(opacity: 0.92, child: Text(t('profile.level', {'userLevel': userLevel}), style: Fonts.body(16, w: FontWeight.w700, color: AppColors.textOnPrimary))),
             const SizedBox(height: Sp.sm),
             IdChip(studentId, color: AppColors.textOnPrimary),
           ]),
@@ -221,7 +222,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 border: Border.all(color: AppColors.error, width: 2), boxShadow: toyShadow(AppColors.toyShadowColor, 4)),
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               const Icon(Icons.logout, size: 22, color: AppColors.error), const SizedBox(width: Sp.sm),
-              Text('Sign Out', style: Fonts.body(16, w: FontWeight.w800, color: AppColors.error)),
+              Text(t('profile.signOut'), style: Fonts.body(16, w: FontWeight.w800, color: AppColors.error)),
             ]),
           ),
         ),
