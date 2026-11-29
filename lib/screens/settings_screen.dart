@@ -5,15 +5,15 @@ import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 import '../theme/themes.dart';
 import 'package:provider/provider.dart';
-import '../l10n.dart';
 import '../store/app_store.dart';
 import '../widgets/common.dart';
 import '../widgets/hindi_name.dart';
 import '../widgets/profile_sections.dart';
 import '../widgets/toy_button.dart';
+import '../l10n.dart';
 
-const _times = <(String, int, int)>[
-  ('Morning (8 AM)', 8, 0), ('Afternoon (1 PM)', 13, 0), ('Evening (6 PM)', 18, 0), ('Night (8 PM)', 20, 0),
+final _times = <(String, int, int)>[
+  (t('settings.morning8Am'), 8, 0), (t('settings.afternoon1Pm'), 13, 0), (t('settings.evening6Pm'), 18, 0), (t('settings.night8Pm'), 20, 0),
 ];
 
 /// SettingsScreen.tsx (Delete Account is hidden: it is only shown when Firebase is configured)
@@ -32,11 +32,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (v) {
       final granted = await requestNotificationPermissions();
       if (!granted) {
-        if (mounted) showInfoDialog(context, 'Permissions Required', 'Please enable notifications in your device settings to receive practice reminders.');
+        if (mounted) showInfoDialog(context, t('settings.permissionsRequired'), t('settings.pleaseEnableNotificationsInYour'));
         return;
       }
-      final t = _times[selectedTime];
-      await scheduleDailyReminder(t.$2, t.$3);
+      final time = _times[selectedTime];
+      await scheduleDailyReminder(time.$2, time.$3);
     } else {
       await cancelDailyReminder();
     }
@@ -47,7 +47,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (v) {
       final granted = await requestNotificationPermissions();
       if (!granted) {
-        if (mounted) showInfoDialog(context, 'Permissions Required', 'Please enable notifications in your device settings to receive streak alerts.');
+        if (mounted) showInfoDialog(context, t('settings.permissionsRequired'), t('settings.pleaseEnableNotificationsInYour2'));
         return;
       }
       await scheduleStreakWarning();
@@ -101,31 +101,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(backgroundColor: Colors.transparent, body: SafeArea(bottom: false, child: Column(children: [
-      HeaderBar(title: 'Settings', subtitle: 'सेटिंग्स', onBack: () => Navigator.of(context).maybePop()),
+      HeaderBar(title: 'Settings', subtitle: t('settings.setingsa'), onBack: () => Navigator.of(context).maybePop()),
       Expanded(child: screenScroll(padding: const EdgeInsets.all(Sp.md), maxWidth: 720, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        _section(tr('Appearance', 'रूप-रंग')),
+        _section(t('settings.appearance')),
         _card(const _ThemePicker()),
-        _section(tr('Language', 'भाषा')),
+        _section(t('settings.language')),
         _card(const _LanguagePicker()),
-        _section(tr('Your name', 'आपका नाम')),
+        _section(t('settings.yourName')),
         _card(const _NameSettings()),
-        _section(tr('Learning', 'सीखना')),
+        _section(t('settings.learning')),
         const ProfileSettings(),
-        _section(tr('Notifications', 'सूचनाएँ')),
+        _section(t('settings.notifications')),
         _card(Column(children: [
           if (kIsWeb) Container(
             margin: const EdgeInsets.only(bottom: Sp.sm), padding: const EdgeInsets.all(Sp.sm),
             decoration: BoxDecoration(color: AppColors.background, borderRadius: BorderRadius.circular(Rad.lg), border: Border.all(color: AppColors.border)),
             child: Row(children: [
               Icon(Icons.info_outline, size: 16, color: AppColors.textMuted), const SizedBox(width: Sp.xs),
-              Expanded(child: Text('Push notifications are available on mobile devices only.', style: Fonts.body(12, color: AppColors.textMuted))),
+              Expanded(child: Text(t('settings.pushNotificationsAreAvailableOn'), style: Fonts.body(12, color: AppColors.textMuted))),
             ]),
           ),
-          _row(AppColors.primary.withAlpha(0x22), Icons.notifications_none, AppColors.primaryDark, 'Daily Reminder', 'Get reminded to practice Hindi', reminders, _toggleReminders),
+          _row(AppColors.primary.withAlpha(0x22), Icons.notifications_none, AppColors.primaryDark, t('settings.dailyReminder'), t('settings.getRemindedToPracticeHindi'), reminders, _toggleReminders),
           if (reminders) Padding(
             padding: const EdgeInsets.only(left: 52, bottom: Sp.sm),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Padding(padding: const EdgeInsets.only(bottom: Sp.xs), child: Text('Reminder time:', style: Fonts.body(12, color: AppColors.textMuted))),
+              Padding(padding: const EdgeInsets.only(bottom: Sp.xs), child: Text(t('settings.reminderTime'), style: Fonts.body(12, color: AppColors.textMuted))),
               Wrap(spacing: Sp.xs, runSpacing: Sp.xs, children: [
                 for (int i = 0; i < _times.length; i++) GestureDetector(
                   onTap: () => _timeChange(i),
@@ -143,12 +143,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ]),
           ),
           _divider(),
-          _row(const Color(0xFFFF7043).withAlpha(0x22), Icons.local_fire_department_outlined, const Color(0xFFFF7043), 'Streak Alerts', 'Warning when streak is in danger', streakAlerts, _toggleStreak),
+          _row(const Color(0xFFFF7043).withAlpha(0x22), Icons.local_fire_department_outlined, const Color(0xFFFF7043), t('settings.streakAlerts'), t('settings.warningWhenStreakIsIn'), streakAlerts, _toggleStreak),
         ])),
-        _section(tr('About', 'जानकारी')),
+        _section(t('settings.about')),
         _card(Column(children: [
-          _about(tr('App Version', 'संस्करण'), '1.0.0'), _divider(), _about(tr('Built with', 'बनाया गया'), 'Flutter'),
-          _divider(), _about(tr('Made in', 'निर्माण'), 'India 🇮🇳'),
+          _about(t('settings.appVersion'), '1.0.0'), _divider(), _about(t('settings.builtWith'), t('settings.flutter')),
+          _divider(), _about(t('settings.madeIn'), t('settings.india')),
         ])),
         const SizedBox(height: Sp.xxl * 2),
       ]))),
@@ -171,8 +171,7 @@ class _ThemePicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final selected = context.select<AppStore, String>((s) => s.themeId);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(tr('Pick a look for the whole app — day, night, or a fun background!',
-              'पूरे ऐप का रूप चुनें — दिन, रात या मज़ेदार बैकग्राउंड!'),
+      Text(t('settings.pickALookForThe'),
           style: Fonts.body(13, color: AppColors.textSecondary)),
       const SizedBox(height: Sp.md),
       LayoutBuilder(builder: (_, c) {
@@ -242,9 +241,8 @@ class _LanguagePicker extends StatelessWidget {
       final on = code == lang;
       return Pressable(
         onTap: soon
-            ? () => showInfoDialog(context, '$native · ${tr('coming soon', 'जल्द आ रही है')}',
-                tr('$english is on the way. See the Upcoming tab for what is coming next.',
-                    '$english जल्द आ रही है। आगे क्या आ रहा है, "जल्द" टैब में देखें।'))
+            ? () => showInfoDialog(context, '$native · ${t('settings.languageComingSoon')}',
+                t('settings.isOnTheWaySee', {'english': english}))
             : () => context.read<AppStore>().setAppLanguage(code),
         child: Opacity(
           opacity: soon ? 0.6 : 1,
@@ -259,7 +257,7 @@ class _LanguagePicker extends StatelessWidget {
                   color: on ? AppColors.textOnPrimary : AppColors.textPrimary)),
               if (soon) ...[
                 const SizedBox(width: 6),
-                Text(tr('soon', 'जल्द'), style: Fonts.body(10, w: FontWeight.w800, color: AppColors.textSecondary)),
+                Text(t('settings.soon'), style: Fonts.body(10, w: FontWeight.w800, color: AppColors.textSecondary)),
               ],
             ]),
           ),
@@ -267,13 +265,13 @@ class _LanguagePicker extends StatelessWidget {
       );
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(tr('App language', 'ऐप की भाषा'), style: Fonts.body(14, w: FontWeight.w800)),
+      Text(t('settings.appLanguage'), style: Fonts.body(14, w: FontWeight.w800)),
       const SizedBox(height: Sp.sm),
       Wrap(spacing: Sp.sm, runSpacing: Sp.sm, children: [
         for (final (c, n, e) in AppLang.live) chip(c, n, e),
       ]),
       const SizedBox(height: Sp.md),
-      Text(tr('Coming soon', 'जल्द आ रही हैं'), style: Fonts.body(14, w: FontWeight.w800)),
+      Text(t('settings.comingSoon'), style: Fonts.body(14, w: FontWeight.w800)),
       const SizedBox(height: Sp.sm),
       Wrap(spacing: Sp.sm, runSpacing: Sp.sm, children: [
         for (final (c, n, e) in AppLang.upcoming) chip(c, n, e, soon: true),
@@ -291,15 +289,15 @@ class _NameSettings extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(tr('Name', 'नाम'), style: Fonts.body(12, w: FontWeight.w700, color: AppColors.textSecondary)),
+          Text(t('settings.name'), style: Fonts.body(12, w: FontWeight.w700, color: AppColors.textSecondary)),
           Text(name, style: Fonts.display(20)),
         ])),
-        PillButton(label: tr('Edit', 'बदलें'), icon: Icons.edit_outlined, onTap: () => _editName(context)),
+        PillButton(label: t('common.edit'), icon: Icons.edit_outlined, onTap: () => _editName(context)),
       ]),
       Container(height: 1, margin: const EdgeInsets.symmetric(vertical: Sp.sm), color: AppColors.border),
-      Text(tr('In Hindi', 'हिन्दी में'), style: Fonts.body(12, w: FontWeight.w700, color: AppColors.textSecondary)),
+      Text(t('settings.inHindi'), style: Fonts.body(12, w: FontWeight.w700, color: AppColors.textSecondary)),
       Align(alignment: Alignment.centerLeft, child: HindiNameLine(color: AppColors.textPrimary, size: 22)),
-      Text(tr('Tap ⓘ if the Hindi spelling looks wrong.', 'हिन्दी स्पेलिंग गलत लगे तो ⓘ दबाएँ।'),
+      Text(t('settings.tapIfTheHindiSpelling'),
           style: Fonts.body(12, color: AppColors.textSecondary)),
     ]);
   }
@@ -309,15 +307,15 @@ class _NameSettings extends StatelessWidget {
     final ctrl = TextEditingController(text: store.userName);
     final saved = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
       backgroundColor: AppColors.surface,
-      title: Text(tr('Edit name', 'नाम बदलें'), style: Fonts.display(22)),
+      title: Text(t('settings.editName'), style: Fonts.display(22)),
       content: TextField(controller: ctrl, autofocus: true, maxLength: 30, style: Fonts.body(16),
-          decoration: InputDecoration(hintText: tr('Enter your name', 'अपना नाम लिखें'))),
+          decoration: InputDecoration(hintText: t('settings.enterYourName'))),
       actions: [
-        TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(tr('Cancel', 'रद्द करें'))),
-        ToyButton(label: tr('Save', 'सेव करें'), size: ToySize.sm, onPressed: () => Navigator.of(ctx).pop(true)),
+        TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(t('common.cancel'))),
+        ToyButton(label: t('common.save'), size: ToySize.sm, onPressed: () => Navigator.of(ctx).pop(true)),
       ],
     ));
-    final t = ctrl.text.trim();
-    if (saved == true && t.isNotEmpty) store.setUserName(t);
+    final name = ctrl.text.trim();
+    if (saved == true && name.isNotEmpty) store.setUserName(name);
   }
 }

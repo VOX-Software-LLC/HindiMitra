@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../data/models.dart';
 import '../../data/reading_data.dart';
 import '../../services/feedback.dart';
 import '../../services/speech_service.dart';
@@ -11,21 +12,35 @@ import '../../theme/palette.dart';
 import '../../widgets/common.dart';
 import '../../widgets/progress_bar.dart';
 import '../../widgets/quiz_common.dart';
+import '../../widgets/toy_button.dart';
+import '../../l10n.dart';
 
-const _rounds = 10;
 final _rng = Random();
+
+/// Three letters that sound alike (Triple Choice level).
+const _triples = [['श', 'ष', 'स'], ['ट', 'त', 'ठ'], ['ड', 'द', 'ढ'], ['ब', 'भ', 'प'], ['ज', 'झ', 'च'], ['क', 'ख', 'ग']];
 
 class _Q {
   final List<String> pair, hints; final int correctIndex;
   _Q(this.pair, this.hints, this.correctIndex);
 }
 
-_Q _gen() {
-  final p = letterPairsData[_rng.nextInt(letterPairsData.length)] as Map;
-  return _Q((p['pair'] as List).cast<String>(), (p['hints'] as List).cast<String>(), _rng.nextDouble() > 0.5 ? 0 : 1);
+/// The hint under a letter: the pairs list's own wording, else its sound.
+String _hintFor(String letter) {
+  for (final p in letterPairsData) {
+    final pair = (p['pair'] as List).cast<String>();
+    final i = pair.indexOf(letter);
+    if (i >= 0) return (p['hints'] as List)[i] as String;
+  }
+  for (final l in AppData.allLetters) {
+    if (l.character == letter) return '"${l.pronunciation}"';
+  }
+  return '';
 }
 
-/// LetterPairsQuizScreen.tsx — aspirated vs non-aspirated letter listening quiz.
+/// LetterPairsQuizScreen — hear one letter of a sound-alike pair and pick it.
+/// Each level sets its pairs (or a three-way choice), the number of rounds
+/// and an optional timer. Letters are played slowed down so they are clear.
 class LetterPairsQuizScreen extends StatefulWidget {
   final Map<String, dynamic> params;
   const LetterPairsQuizScreen({super.key, this.params = const {}});
@@ -34,89 +49,161 @@ class LetterPairsQuizScreen extends StatefulWidget {
 }
 
 class _LetterPairsQuizScreenState extends State<LetterPairsQuizScreen> {
-  int round = 0, score = 0, streak = 0;
-  late _Q q = _gen();
+  late final List<List<String>> _sets = _readSets();
+  late final int _rounds = (widget.params['count'] as num?)?.toInt() ?? 10;
+  late final int _timeLimit = (widget.params['timeLimit'] as num?)?.toInt() ?? 0;
+  int round = 0, score = 0, streak = 0, timeLeft = 0, earned = 0;
+  late _Q q = _gen(null);
   int? selected;
   bool? isCorrect;
-  bool complete = false, confetti = false, playing = false;
-  Timer? _playT, _t;
+  bool complete = false, confetti = false, playing = false, slow = false;
+  Timer? _playT, _t, _clock;
+
+  List<List<String>> _readSets() {
+    final p = widget.params;
+    if (p['mode'] == 'triple') return _triples;
+    final pairs = p['pairs'];
+    if (pairs is List && pairs.isNotEmpty) return [for (final x in pairs) (x as List).cast<String>()];
+    return [for (final x in letterPairsData) ((x as Map)['pair'] as List).cast<String>()];
+  }
+
+  _Q _gen(_Q? prev) {
+    var set = _sets[_rng.nextInt(_sets.length)];
+    var idx = _rng.nextInt(set.length);
+    // Avoid the very same sound twice in a row.
+    if (prev != null && _sets.length * set.length > 1 && set[idx] == prev.pair[prev.correctIndex]) {
+      idx = (idx + 1) % set.length;
+    }
+    final order = shuffled(List.generate(set.length, (i) => i));
+    set = [for (final i in order) set[i]];
+    final correct = order.indexOf(idx);
+    return _Q(set, [for (final l in set) _hintFor(l)], correct);
+  }
 
   @override
-  void dispose() { _playT?.cancel(); _t?.cancel(); super.dispose(); }
+  void initState() {
+    super.initState();
+    _startClock();
+    _autoPlay();
+  }
+
+  @override
+  void dispose() { _playT?.cancel(); _t?.cancel(); _clock?.cancel(); stopSpeaking(); super.dispose(); }
+
+  void _startClock() {
+    _clock?.cancel();
+    timeLeft = _timeLimit;
+    if (_timeLimit <= 0) return;
+    _clock = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted || complete) return;
+      setState(() => timeLeft--);
+      if (timeLeft <= 0) _finish();
+    });
+  }
+
+  void _autoPlay() => Future.delayed(const Duration(milliseconds: 500), () {
+        if (mounted && selected == null && !complete) _play();
+      });
 
   void _play() {
-    if (playing) return;
     setState(() => playing = true);
-    speakHindi(q.pair[q.correctIndex], rate: 0.6);
+    speakLetterClear(q.pair[q.correctIndex], slow: slow);
     _playT?.cancel();
-    _playT = Timer(const Duration(seconds: 2), () { if (mounted) setState(() => playing = false); });
+    _playT = Timer(Duration(milliseconds: slow ? 1800 : 1300), () { if (mounted) setState(() => playing = false); });
   }
 
   void _select(int i) {
-    if (selected != null) return;
+    if (selected != null || complete) return;
     final ok = i == q.correctIndex;
-    final roundAtTap = round, scoreAtTap = score;
+    final roundAtTap = round;
     setState(() {
       selected = i; isCorrect = ok;
       if (ok) { score++; streak++; } else { streak = 0; }
     });
     ok ? hapticSuccess() : hapticError();
-    _t = Timer(const Duration(milliseconds: 1200), () {
-      if (!mounted) return;
+    _t = Timer(const Duration(milliseconds: 1500), () {
+      if (!mounted || complete) return;
       if (roundAtTap < _rounds - 1) {
-        setState(() { round = roundAtTap + 1; q = _gen(); selected = null; isCorrect = null; });
+        setState(() { round = roundAtTap + 1; q = _gen(q); selected = null; isCorrect = null; });
+        _autoPlay();
       } else {
-        setState(() { complete = true; if (ok && scoreAtTap + 1 >= 7) confetti = true; });
-        final st = score >= 9 ? 3 : score >= 7 ? 2 : score >= 5 ? 1 : 0;
-        final store = context.read<AppStore>();
-        store.addPoints(score * 10);
-        if (st > 0) store.addStars(st);
-        final aId = widget.params['activityId'], lvl = widget.params['levelNumber'];
-        if (st > 0 && aId is String && lvl is int) store.completeActivityLevel(aId, lvl);
+        _finish();
       }
     });
   }
 
-  void _restart() => setState(() { round = 0; q = _gen(); selected = null; isCorrect = null; score = 0; streak = 0; complete = false; });
+  void _finish() {
+    if (complete) return;
+    _clock?.cancel(); _t?.cancel();
+    final st = AppData.quizStars(score, _rounds);
+    setState(() { complete = true; earned = st; confetti = st >= 2; });
+    final store = context.read<AppStore>();
+    store.addPoints(score * 10);
+    final aId = widget.params['activityId'], lvl = widget.params['levelNumber'];
+    if (st > 0) {
+      if (aId is String && lvl is int) {
+        store.completeActivityLevel(aId, lvl, stars: st);
+      } else {
+        store.addStars(st);
+      }
+    }
+  }
+
+  void _restart() {
+    setState(() { round = 0; q = _gen(null); selected = null; isCorrect = null; score = 0; streak = 0; complete = false; });
+    _startClock();
+    _autoPlay();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final stars = score >= 9 ? 3 : score >= 7 ? 2 : score >= 5 ? 1 : 0;
     if (complete) {
+      final stars = earned;
       return ScreenScaffold(child: Stack(children: [
         PlainQuizResult(
-          emoji: stars >= 2 ? '🎉' : '💪', stars: stars, scoreText: '$score / $_rounds correct',
-          message: stars == 3 ? 'Perfect! Your ear is finely tuned!'
-              : stars == 2 ? 'Great job! Aspirated letters are tricky!'
-              : stars == 1 ? 'Good start! Keep listening closely!' : 'Practice makes perfect. Try again!',
+          emoji: stars >= 2 ? '🎉' : '💪', stars: stars, scoreText: t('letterPairsQuiz.correct', {'score': score, 'rounds': _rounds}),
+          message: stars == 3 ? t('letterPairsQuiz.perfectYourEarIsFinely')
+              : stars == 2 ? t('letterPairsQuiz.greatJobAspiratedLettersAre')
+              : stars == 1 ? t('letterPairsQuiz.goodStartKeepListeningClosely') : t('letterPairsQuiz.practiceMakesPerfectTryAgain'),
           onRetry: _restart, onDone: () => Navigator.of(context).maybePop(),
         ),
-        Positioned.fill(child: Confetti(visible: confetti, onComplete: () => setState(() => confetti = false))),
+        Positioned.fill(child: IgnorePointer(child: Confetti(visible: confetti, onComplete: () => setState(() => confetti = false)))),
       ]));
     }
     return ScreenScaffold(child: Column(children: [
-      HeaderBar(title: 'Letter Pairs Quiz', subtitle: 'Round ${round + 1} of $_rounds',
-          onBack: () => Navigator.of(context).maybePop(), rightAction: PlainScore(score)),
+      HeaderBar(title: t('letterPairsQuiz.letterPairsQuiz'), subtitle: t('letterPairsQuiz.roundOf', {'value': round + 1, 'rounds': _rounds}),
+          onBack: () => Navigator.of(context).maybePop(),
+          rightAction: _timeLimit > 0
+              ? Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.timer_rounded, size: 16, color: timeLeft <= 10 ? AppColors.error : AppColors.success),
+                  const SizedBox(width: 2),
+                  Text('${timeLeft}s', style: Fonts.body(14, w: FontWeight.w800,
+                      color: timeLeft <= 10 ? AppColors.error : AppColors.textPrimary)),
+                ])
+              : PlainScore(score)),
       HsProgressBar(progress: (round + 1) / _rounds, height: 4),
       if (streak >= 2) StreakChip(streak, goldLeft: true),
       Expanded(child: Center(child: Padding(padding: const EdgeInsets.symmetric(horizontal: Sp.md), child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Padding(padding: const EdgeInsets.only(bottom: Sp.lg), child: Text('Listen to the letter and pick which one you heard',
+        Padding(padding: const EdgeInsets.only(bottom: Sp.lg), child: Text(t('letterPairsQuiz.listenToTheLetterAnd'),
             textAlign: TextAlign.center, style: Fonts.body(16, w: FontWeight.w500, color: AppColors.textSecondary))),
-        GestureDetector(
-          onTap: (playing || selected != null) ? null : _play,
-          child: Container(
+        Pressable(
+          onTap: selected != null ? null : _play,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
             padding: const EdgeInsets.symmetric(horizontal: Sp.xl, vertical: Sp.lg),
             decoration: BoxDecoration(color: playing ? AppColors.primaryDark : AppColors.primary, borderRadius: BorderRadius.circular(9999),
                 boxShadow: toyShadow(AppColors.primaryDark, 6)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              playing
-                  ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.textOnPrimary))
-                  : Icon(Icons.volume_up, size: 24, color: AppColors.textOnPrimary),
+              Icon(playing ? Icons.graphic_eq_rounded : Icons.volume_up, size: 26, color: AppColors.textOnPrimary),
               const SizedBox(width: Sp.md),
-              Text(playing ? 'Playing...' : 'Tap to Hear', style: Fonts.body(16, w: FontWeight.w800, color: AppColors.textOnPrimary)),
+              Text(t('letterPairsQuiz.tapToHear'), style: Fonts.body(16, w: FontWeight.w800, color: AppColors.textOnPrimary)),
             ]),
           ),
         ),
+        const SizedBox(height: Sp.md),
+        HearButton(
+          onTap: () { final s = !slow; setState(() => slow = s); if (selected == null) { speakLetterClear(q.pair[q.correctIndex], slow: s); } },
+          label: slow ? t('matchingQuiz.slowOn') : t('matchingQuiz.slow'), icon: Icons.slow_motion_video_rounded),
       ])))),
       Padding(
         padding: const EdgeInsets.fromLTRB(Sp.md, 0, Sp.md, Sp.lg),
@@ -128,25 +215,30 @@ class _LetterPairsQuizScreenState extends State<LetterPairsQuizScreen> {
   }
 
   Widget _card(int idx) {
-    Color bg = AppColors.surface, text = AppColors.textPrimary;
+    Color bg = AppColors.surface, text = AppColors.textPrimary, border = AppColors.border;
     if (selected != null) {
-      if (selected != idx) { bg = AppColors.surface; text = AppColors.textSecondary; }
-      else { bg = isCorrect == true ? AppColors.success : AppColors.error; text = AppColors.textOnPrimary; }
+      if (idx == q.correctIndex) {
+        bg = AppColors.success; text = AppColors.textOnPrimary; border = AppColors.success;
+      } else if (selected == idx) {
+        bg = AppColors.error; text = AppColors.textOnPrimary; border = AppColors.error;
+      } else {
+        text = AppColors.textSecondary;
+      }
     }
-    return GestureDetector(
+    return Pressable(
       onTap: selected != null ? null : () => _select(idx),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: Sp.lg, vertical: Sp.lg),
+        padding: const EdgeInsets.symmetric(horizontal: Sp.lg, vertical: Sp.md),
         decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(Rad.xl),
-            border: Border.all(color: AppColors.border), boxShadow: toyShadow(AppColors.toyShadowColor, 4)),
+            border: Border.all(color: border, width: 2), boxShadow: toyShadow(AppColors.toyShadowColor, 4)),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Text(q.pair[idx], style: Fonts.hindi(48, color: text, height: 140 / 120 * 1.0)),
+          Text(q.pair[idx], style: Fonts.hindi(48, color: text, height: 1.2)),
           const SizedBox(width: Sp.md),
           // Wraps on narrow phones instead of overflowing the card.
           Expanded(child: Text(q.hints[idx],
               style: Fonts.body(12, w: FontWeight.w500, color: text).copyWith(fontStyle: FontStyle.italic))),
-          if (selected == idx) Icon(isCorrect == true ? Icons.check_circle : Icons.cancel, size: 24,
-              color: isCorrect == true ? AppColors.success : AppColors.error),
+          if (selected != null && (idx == q.correctIndex || selected == idx))
+            Icon(idx == q.correctIndex ? Icons.check_circle : Icons.cancel, size: 24, color: AppColors.textOnPrimary),
         ]),
       ),
     );

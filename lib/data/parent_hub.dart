@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../store/app_store.dart';
 import 'accounts.dart';
 import 'models.dart';
+import '../l10n.dart';
 
 /// Parent Hub data: activity categories, skill bands and every figure the
 /// hub shows for one child, worked out from that child's own saved record
@@ -14,13 +15,13 @@ class HubCategory {
   const HubCategory(this.id, this.label, this.hindi, this.emoji, this.blurb, this.icon, this.color);
 }
 
-const hubCategories = [
-  HubCategory('writing', 'Writing', 'लिखना', '✍️', 'Letters, words and drills', Icons.edit_rounded, Color(0xFFFF7043)),
-  HubCategory('reading', 'Reading', 'पढ़ना', '📖', 'Words, stories and sentences', Icons.menu_book_rounded, Color(0xFF4EC58A)),
-  HubCategory('matras', 'Matras', 'मात्रा', '🔤', 'Vowel signs on letters', Icons.text_fields_rounded, Color(0xFF6E4EDF)),
-  HubCategory('listening', 'Listening', 'सुनना', '🎧', 'Hear it, pick or write it', Icons.headphones_rounded, Color(0xFF4FB2E6)),
-  HubCategory('quiz', 'Quiz', 'खेल', '🧩', 'Matching and quick games', Icons.extension_rounded, Color(0xFFF26E97)),
-  HubCategory('speaking', 'Speaking', 'बोलना', '🎤', 'Say it out loud', Icons.mic_rounded, Color(0xFFEE9A4C)),
+final hubCategories = [
+  HubCategory('writing', t('parentHub.writing'), t('parentHub.likhanaa'), '✍️', t('parentHub.lettersWordsAndDrills'), Icons.edit_rounded, Color(0xFFFF7043)),
+  HubCategory('reading', t('parentHub.reading'), t('parentHub.padhnaa'), '📖', t('parentHub.wordsStoriesAndSentences'), Icons.menu_book_rounded, Color(0xFF4EC58A)),
+  HubCategory('matras', t('parentHub.matras'), t('parentHub.maatraa'), '🔤', t('parentHub.vowelSignsOnLetters'), Icons.text_fields_rounded, Color(0xFF6E4EDF)),
+  HubCategory('listening', t('parentHub.listening'), t('parentHub.sunanaa'), '🎧', t('parentHub.hearItPickOrWrite'), Icons.headphones_rounded, Color(0xFF4FB2E6)),
+  HubCategory('quiz', t('common.quiz'), 'खेल', '🧩', t('parentHub.matchingAndQuickGames'), Icons.extension_rounded, Color(0xFFF26E97)),
+  HubCategory('speaking', t('parentHub.speaking'), t('parentHub.bolanaa'), '🎤', t('parentHub.sayItOutLoud'), Icons.mic_rounded, Color(0xFFEE9A4C)),
 ];
 
 HubCategory hubCategory(String id) => hubCategories.firstWhere((c) => c.id == id, orElse: () => hubCategories.first);
@@ -56,8 +57,8 @@ SkillBand bandOf(int? accuracy) => accuracy == null ? SkillBand.notStarted
     : accuracy >= 85 ? SkillBand.excellent : accuracy >= 65 ? SkillBand.good : SkillBand.needsPractice;
 
 extension SkillBandUi on SkillBand {
-  String get label => const ['Excellent', 'Good', 'Needs practice', 'Not started'][index];
-  String get hindi => const ['बहुत बढ़िया', 'अच्छा', 'अभ्यास चाहिए', 'शुरू नहीं'][index];
+  String get label => ['Excellent', t('parentHub.good'), t('parentHub.needsPractice'), t('parentHub.notStarted')][index];
+  String get hindi => ['बहुत बढ़िया', t('parentHub.achchhaa'), t('parentHub.abhyaasaChaahie'), t('parentHub.shuruuNahiin')][index];
   Color get color => const [Color(0xFF2E9163), Color(0xFF4FB2E6), Color(0xFFE8452F), Color(0xFFA89A82)][index];
   IconData get icon => const [Icons.workspace_premium_rounded, Icons.thumb_up_alt_rounded,
       Icons.priority_high_rounded, Icons.radio_button_unchecked_rounded][index];
@@ -70,11 +71,11 @@ class ChallengeKind {
   const ChallengeKind(this.id, this.label, this.emoji, this.metric, this.unit, this.targets);
 }
 
-const challengeKinds = [
-  ChallengeKind('writing', 'Writing', '✍️', 'writes', 'graded writes', [10, 25, 50, 100]),
-  ChallengeKind('reading', 'Reading', '📖', 'reads', 'reading levels passed', [3, 5, 10, 20]),
-  ChallengeKind('speaking', 'Speaking', '🎤', 'speaks', 'speaking rounds passed', [3, 5, 10]),
-  ChallengeKind('daily', 'Daily practice', '📅', 'days', 'days of practice', [3, 5, 7, 14, 30]),
+final challengeKinds = [
+  ChallengeKind('writing', t('parentHub.writing'), '✍️', 'writes', t('parentHub.gradedWrites'), [10, 25, 50, 100]),
+  ChallengeKind('reading', t('parentHub.reading'), '📖', 'reads', t('parentHub.readingLevelsPassed'), [3, 5, 10, 20]),
+  ChallengeKind('speaking', t('parentHub.speaking'), '🎤', 'speaks', t('parentHub.speakingRoundsPassed'), [3, 5, 10]),
+  ChallengeKind('daily', t('parentHub.dailyPractice'), '📅', 'days', t('parentHub.daysOfPractice'), [3, 5, 7, 14, 30]),
 ];
 
 ChallengeKind challengeKind(String id) => challengeKinds.firstWhere((k) => k.id == id, orElse: () => challengeKinds.last);
@@ -221,27 +222,27 @@ class ChildInsights {
     final out = <WeakArea>[];
     for (final id in weakLetters.take(3)) {
       final ch = AppData.letterById(id)?.character ?? id;
-      out.add(WeakArea('Writing $ch', 'Average accuracy ${v.letterAccuracy(id)}%', 'writing', letterId: id));
+      out.add(WeakArea(t('parentHub.writing2', {'ch': ch}), t('parentHub.averageAccuracy', {'value': v.letterAccuracy(id)}), 'writing', letterId: id));
     }
     final matras = matraPerformance.entries.where((e) => e.value.$1 != null && e.value.$1! < 65).toList();
     if (matras.isNotEmpty) {
       final m = AppData.matras.firstWhere((x) => x.id == matras.first.key);
-      out.add(WeakArea('Matra ${m.symbol}', 'Best score ${matras.first.value.$1}%', 'matras', activityId: 'matra-practice'));
+      out.add(WeakArea(t('parentHub.matra', {'symbol': m.symbol}), t('parentHub.bestScore', {'value': matras.first.value.$1}), 'matras', activityId: 'matra-practice'));
     }
     final (ws, wn) = wordSkill;
     if (ws != null && ws < 65 && wn >= 3) {
-      out.add(WeakArea('Word writing', 'Words average $ws%', 'writing', activityId: 'word-writing'));
+      out.add(WeakArea(t('parentHub.wordWriting'), t('parentHub.wordsAverage', {'ws': ws}), 'writing', activityId: 'word-writing'));
     }
     if (started && readingLevels == 0) {
-      out.add(const WeakArea('Reading', 'No reading levels passed yet', 'reading', activityId: 'word-reading'));
+      out.add(WeakArea(t('parentHub.reading'), t('parentHub.noReadingLevelsPassedYet'), 'reading', activityId: 'word-reading'));
     }
     final week = period(7);
     if (started && week.activeDays <= 2) {
-      out.add(WeakArea('Regular practice', 'Practised ${week.activeDays} of the last 7 days', 'writing',
+      out.add(WeakArea(t('parentHub.regularPractice'), t('parentHub.practisedOfTheLast7', {'activeDays': week.activeDays}), 'writing',
           activityId: 'random-drill'));
     }
     if ((v.counters['speaks'] ?? 0) == 0 && started) {
-      out.add(const WeakArea('Speaking', 'Has not tried speaking yet', 'speaking', activityId: 'pronunciation'));
+      out.add(WeakArea(t('parentHub.speaking'), t('parentHub.hasNotTriedSpeakingYet'), 'speaking', activityId: 'pronunciation'));
     }
     return out;
   }
@@ -307,7 +308,7 @@ class ChildInsights {
 String formatDuration(int seconds) {
   final m = (seconds / 60).round();
   if (m < 60) return '$m min';
-  return '${m ~/ 60} h ${m % 60} min';
+  return t('parentHub.hMin', {'value': m ~/ 60, 'value2': m % 60});
 }
 
 /// "+12%" / "−3%" / "same": change from [before] to [now].

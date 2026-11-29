@@ -12,6 +12,7 @@ import '../../widgets/common.dart';
 import '../../widgets/draw_canvas.dart';
 import '../../widgets/toy_button.dart';
 import '../../util/num_ext.dart';
+import '../../l10n.dart';
 
 class SpeedChallengeScreen extends StatefulWidget {
   final Map<String, dynamic> params;
@@ -121,7 +122,7 @@ class _SpeedChallengeScreenState extends State<SpeedChallengeScreen> {
     size = (MediaQuery.of(context).size.width - Sp.md * 2).clampD(200.0, 350.0);
     if (queue.isEmpty && !complete) {
       return Scaffold(backgroundColor: Colors.transparent, body: SafeArea(child: Column(children: [
-        HeaderBar(title: 'Speed Challenge', onBack: () => Navigator.of(context).maybePop()),
+        HeaderBar(title: t('speedChallenge.speedChallenge'), onBack: () => Navigator.of(context).maybePop()),
         Expanded(child: Center(child: Text('Loading...', style: Fonts.display(20, w: FontWeight.w700, color: AppColors.textSecondary)))),
       ])));
     }
@@ -133,7 +134,7 @@ class _SpeedChallengeScreenState extends State<SpeedChallengeScreen> {
         child: Stack(children: [
           Column(children: [
             HeaderBar(
-              title: 'Speed Challenge', subtitle: '${idx + 1}/${queue.length} letters',
+              title: t('speedChallenge.speedChallenge'), subtitle: t('common.letters2', {'value': idx + 1, 'queueCount': queue.length}),
               onBack: () { if (!active) Navigator.of(context).maybePop(); },
               rightAction: Container(
                 constraints: const BoxConstraints(minWidth: 60), padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: 6),
@@ -163,27 +164,27 @@ class _SpeedChallengeScreenState extends State<SpeedChallengeScreen> {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Icon(Icons.flash_on, size: 64, color: AppColors.primary),
             const SizedBox(height: Sp.md),
-            Text('Speed Challenge', style: Fonts.display(24)),
+            Text(t('speedChallenge.speedChallenge'), style: Fonts.display(24)),
             const SizedBox(height: Sp.sm),
-            Text('Write as many letters correctly as you can in $_duration seconds!', textAlign: TextAlign.center,
+            Text(t('speedChallenge.writeAsManyLettersCorrectly', {'duration': _duration}), textAlign: TextAlign.center,
                 style: Fonts.body(16, color: AppColors.textSecondary)),
             const SizedBox(height: Sp.lg),
-            for (final t in ['A fresh mix of letters — no repeats until all are used', '$_duration seconds on the clock', 'Earn stars based on accuracy'])
+            for (final t in ['A fresh mix of letters — no repeats until all are used', t('speedChallenge.secondsOnTheClock', {'duration': _duration}), t('speedChallenge.earnStarsBasedOnAccuracy')])
               Padding(padding: const EdgeInsets.only(bottom: Sp.md), child: Row(children: [
                 const Icon(Icons.check_circle, size: 20, color: AppColors.success), const SizedBox(width: Sp.sm),
                 Expanded(child: Text(t, style: Fonts.body(16, color: AppColors.textSecondary))),
               ])),
             const SizedBox(height: Sp.sm),
-            ToyButton(label: 'Start Challenge', size: ToySize.lg, fullWidth: true, onPressed: _start,
+            ToyButton(label: t('speedChallenge.startChallenge'), size: ToySize.lg, fullWidth: true, onPressed: _start,
                 trailing: Icon(Icons.arrow_forward, size: 20, color: AppColors.textOnPrimary)),
           ]),
         ))));
 
   Widget _complete() => SessionCompleteCard(
         emoji: earned == 3 ? '🏆' : earned == 2 ? '⭐' : earned == 1 ? '💪' : '🎯',
-        title: 'Challenge Complete!', stars: earned,
-        stats: [('$correct/$total', 'Correct'), ('${total > 0 ? (correct / total * 100).round() : 0}%', 'Accuracy'),
-            ('${_duration - timeRemaining}s', 'Time')],
+        title: t('speedChallenge.challengeComplete'), stars: earned,
+        stats: [('$correct/$total', t('common.correct3')), ('${total > 0 ? (correct / total * 100).round() : 0}%', t('common.accuracy')),
+            ('${_duration - timeRemaining}s', t('speedChallenge.time'))],
         onRetry: _retry, onDone: () => Navigator.of(context).maybePop(),
       );
 
@@ -226,7 +227,7 @@ class _SpeedChallengeScreenState extends State<SpeedChallengeScreen> {
                     boxShadow: toyShadow(AppColors.successDark, 6)),
                 child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                   const Icon(Icons.check, size: 24, color: Colors.white), const SizedBox(width: Sp.sm),
-                  Text('Submit', style: Fonts.body(16, w: FontWeight.w800, color: AppColors.textOnPrimary)),
+                  Text(t('common.submit'), style: Fonts.body(16, w: FontWeight.w800, color: AppColors.textOnPrimary)),
                 ]),
               ),
             ))),

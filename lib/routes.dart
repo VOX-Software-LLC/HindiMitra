@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'store/app_store.dart';
-import 'l10n.dart';
 import 'screens/accounts/cloud_sign_in_screen.dart';
 import 'screens/accounts/pairing_screens.dart';
 import 'screens/parent/parent_shell.dart';
@@ -45,6 +44,7 @@ import 'screens/writing/rough_pad_screen.dart';
 import 'screens/writing/speed_challenge_screen.dart';
 import 'screens/writing/word_writing_screen.dart';
 import 'screens/writing/writing_canvas_screen.dart';
+import 'l10n.dart';
 
 /// Screens that are not learning activities (no practice time).
 const _notActivities = {'Profile', 'Rewards', 'Leaderboard', 'Settings', 'Paywall', 'ParentDashboard', 'ParentSetup',
@@ -55,8 +55,8 @@ typedef ScreenBuilder = Widget Function(Map<String, dynamic> params);
 /// Mirrors the React Navigation route names used by the original app.
 final Map<String, ScreenBuilder> screenRegistry = {
   // Home / Profile stacks
-  'Profile': (p) => _Pushed(title: tr('Profile', 'प्रोफ़ाइल'), subtitle: 'प्रोफ़ाइल', child: const ProfileScreen()),
-  'Rewards': (p) => _Pushed(title: tr('Rewards', 'इनाम'), subtitle: 'इनाम', child: const RewardsScreen()),
+  'Profile': (p) => _Pushed(title: t('routes.profile'), subtitle: t('routes.prophaaila'), child: const ProfileScreen()),
+  'Rewards': (p) => _Pushed(title: t('routes.rewards'), subtitle: t('routes.inaama'), child: const RewardsScreen()),
   'Leaderboard': (p) => LeaderboardScreen(params: p),
   'Settings': (p) => SettingsScreen(params: p),
   'Paywall': (p) => PaywallScreen(params: p),

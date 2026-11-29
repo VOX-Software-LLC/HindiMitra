@@ -4,6 +4,7 @@ import '../data/reading_data.dart';
 import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 import '../widgets/common.dart';
+import '../l10n.dart';
 
 IconData _icon(String n) => const {
       'rocket-outline': Icons.rocket_launch_outlined,
@@ -22,7 +23,7 @@ class HelpScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final sections = faqData.cast<Map>();
     return Scaffold(backgroundColor: Colors.transparent, body: SafeArea(bottom: false, child: Column(children: [
-      HeaderBar(title: 'Help & Support', subtitle: 'सहायता', onBack: () => Navigator.of(context).maybePop()),
+      HeaderBar(title: t('help.helpSupport'), subtitle: t('help.sahaayataa'), onBack: () => Navigator.of(context).maybePop()),
       Expanded(child: screenScroll(padding: const EdgeInsets.all(Sp.md), maxWidth: 720, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Container(
           margin: const EdgeInsets.only(bottom: Sp.lg), padding: const EdgeInsets.all(Sp.md),
@@ -32,7 +33,7 @@ class HelpScreen extends StatelessWidget {
                 child: const Icon(Icons.mail, size: 28, color: Colors.white)),
             const SizedBox(width: Sp.md),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Need more help?', style: Fonts.display(16, color: AppColors.textOnPrimary, w: FontWeight.w800)),
+              Text(t('help.needMoreHelp'), style: Fonts.display(16, color: AppColors.textOnPrimary, w: FontWeight.w800)),
               Text('support@hindimitra.app', style: Fonts.body(12, w: FontWeight.w500, color: const Color(0xD9FEFCF4))),
             ])),
             const SizedBox(width: Sp.md),
@@ -41,7 +42,7 @@ class HelpScreen extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),
                 decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(9999), boxShadow: toyShadow(AppColors.toyShadowColor, 3)),
-                child: Text('Email Us', style: Fonts.body(13, w: FontWeight.w800, color: AppColors.primaryDark)),
+                child: Text(t('help.emailUs'), style: Fonts.body(13, w: FontWeight.w800, color: AppColors.primaryDark)),
               ),
             ),
           ]),
@@ -66,9 +67,9 @@ class HelpScreen extends StatelessWidget {
           ),
         ],
         Padding(padding: const EdgeInsets.symmetric(vertical: Sp.xl), child: Column(children: [
-          Text('HindiMitra v1.0.0', style: Fonts.body(12, w: FontWeight.w600, color: AppColors.textMuted)),
+          Text(t('help.hindimitraV100'), style: Fonts.body(12, w: FontWeight.w600, color: AppColors.textMuted)),
           const SizedBox(height: Sp.xs),
-          Text('Made with love for Hindi learners everywhere', style: Fonts.body(11, color: AppColors.textMuted)),
+          Text(t('help.madeWithLoveForHindi'), style: Fonts.body(11, color: AppColors.textMuted)),
         ])),
         const SizedBox(height: Sp.xxl * 2),
       ]))),

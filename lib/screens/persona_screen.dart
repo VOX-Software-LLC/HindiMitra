@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../app_session.dart';
 import '../data/accounts.dart';
-import '../l10n.dart';
 import '../routes.dart';
 import '../store/app_store.dart';
 import '../theme/app_theme.dart';
@@ -12,6 +11,7 @@ import '../widgets/toy_button.dart';
 import 'accounts/account_widgets.dart';
 import 'accounts/code_pad.dart';
 import 'accounts/pin_pad.dart';
+import '../l10n.dart';
 
 /// First screen on every launch: "Who's using HindiMitra?". A learner taps
 /// their avatar to open their app; a parent enters their PIN to open the
@@ -53,29 +53,29 @@ class PersonaScreen extends StatelessWidget {
     final wide = MediaQuery.of(context).size.width >= 720;
 
     final student = _PersonaCard(
-      tone: AppColors.primary, emoji: '🧒', title: tr("I'm a Student", 'मैं विद्यार्थी हूँ'), hindi: 'विद्यार्थी',
-      blurb: tr('Learn letters, play games and earn stars', 'अक्षर सीखो, खेलो और सितारे जीतो'),
-      badge: (Icons.key_rounded, tr('Your secret code', 'तुम्हारा गुप्त कोड')),
+      tone: AppColors.primary, emoji: '🧒', title: t('persona.iMAStudent'), hindi: t('persona.vidyaarthii'),
+      blurb: t('persona.learnLettersPlayGamesAnd'),
+      badge: (Icons.key_rounded, t('persona.yourSecretCode')),
       child: learners.isEmpty
-          ? ToyButton(label: tr('Start learning', 'सीखना शुरू करें'), fullWidth: true, variant: ToyVariant.outline,
+          ? ToyButton(label: t('persona.startLearning'), fullWidth: true, variant: ToyVariant.outline,
               onPressed: () => AppSession.enterLearner(context, s.activeStudentId),
               trailing: Icon(Icons.arrow_forward_rounded, size: 18, color: AppColors.primary))
           : Wrap(spacing: Sp.md, runSpacing: Sp.md, alignment: WrapAlignment.center, children: [
               for (final k in learners) _AvatarButton(
                 name: k.name, avatar: k.avatar, ring: Colors.white,
-                note: tr('${s.recordOf(k.id).totalStars} ⭐', '${s.recordOf(k.id).totalStars} ⭐'),
+                note: t('persona.text', {'value': s.recordOf(k.id).totalStars}),
                 onTap: () => _openLearner(context, k.id), locked: !s.isRemembered(k.id), last: k.id == s.lastUserId,
               ),
-              _AvatarButton(name: tr('New', 'नया'), icon: Icons.add_rounded, ring: Colors.white, onTap: () => _newLearner(context)),
+              _AvatarButton(name: t('persona.new'), icon: Icons.add_rounded, ring: Colors.white, onTap: () => _newLearner(context)),
             ]),
     );
 
     final parent = _PersonaCard(
-      tone: AppColors.success, emoji: '👨‍👩‍👧', title: tr("I'm a Parent", 'मैं अभिभावक हूँ'), hindi: 'अभिभावक',
-      blurb: tr('See progress, set homework and challenges', 'प्रगति देखें, होमवर्क और चुनौतियाँ दें'),
-      badge: (Icons.lock_rounded, tr('PIN protected', 'पिन से सुरक्षित')),
+      tone: AppColors.success, emoji: '👨‍👩‍👧', title: t('persona.iMAParent'), hindi: t('persona.abhibhaavaka'),
+      blurb: t('persona.seeProgressSetHomeworkAnd'),
+      badge: (Icons.lock_rounded, t('persona.pinProtected')),
       child: parents.isEmpty
-          ? ToyButton(label: tr('Set up parent account', 'अभिभावक खाता बनाएँ'), fullWidth: true, variant: ToyVariant.outline,
+          ? ToyButton(label: t('persona.setUpParentAccount'), fullWidth: true, variant: ToyVariant.outline,
               onPressed: () => _openParent(context),
               trailing: Icon(Icons.arrow_forward_rounded, size: 18, color: AppColors.primary))
           : Wrap(spacing: Sp.md, runSpacing: Sp.md, alignment: WrapAlignment.center, children: [
@@ -84,7 +84,7 @@ class PersonaScreen extends StatelessWidget {
                 note: p.relationship, onTap: () => _openParent(context, p), last: p.id == s.lastUserId,
                 unlockedFor: s.parentStillUnlocked(p.id),
               ),
-              _AvatarButton(name: tr('Add', 'जोड़ें'), icon: Icons.person_add_alt_1_rounded, ring: Colors.white,
+              _AvatarButton(name: t('common.add'), icon: Icons.person_add_alt_1_rounded, ring: Colors.white,
                   onTap: () async {
                     final p = await addAnotherParent(context);
                     if (p != null && context.mounted) openScreen(context, 'ParentHub', {'parentId': p.id});
@@ -104,14 +104,14 @@ class PersonaScreen extends StatelessWidget {
                 child: const Text('🦜', style: TextStyle(fontSize: 26))),
             const SizedBox(width: Sp.sm + 2),
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('HindiMitra', style: Fonts.display(26, height: 1.05)),
-              Text('हिन्दी मित्र', style: Fonts.hindi(15, color: AppColors.textSecondary, height: 1.2)),
+              Text(t('common.hindimitra'), style: Fonts.display(26, height: 1.05)),
+              Text(t('persona.hindiiMitra'), style: Fonts.hindi(15, color: AppColors.textSecondary, height: 1.2)),
             ]),
           ])),
           const SizedBox(height: Sp.lg),
-          Text(tr("Who's using HindiMitra?", 'आज कौन इस्तेमाल कर रहा है?'), textAlign: TextAlign.center, style: Fonts.display(28, height: 1.15)),
+          Text(t('persona.whoSUsingHindimitra'), textAlign: TextAlign.center, style: Fonts.display(28, height: 1.15)),
           const SizedBox(height: 4),
-          Text(tr('Choose to continue', 'आगे बढ़ने के लिए चुनें'), style: Fonts.body(15, w: FontWeight.w600, color: AppColors.textSecondary)),
+          Text(t('persona.chooseToContinue'), style: Fonts.body(15, w: FontWeight.w600, color: AppColors.textSecondary)),
           const SizedBox(height: Sp.lg),
           if (wide)
             IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -128,7 +128,7 @@ class PersonaScreen extends StatelessWidget {
           TextButton.icon(
             onPressed: () => openScreen(context, 'PairDevice'),
             icon: Icon(Icons.link_rounded, color: AppColors.primaryDark),
-            label: Text(tr('Join with a code from a parent', 'अभिभावक के कोड से जुड़ें'),
+            label: Text(t('persona.joinWithACodeFrom'),
                 style: Fonts.body(14, w: FontWeight.w800, color: AppColors.primaryDark)),
           ),
         ]))),
@@ -192,7 +192,7 @@ class _AvatarButton extends StatelessWidget {
       this.last = false, this.unlockedFor = false, required this.onTap});
   @override
   Widget build(BuildContext context) => Semantics(
-        button: true, label: locked ? tr('$name, needs PIN', '$name, पिन चाहिए') : name,
+        button: true, label: locked ? t('persona.needsPin', {'name': name}) : name,
         child: Pressable(
           onTap: onTap,
           child: SizedBox(width: 84, child: Column(children: [
@@ -215,7 +215,7 @@ class _AvatarButton extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                 decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(9999),
                     boxShadow: toyShadow(AppColors.toyShadowColor, 2)),
-                child: Text(tr('Last used', 'पिछली बार'), style: Fonts.body(9.5, w: FontWeight.w800, color: AppColors.primaryDark)),
+                child: Text(t('persona.lastUsed'), style: Fonts.body(9.5, w: FontWeight.w800, color: AppColors.primaryDark)),
               ))),
             ]),
             const SizedBox(height: 6),

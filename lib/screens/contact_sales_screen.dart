@@ -4,6 +4,7 @@ import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 import '../widgets/common.dart';
 import '../widgets/toy_button.dart';
+import '../l10n.dart';
 
 /// ContactSalesScreen.tsx
 ///
@@ -29,25 +30,25 @@ class _ContactSalesScreenState extends State<ContactSalesScreen> {
 
   Future<void> _submit() async {
     if (school.text.trim().isEmpty || contact.text.trim().isEmpty || email.text.trim().isEmpty) {
-      await showInfoDialog(context, 'Required fields', 'School name, your name, and email are required.');
+      await showInfoDialog(context, t('contactSales.requiredFields'), t('contactSales.schoolNameYourNameAnd'));
       return;
     }
     setState(() => submitting = true);
     try {
       final body = [
-        'School: ${school.text.trim()}', 'Contact: ${contact.text.trim()}', 'Email: ${email.text.trim()}',
-        if (phone.text.trim().isNotEmpty) 'Phone: ${phone.text.trim()}',
-        if (students.text.trim().isNotEmpty) 'Approx. students: ${students.text.trim()}',
-        if (notes.text.trim().isNotEmpty) 'Notes: ${notes.text.trim()}',
+        t('contactSales.school', {'value': school.text.trim()}), t('contactSales.contact', {'value': contact.text.trim()}), t('contactSales.email', {'value': email.text.trim()}),
+        if (phone.text.trim().isNotEmpty) t('contactSales.phone', {'value': phone.text.trim()}),
+        if (students.text.trim().isNotEmpty) t('contactSales.approxStudents', {'value': students.text.trim()}),
+        if (notes.text.trim().isNotEmpty) t('contactSales.notes', {'value': notes.text.trim()}),
       ].join('\n');
       final url = Uri.parse('mailto:support@hindimitra.app?subject=${Uri.encodeComponent('HindiMitra school / district plan')}&body=${Uri.encodeComponent(body)}');
       final ok = await launchUrl(url);
       if (!mounted) return;
-      if (!ok) throw 'no mail client';
-      await showInfoDialog(context, 'Thanks!', "We'll be in touch within 1 business day. Check your email for a confirmation.");
+      if (!ok) throw t('contactSales.noMailClient');
+      await showInfoDialog(context, t('contactSales.thanks'), t('contactSales.weLlBeInTouch'));
       if (mounted) Navigator.of(context).maybePop();
     } catch (_) {
-      if (mounted) await showInfoDialog(context, 'Submission failed', 'Could not submit. Please try again.');
+      if (mounted) await showInfoDialog(context, t('contactSales.submissionFailed'), t('contactSales.couldNotSubmitPleaseTry'));
     } finally {
       if (mounted) setState(() => submitting = false);
     }
@@ -93,10 +94,10 @@ class _ContactSalesScreenState extends State<ContactSalesScreen> {
             Container(width: 52, height: 52, margin: const EdgeInsets.only(bottom: Sp.xs + Sp.sm),
                 decoration: BoxDecoration(color: AppColors.primaryDark, shape: BoxShape.circle),
                 child: Icon(Icons.school, size: 26, color: AppColors.textOnPrimary)),
-            Text('School / district plans', style: Fonts.display(32, color: AppColors.textOnPrimary, w: FontWeight.w800)),
+            Text(t('contactSales.schoolDistrictPlans'), style: Fonts.display(32, color: AppColors.textOnPrimary, w: FontWeight.w800)),
             const SizedBox(height: Sp.xs + Sp.sm),
             Opacity(opacity: 0.92, child: Text(
-              "Tell us about your school and we'll send a custom proposal within 1 business day. Purchase orders and bulk pricing available.",
+              t('contactSales.tellUsAboutYourSchool'),
               style: Fonts.body(16, color: AppColors.textOnPrimary, height: 24 / 16))),
           ]),
         ),
@@ -106,12 +107,12 @@ class _ContactSalesScreenState extends State<ContactSalesScreen> {
           decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(Rad.xl), border: Border.all(color: AppColors.border),
               boxShadow: toyShadow(AppColors.toyShadowColor, 4)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            _field('School / district name *', Icons.school_outlined, school, cap: TextCapitalization.words),
-            _field('Your name *', Icons.person_outline, contact, cap: TextCapitalization.words),
-            _field('Email *', Icons.mail_outline, email, type: TextInputType.emailAddress),
-            _field('Phone (optional)', Icons.call_outlined, phone, type: TextInputType.phone),
-            _field('Approximate # of students', Icons.people_outline, students, hint: 'e.g. 250', type: TextInputType.number),
-            _field('Tell us about your needs (optional)', Icons.notes, notes, hint: 'Number of teachers, classrooms, budget, timeline…', multiline: true),
+            _field(t('contactSales.schoolDistrictName'), Icons.school_outlined, school, cap: TextCapitalization.words),
+            _field(t('contactSales.yourName'), Icons.person_outline, contact, cap: TextCapitalization.words),
+            _field(t('contactSales.email2'), Icons.mail_outline, email, type: TextInputType.emailAddress),
+            _field(t('contactSales.phoneOptional'), Icons.call_outlined, phone, type: TextInputType.phone),
+            _field(t('contactSales.approximateOfStudents'), Icons.people_outline, students, hint: 'e.g. 250', type: TextInputType.number),
+            _field(t('contactSales.tellUsAboutYourNeeds'), Icons.notes, notes, hint: t('contactSales.numberOfTeachersClassroomsBudget'), multiline: true),
             const SizedBox(height: Sp.lg),
             if (submitting)
               Opacity(opacity: 0.6, child: Container(
@@ -124,7 +125,7 @@ class _ContactSalesScreenState extends State<ContactSalesScreen> {
                 ]),
               ))
             else
-              ToyButton(label: 'Send to sales team', onPressed: _submit, variant: ToyVariant.primary, size: ToySize.lg, fullWidth: true,
+              ToyButton(label: t('contactSales.sendToSalesTeam'), onPressed: _submit, variant: ToyVariant.primary, size: ToySize.lg, fullWidth: true,
                   trailing: Icon(Icons.send_outlined, size: 18, color: AppColors.textOnPrimary)),
           ]),
         ),

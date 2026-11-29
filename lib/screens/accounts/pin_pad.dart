@@ -3,7 +3,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../data/accounts.dart';
-import '../../l10n.dart';
 import '../../routes.dart';
 import '../../services/cloud.dart';
 import '../../store/app_store.dart';
@@ -12,6 +11,7 @@ import '../../theme/palette.dart';
 import '../../widgets/common.dart';
 import 'account_widgets.dart';
 import 'code_pad.dart';
+import '../../l10n.dart';
 
 /// The old 4-digit parent PIN pad: a [CodePad] with only the numbers.
 class PinPad extends StatelessWidget {
@@ -93,7 +93,7 @@ Future<bool> verifyParentPin(BuildContext context, ParentAccount p) async {
     return true;
   }
   final ok = await Navigator.of(context, rootNavigator: true).push<bool>(MaterialPageRoute(
-      builder: (_) => _VerifyPin(parentId: p.id), settings: const RouteSettings(name: 'ParentPin')));
+      builder: (_) => _VerifyPin(parentId: p.id), settings: RouteSettings(name: t('pinPad.parentpin'))));
   if (ok != true || !context.mounted) return false;
   s.markLastUser(p.id);
   if (p.legacyPin) await _upgradePin(context, p);
@@ -103,16 +103,14 @@ Future<bool> verifyParentPin(BuildContext context, ParentAccount p) async {
 /// Moves a parent from an old 4-digit PIN to a 6-character one. If they
 /// go back, they are asked again next time.
 Future<void> _upgradePin(BuildContext context, ParentAccount p) async {
-  final go = await confirmDialog(context, title: tr('New: a stronger PIN', 'नया: मज़बूत पिन'),
-      message: tr('Parent PINs are now 6 letters and numbers (like STAR58), much harder for little ones to guess. '
-              'Set yours now?',
-          'अभिभावक पिन अब 6 अक्षर और अंक के होते हैं (जैसे STAR58), जिन्हें बच्चे आसानी से नहीं जान सकते। अभी बनाएँ?'),
-      confirmLabel: tr('Set new PIN', 'नया पिन बनाएँ'), cancelLabel: tr('Later', 'बाद में'));
+  final go = await confirmDialog(context, title: t('pinPad.newAStrongerPin'),
+      message: t('pinPad.parentPinsAreNow6'),
+      confirmLabel: t('pinPad.setNewPin'), cancelLabel: t('pinPad.later'));
   if (!go || !context.mounted) return;
   final pin = await createPin(context, parentId: p.id);
   if (pin == null || !context.mounted) return;
   context.read<AppStore>().updateParent(p.id, pin: pin);
-  ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(tr('New PIN saved', 'नया पिन सेव हुआ'))));
+  ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(t('pinPad.newPinSaved'))));
 }
 
 class _VerifyPin extends StatefulWidget {
@@ -136,19 +134,19 @@ class _VerifyPinState extends State<_VerifyPin> {
     final left = AppStore.pinFreeTries - s.pinFailures(parentId);
     Future<String?> check(String pin) async => switch (s.checkParentPin(parentId, pin)) {
           PinCheck.ok => null,
-          PinCheck.locked => tr('Too many wrong PINs.', 'बहुत बार गलत पिन।'),
+          PinCheck.locked => t('pinPad.tooManyWrongPins'),
           PinCheck.wrong => left - 1 <= 2
-              ? tr('Wrong PIN. ${left - 1} ${left - 1 == 1 ? 'try' : 'tries'} left before a short lock.', 'गलत पिन। लॉक से पहले ${left - 1} कोशिश बाकी।')
-              : tr('Wrong PIN, try again.', 'गलत पिन, फिर कोशिश करें।'),
+              ? tn('pinPad.wrongPin', left - 1)
+              : t('pinPad.wrongPinTryAgain'),
         };
     void accepted() {
       s.keepParentUnlocked(parentId, stay ? stayMinutes : 0);
       Navigator.of(context).pop(true);
     }
     return PinScreen(
-      title: tr('Hi ${p.name.split(' ').first}', 'नमस्ते ${p.name.split(' ').first}'),
-      subtitle: p.legacyPin ? tr('Enter your 4-digit parent PIN', 'अपना 4 अंकों का अभिभावक पिन डालें')
-          : tr('Enter your 6-character parent PIN', 'अपना 6 अक्षरों का अभिभावक पिन डालें'),
+      title: t('pinPad.hiName', {'name': p.name.split(' ').first}),
+      subtitle: p.legacyPin ? t('pinPad.enterYour4DigitParent')
+          : t('pinPad.enterYour6CharacterParent'),
       avatarName: p.name,
       pad: p.legacyPin
           ? PinPad(lockedUntil: s.pinLockedUntil(parentId), onComplete: check, onAccepted: accepted)
@@ -157,13 +155,12 @@ class _VerifyPinState extends State<_VerifyPin> {
       footer: Column(mainAxisSize: MainAxisSize.min, children: [
         if (!p.legacyPin) RememberSwitch(
           value: stay, onChanged: (v) => setState(() => stay = v),
-          label: tr('Stay unlocked for $stayMinutes minutes', '$stayMinutes मिनट तक खुला रखें'),
-          hint: tr('Come back to the Parent Hub without the PIN. Tap Lock to end it early.',
-              'बिना पिन के अभिभावक केंद्र में लौटें। पहले बंद करने के लिए लॉक दबाएँ।'),
+          label: t('pinPad.stayUnlockedForMinutes', {'stayMinutes': stayMinutes}),
+          hint: t('pinPad.comeBackToTheParent'),
         ),
         TextButton(
           onPressed: () => _forgotPin(context, p),
-          child: Text(tr('Forgot PIN?', 'पिन भूल गए?'), style: Fonts.body(14, w: FontWeight.w800, color: AppColors.primaryDark)),
+          child: Text(t('pinPad.forgotPin'), style: Fonts.body(14, w: FontWeight.w800, color: AppColors.primaryDark)),
         ),
       ]),
     );
@@ -176,29 +173,25 @@ class _VerifyPinState extends State<_VerifyPin> {
 Future<void> _forgotPin(BuildContext context, ParentAccount p) async {
   final canCloud = Cloud.ready && p.cloudUid.isNotEmpty;
   if (!canCloud) {
-    await showInfoDialog(context, tr('Forgot PIN', 'पिन भूल गए'),
-        tr('For your child’s safety, the PIN can only be reset by signing in to your HindiMitra parent account. '
-                'This parent has no cloud account on this device, so ask the person who set the PIN, or turn on cloud backup next time.',
-            'बच्चे की सुरक्षा के लिए पिन केवल अभिभावक खाते में साइन इन करके बदला जा सकता है। '
-                'इस अभिभावक का इस डिवाइस पर क्लाउड खाता नहीं है, इसलिए पिन बनाने वाले से पूछें।'));
+    await showInfoDialog(context, t('pinPad.forgotPin2'),
+        t('pinPad.forYourChildSSafety'));
     return;
   }
-  final go = await confirmDialog(context, title: tr('Reset your PIN', 'पिन बदलें'),
-      message: tr('Sign in to your parent account (${p.email.isNotEmpty ? p.email : p.phone}) to choose a new PIN.',
-          'नया पिन चुनने के लिए अपने अभिभावक खाते में साइन इन करें।'),
-      confirmLabel: tr('Sign in', 'साइन इन'), cancelLabel: tr('Cancel', 'रद्द करें'));
+  final go = await confirmDialog(context, title: t('pinPad.resetYourPin'),
+      message: t('pinPad.signInToYourParent', {'value': p.email.isNotEmpty ? p.email : p.phone}),
+      confirmLabel: t('pinPad.signIn'), cancelLabel: t('common.cancel'));
   if (!go || !context.mounted) return;
   final u = await openScreen<User>(context, 'CloudSignIn');
   if (u == null || !context.mounted) return;
   if (u.uid != p.cloudUid) {
-    await showInfoDialog(context, tr('Different account', 'दूसरा खाता'),
-        tr('That is not ${p.name}’s account. The PIN was not changed.', 'यह ${p.name} का खाता नहीं है। पिन नहीं बदला।'));
+    await showInfoDialog(context, t('pinPad.differentAccount'),
+        t('pinPad.thatIsNotSAccount', {'name': p.name}));
     return;
   }
-  final pin = await createPin(context, title: tr('Choose a new PIN', 'नया पिन चुनें'), parentId: p.id);
+  final pin = await createPin(context, title: t('pinPad.chooseANewPin'), parentId: p.id);
   if (pin == null || !context.mounted) return;
   context.read<AppStore>().updateParent(p.id, pin: pin);
-  ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(tr('PIN changed. Enter it to continue.', 'पिन बदल गया। आगे बढ़ने के लिए डालें।'))));
+  ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(t('pinPad.pinChangedEnterItTo'))));
 }
 
 /// Asks for a new 6-character parent PIN (letters and numbers) twice.
@@ -207,7 +200,7 @@ Future<void> _forgotPin(BuildContext context, ParentAccount p) async {
 /// or null if the parent went back. [parentId] is the parent changing theirs.
 Future<String?> createPin(BuildContext context, {String? title, String? parentId}) => Navigator.of(context, rootNavigator: true)
     .push<String>(MaterialPageRoute(builder: (_) => _CreatePin(title: title, parentId: parentId),
-        settings: const RouteSettings(name: 'CreatePin')));
+        settings: RouteSettings(name: t('pinPad.createpin'))));
 
 class _CreatePin extends StatefulWidget {
   final String? title, parentId;
@@ -221,20 +214,19 @@ class _CreatePinState extends State<_CreatePin> {
   final _pad = GlobalKey<CodePadState>();
 
   static String problemMessage(String reason) => switch (reason) {
-        'mix' => tr('Use letters and numbers, like STAR58.', 'अक्षर और अंक दोनों रखें, जैसे STAR58।'),
-        'same' => tr('Use at least 3 different characters.', 'कम से कम 3 अलग अक्षर/अंक रखें।'),
-        'sequence' => tr('Letters and numbers in a row (like ABC234) are too easy.', 'क्रम वाले अक्षर और अंक (जैसे ABC234) आसान हैं।'),
-        'taken' => tr('That’s a child’s code or another parent’s PIN. Pick another.', 'यह किसी बच्चे का कोड या दूसरे अभिभावक का पिन है। दूसरा चुनें।'),
-        _ => tr('That PIN can’t be used. Pick another.', 'यह पिन नहीं चल सकता। दूसरा चुनें।'),
+        'mix' => t('pinPad.useLettersAndNumbersLike'),
+        'same' => t('pinPad.useAtLeast3Different'),
+        'sequence' => t('pinPad.lettersAndNumbersInA'),
+        'taken' => t('pinPad.thatSAChildS'),
+        _ => t('pinPad.thatPinCanTBe'),
       };
 
   @override
   Widget build(BuildContext context) => PinScreen(
-        title: first == null ? (widget.title ?? tr('Create a parent PIN', 'अभिभावक पिन बनाएँ')) : tr('Enter it again', 'फिर से डालें'),
+        title: first == null ? (widget.title ?? t('pinPad.createAParentPin')) : t('pinPad.enterItAgain'),
         subtitle: first == null
-            ? tr('6 letters and numbers your child doesn’t know, like STAR58. You’ll use it to open the Parent Hub.',
-                '6 अक्षर और अंक जो बच्चे को न पता हों, जैसे STAR58। इससे अभिभावक केंद्र खुलेगा।')
-            : tr('To make sure it’s right', 'पक्का करने के लिए'),
+            ? t('pinPad.n6LettersAndNumbersYour')
+            : t('pinPad.toMakeSureItS'),
         pad: CodePad(
           key: _pad,
           onComplete: (pin) async {
@@ -248,7 +240,7 @@ class _CreatePinState extends State<_CreatePin> {
             if (pin != first) {
               setState(() => first = null);
               _pad.currentState?.reset();
-              return tr("The PINs didn't match. Start again.", 'पिन मेल नहीं खाए। फिर से शुरू करें।');
+              return t('pinPad.thePinsDidnTMatch');
             }
             Navigator.of(context).pop(pin);
             return null;
@@ -270,7 +262,7 @@ Future<String?> checkPinScreen(BuildContext context, {required String title, req
     Navigator.of(context, rootNavigator: true).push<String>(MaterialPageRoute(builder: (ctx) => PinScreen(
       title: title,
       pad: CodePad(visible: false, onComplete: (pin) async {
-        if (!check(pin)) return tr('Wrong PIN, try again.', 'गलत पिन, फिर कोशिश करें।');
+        if (!check(pin)) return t('pinPad.wrongPinTryAgain');
         Navigator.of(ctx).pop(pin);
         return null;
       }),

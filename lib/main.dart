@@ -13,12 +13,14 @@ import 'screens/app_shell.dart';
 import 'screens/intro_screen.dart';
 import 'screens/persona_screen.dart';
 import 'app_session.dart';
-import 'l10n.dart';
 import 'theme/themes.dart';
+import 'l10n.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   CrashReporter.install();
+  // UI text first: the store and cloud build default labels while loading.
+  await Strings.load();
   final (_, store, _, _) = await (AppData.load(), AppStore.load(), Fonts.preload(), Cloud.init()).wait;
   AppThemes.current = AppThemes.byId(store.themeId);
   AppLang.code = store.appLanguage;
@@ -49,7 +51,7 @@ class _HindiMitraAppState extends State<HindiMitraApp> {
     final (themeId, onboardingComplete, studentId) = context.select<AppStore, (String, bool, String)>(
         (store) => (store.themeId, store.onboardingComplete, store.activeStudentId));
     return MaterialApp(
-      title: 'HindiMitra',
+      title: t('common.hindimitra'),
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
       // Cap very large system font sizes so the kid-sized layouts don't overflow.

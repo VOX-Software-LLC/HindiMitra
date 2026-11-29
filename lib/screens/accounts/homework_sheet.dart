@@ -3,13 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../data/accounts.dart';
 import '../../data/models.dart';
-import '../../l10n.dart';
 import '../../store/app_store.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/palette.dart';
 import '../../widgets/common.dart';
 import '../../widgets/toy_button.dart';
 import 'account_widgets.dart';
+import '../../l10n.dart';
 
 /// Every activity with levels (writing first, then reading).
 List<ActivityDef> get assignableActivities => [...AppData.writingActivities, ...AppData.readingActivities];
@@ -43,9 +43,9 @@ Future<void> showAssignHomework(BuildContext context, {required String studentId
           child: Text(t, style: Fonts.body(13, w: FontWeight.w700, color: AppColors.textSecondary)));
 
       final title = switch (kind) {
-        HomeworkKind.level => '${activity.title} · ${tr('Level', 'स्तर')} $level',
-        HomeworkKind.letter => tr('Write ${letter.character} well $goal times', '${letter.character} को $goal बार अच्छे से लिखो'),
-        HomeworkKind.practice => tr('$goal writing practices', '$goal बार लिखने का अभ्यास'),
+        HomeworkKind.level => '${activity.title} · ${t('common.level')} $level',
+        HomeworkKind.letter => t('homeworkSheet.writeWellTimes', {'character': letter.character, 'goal': goal}),
+        HomeworkKind.practice => t('homeworkSheet.writingPractices', {'goal': goal}),
       };
       final already = kind == HomeworkKind.level && (progress[activity.id] ?? 0) >= level;
 
@@ -60,7 +60,7 @@ Future<void> showAssignHomework(BuildContext context, {required String studentId
         ));
         Navigator.of(ctx).pop();
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
-            content: Text(tr('Homework set for ${student.name}', '${student.name} को होमवर्क दिया गया'))));
+            content: Text(t('homeworkSheet.homeworkSetFor', {'name': student.name}))));
       }
 
       return Padding(
@@ -70,34 +70,34 @@ Future<void> showAssignHomework(BuildContext context, {required String studentId
           child: SingleChildScrollView(padding: const EdgeInsets.all(Sp.lg), child: Center(child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 560),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(tr('Set homework', 'होमवर्क दें'), style: Fonts.display(22)),
-              Text(tr('for ${student.name} · ${student.id}', '${student.name} के लिए · ${student.id}'),
+              Text(t('homeworkSheet.setHomework'), style: Fonts.display(22)),
+              Text(t('homeworkSheet.for', {'name': student.name, 'id': student.id}),
                   style: Fonts.body(14, color: AppColors.textSecondary)),
-              label(tr('Type', 'प्रकार')),
+              label(t('homeworkSheet.type')),
               Wrap(children: [
-                chip(tr('🎯 Finish a level', '🎯 स्तर पूरा करो'), kind == HomeworkKind.level, () => kind = HomeworkKind.level),
-                chip(tr('✍️ Practise a letter', '✍️ अक्षर का अभ्यास'), kind == HomeworkKind.letter, () => kind = HomeworkKind.letter),
-                chip(tr('💪 Daily writing', '💪 रोज़ लिखना'), kind == HomeworkKind.practice, () => kind = HomeworkKind.practice),
+                chip(t('homeworkSheet.finishALevel'), kind == HomeworkKind.level, () => kind = HomeworkKind.level),
+                chip(t('homeworkSheet.practiseALetter'), kind == HomeworkKind.letter, () => kind = HomeworkKind.letter),
+                chip(t('homeworkSheet.dailyWriting'), kind == HomeworkKind.practice, () => kind = HomeworkKind.practice),
               ]),
               if (kind == HomeworkKind.level) ...[
-                label(tr('Activity', 'गतिविधि')),
+                label(t('homeworkSheet.activity')),
                 _Dropdown<ActivityDef>(
                   value: activity, items: assignableActivities,
                   text: (a) => '${a.title}  ·  ${progress[a.id] ?? 0}/${a.levels.length}',
                   onChanged: (a) => set(() { activity = a; level = nextLevel(a); }),
                 ),
-                label(tr('Level', 'स्तर')),
+                label(t('homeworkSheet.level')),
                 _Dropdown<int>(
                   value: level, items: [for (int i = 1; i <= activity.levels.length; i++) i],
                   text: (i) => '$i · ${activity.levels[i - 1].name}${(progress[activity.id] ?? 0) >= i ? '  ✓' : ''}',
                   onChanged: (i) => set(() => level = i),
                 ),
                 if (already) Padding(padding: const EdgeInsets.only(top: Sp.xs), child: Text(
-                    tr('Already finished once. It counts when they pass it again.', 'यह पहले पूरा हो चुका है। दोबारा पूरा करने पर गिना जाएगा।'),
+                    t('homeworkSheet.alreadyFinishedOnceItCounts'),
                     style: Fonts.body(13, w: FontWeight.w700, color: AppColors.error))),
               ],
               if (kind == HomeworkKind.letter) ...[
-                label(tr('Letter', 'अक्षर')),
+                label(t('homeworkSheet.letter')),
                 Wrap(spacing: 6, runSpacing: 6, children: [
                   for (final l in AppData.allLetters) Pressable(
                     onTap: () => set(() => letter = l),
@@ -114,24 +114,24 @@ Future<void> showAssignHomework(BuildContext context, {required String studentId
                 ]),
               ],
               if (kind != HomeworkKind.level) ...[
-                label(kind == HomeworkKind.letter ? tr('Good writes (2★ or more)', 'अच्छे लेख (2★ या ज़्यादा)') : tr('Number of writes', 'कितनी बार लिखना')),
+                label(kind == HomeworkKind.letter ? t('homeworkSheet.goodWrites2OrMore') : t('homeworkSheet.numberOfWrites')),
                 Wrap(children: [for (final n in kind == HomeworkKind.letter ? [3, 5, 10] : [5, 10, 20, 30]) chip('$n', goal == n, () => goal = n)]),
               ],
-              label(tr('Due', 'अंतिम तिथि')),
+              label(t('homeworkSheet.due')),
               Wrap(children: [
-                for (final d in <(String, int?)>[(tr('Today', 'आज'), 0), (tr('Tomorrow', 'कल'), 1),
-                    (tr('In 3 days', '3 दिन में'), 3), (tr('In a week', 'एक हफ़्ते में'), 7), (tr('No date', 'कोई तिथि नहीं'), null)])
+                for (final d in <(String, int?)>[(t('homeworkSheet.today'), 0), (t('common.tomorrow'), 1),
+                    (t('homeworkSheet.in3Days'), 3), (t('homeworkSheet.inAWeek'), 7), (t('common.noDate'), null)])
                   chip(d.$1, dueDays == d.$2, () => dueDays = d.$2),
               ]),
               const SizedBox(height: Sp.md),
-              AccountField(controller: note, label: tr('Note for your child (optional)', 'बच्चे के लिए संदेश (वैकल्पिक)'),
-                  hint: tr('e.g. Do this before dinner!', 'जैसे खाने से पहले कर लेना!'), maxLength: 120),
+              AccountField(controller: note, label: t('homeworkSheet.noteForYourChildOptional'),
+                  hint: t('homeworkSheet.eGDoThisBefore'), maxLength: 120),
               Container(
                 padding: const EdgeInsets.all(Sp.md), margin: const EdgeInsets.only(bottom: Sp.md),
                 decoration: BoxDecoration(color: AppColors.primary.withOpacity(0.08), borderRadius: BorderRadius.circular(Rad.lg)),
                 child: Text('📚  $title', style: Fonts.body(15, w: FontWeight.w800)),
               ),
-              ResultButton(label: tr('Assign homework', 'होमवर्क दें'), icon: Icons.send_rounded, onTap: assign),
+              ResultButton(label: t('homeworkSheet.assignHomework'), icon: Icons.send_rounded, onTap: assign),
             ]),
           ))),
         )),

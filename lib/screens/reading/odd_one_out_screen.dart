@@ -9,6 +9,7 @@ import '../../theme/palette.dart';
 import '../../widgets/common.dart';
 import '../../widgets/progress_bar.dart';
 import '../../widgets/quiz_common.dart';
+import '../../l10n.dart';
 
 class _Word {
   final String hindi, meaning;
@@ -123,11 +124,11 @@ List<_Q> _buildRounds(Map<String, dynamic> params, Random rng) {
     ledGroups.add(main.id);
     out.add(_Q(
       words, words.indexOf(odd),
-      sound ? 'Same first sound' : 'Which one is different?',
+      sound ? t('oddOneOut.sameFirstSound') : t('oddOneOut.whichOneIsDifferent'),
       sound
-          ? '${odd.hindi} starts with ${odd.hindi.characters.first}. The others all start with ${main.id}.'
-          : '${odd.hindi} (${odd.meaning}) is one of the ${oddGroup.name}. The others are all ${main.name}: '
-              '${same.map((w) => '${w.hindi} (${w.meaning})').join(', ')}.',
+          ? t('oddOneOut.startsWithTheOthersAll', {'hindi': odd.hindi, 'first': odd.hindi.characters.first, 'id': main.id})
+          : t('oddOneOut.isOneOfThe', {'word': '${odd.hindi} (${odd.meaning})', 'group': oddGroup.name, 'main': main.name,
+              'others': same.map((w) => '${w.hindi} (${w.meaning})').join(', ')}),
     ));
   }
   return out;
@@ -171,9 +172,12 @@ class _OddOneOutScreenState extends State<OddOneOutScreen> {
     setState(() { complete = true; confetti = st >= 2; });
     final store = context.read<AppStore>();
     store.addPoints(score * 11);
-    if (st > 0) store.addStars(st);
     final aId = widget.params['activityId'], lvl = widget.params['levelNumber'];
-    if (st > 0 && aId is String && lvl is int) store.completeActivityLevel(aId, lvl);
+    if (st > 0 && aId is String && lvl is int) {
+      store.completeActivityLevel(aId, lvl, stars: st);
+    } else if (st > 0) {
+      store.addStars(st);
+    }
   }
 
   void _restart() => setState(() {
@@ -186,7 +190,7 @@ class _OddOneOutScreenState extends State<OddOneOutScreen> {
     if (complete) return _result();
     final accents = [Palette.light.purple, Palette.light.green, Palette.light.sky, Palette.light.pink, AppColors.primary];
     return ScreenScaffold(child: Column(children: [
-      HeaderBar(title: 'Odd One Out', subtitle: 'Round ${round + 1} of $_total',
+      HeaderBar(title: t('oddOneOut.oddOneOut'), subtitle: t('oddOneOut.roundOf', {'value': round + 1, 'total': _total}),
           onBack: () => Navigator.of(context).maybePop(), rightAction: ScoreBadge(score)),
       HsProgressBar(progress: (round + 1) / _total, height: 4),
       if (streak >= 2) Center(child: Container(
@@ -196,7 +200,7 @@ class _OddOneOutScreenState extends State<OddOneOutScreen> {
             border: Border.all(color: AppColors.starGold)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           const Icon(Icons.local_fire_department, size: 16, color: AppColors.starGold), const SizedBox(width: Sp.sm),
-          Text('$streak in a row!', style: Fonts.body(14, w: FontWeight.w800, color: AppColors.textPrimary)),
+          Text(t('common.inARow', {'streak': streak}), style: Fonts.body(14, w: FontWeight.w800, color: AppColors.textPrimary)),
         ]),
       )),
       Expanded(child: screenScroll(
@@ -210,7 +214,7 @@ class _OddOneOutScreenState extends State<OddOneOutScreen> {
             child: Text(q.category, style: Fonts.body(12, w: FontWeight.w800, color: AppColors.textOnPrimary)),
           )),
           Padding(padding: const EdgeInsets.only(bottom: Sp.lg), child: Text(
-              '${q.words.length - 1} words belong together — tap the one that doesn\'t',
+              t('oddOneOut.wordsBelongTogetherTapThe', {'value': q.words.length - 1}),
               textAlign: TextAlign.center, style: Fonts.display(16, color: AppColors.textPrimary, w: FontWeight.w800))),
           LayoutBuilder(builder: (context, c) {
             final w = (c.maxWidth - Sp.md) / 2;
@@ -231,7 +235,7 @@ class _OddOneOutScreenState extends State<OddOneOutScreen> {
                 Row(children: [
                   Icon(isCorrect! ? Icons.check_circle : Icons.error, size: 20, color: isCorrect! ? AppColors.success : AppColors.error),
                   const SizedBox(width: Sp.sm),
-                  Text(isCorrect! ? 'Correct!' : 'Not quite — the odd one is ${q.words[q.odd].hindi}',
+                  Text(isCorrect! ? t('common.correct2') : t('oddOneOut.notQuiteTheOddOne', {'value': q.words[q.odd].hindi}),
                       style: Fonts.body(14, w: FontWeight.w800, color: isCorrect! ? AppColors.success : AppColors.error)),
                 ]),
                 const SizedBox(height: Sp.sm),
@@ -239,7 +243,7 @@ class _OddOneOutScreenState extends State<OddOneOutScreen> {
               ]),
             ),
             const SizedBox(height: Sp.md),
-            ResultButton(label: round < _total - 1 ? 'Next' : 'See Results', icon: Icons.arrow_forward, onTap: _next),
+            ResultButton(label: round < _total - 1 ? t('common.next') : t('common.seeResults'), icon: Icons.arrow_forward, onTap: _next),
           ])),
           const SizedBox(height: Sp.xl),
         ]),
@@ -276,15 +280,15 @@ class _OddOneOutScreenState extends State<OddOneOutScreen> {
     final stars = pct >= 0.9 ? 3 : pct >= 0.7 ? 2 : pct >= 0.5 ? 1 : 0;
     return ScreenScaffold(child: Stack(children: [
       Column(children: [
-        HeaderBar(title: 'Odd One Out', onBack: () => Navigator.of(context).maybePop()),
+        HeaderBar(title: t('oddOneOut.oddOneOut'), onBack: () => Navigator.of(context).maybePop()),
         Expanded(child: SessionCompleteCard(
-          emoji: stars >= 2 ? '🧠' : '💭', title: 'Quiz Complete!', stars: stars,
-          stats: [('$score/$_total', 'Correct'), ('${(pct * 100).round()}%', 'Accuracy')],
-          message: stars == 3 ? 'Outstanding! You spotted every pattern!'
-              : stars == 2 ? 'Great job! Your pattern spotting is strong!'
-              : stars == 1 ? 'Good effort! Keep looking for what the words share.'
-              : 'Try again and think about what the other words have in common.',
-          doneLabel: 'Done', onRetry: _restart, onDone: () => Navigator.of(context).maybePop(),
+          emoji: stars >= 2 ? '🧠' : '💭', title: t('common.quizComplete'), stars: stars,
+          stats: [('$score/$_total', t('common.correct3')), ('${(pct * 100).round()}%', t('common.accuracy'))],
+          message: stars == 3 ? t('oddOneOut.outstandingYouSpottedEveryPattern')
+              : stars == 2 ? t('oddOneOut.greatJobYourPatternSpotting')
+              : stars == 1 ? t('oddOneOut.goodEffortKeepLookingFor')
+              : t('oddOneOut.tryAgainAndThinkAbout'),
+          doneLabel: t('common.done2'), onRetry: _restart, onDone: () => Navigator.of(context).maybePop(),
         )),
       ]),
       Positioned.fill(child: Confetti(visible: confetti, onComplete: () => setState(() => confetti = false))),

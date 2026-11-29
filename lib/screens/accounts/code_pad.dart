@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../data/accounts.dart';
-import '../../l10n.dart';
 import '../../store/app_store.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/palette.dart';
@@ -12,6 +11,7 @@ import '../../widgets/common.dart';
 import '../../widgets/toy_button.dart';
 import 'account_widgets.dart';
 import 'pin_pad.dart';
+import '../../l10n.dart';
 
 /// A secret-code pad that looks like a phone keyboard: big slots at the top
 /// (a dash in the middle of a 6-character code), then a keyboard with the
@@ -138,7 +138,7 @@ class CodePadState extends State<CodePad> with SingleTickerProviderStateMixin {
         SizedBox(height: 40, child: Center(child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 200),
           transitionBuilder: (c, a) => ScaleTransition(scale: a, child: FadeTransition(opacity: a, child: c)),
-          child: success ? _note(tr('Welcome!', 'स्वागत है!'), AppColors.success, Icons.check_circle_rounded)
+          child: success ? _note(t('codePad.welcome'), AppColors.success, Icons.check_circle_rounded)
               : locked ? const SizedBox.shrink(key: ValueKey('none'))
               : error != null ? _note(error!, AppColors.error, Icons.error_outline_rounded)
               : widget.message != null ? _note(widget.message!, AppColors.textSecondary, Icons.info_outline_rounded)
@@ -226,7 +226,7 @@ class CodePadState extends State<CodePad> with SingleTickerProviderStateMixin {
       builder: (_, child) => Transform.translate(
           offset: Offset(math.sin(_shake.value * math.pi * 6) * 12 * (1 - _shake.value), 0), child: child),
       child: Semantics(
-        label: tr('${code.length} of $n characters typed', '$n में से ${code.length} अक्षर'),
+        label: t('codePad.ofCharactersTyped', {'codeCount': code.length, 'n': n}),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           for (int i = 0; i < (dash ? 3 : n); i++) slot(i),
           if (dash) ...[
@@ -235,7 +235,7 @@ class CodePadState extends State<CodePad> with SingleTickerProviderStateMixin {
             for (int i = 3; i < 6; i++) slot(i),
           ],
           if (eye) SizedBox(width: 40, child: IconButton(
-            tooltip: reveal ? tr('Hide', 'छुपाएँ') : tr('Show', 'दिखाएँ'),
+            tooltip: reveal ? t('codePad.hide') : t('codePad.show'),
             onPressed: () => setState(() => reveal = !reveal),
             icon: Icon(reveal ? Icons.visibility_off_rounded : Icons.visibility_rounded, size: 20, color: AppColors.textSecondary),
           )),
@@ -268,7 +268,7 @@ class CodePadState extends State<CodePad> with SingleTickerProviderStateMixin {
       Widget k(String c) => _Key(label: c, width: kw, height: 56, big: true, onTap: () => _add(c));
       rows = [
         row([k('1'), k('2'), k('3')]), row([k('4'), k('5'), k('6')]), row([k('7'), k('8'), k('9')]),
-        row([_Key(label: tr('Clear', 'साफ़'), width: kw, height: 56, special: true, onTap: _clear), k('0'),
+        row([_Key(label: t('codePad.clear'), width: kw, height: 56, special: true, onTap: _clear), k('0'),
             _Key(icon: Icons.backspace_rounded, width: kw, height: 56, special: true, onTap: _back, onLongPress: _clear)]),
       ];
     } else {
@@ -280,7 +280,7 @@ class CodePadState extends State<CodePad> with SingleTickerProviderStateMixin {
         row([for (final c in _rows[0].split('')) k(c)]),
         row([for (final c in _rows[1].split('')) k(c)]),
         row([
-          _Key(label: tr('Clear', 'साफ़'), width: kw * 1.5 + gap / 2, height: 48, special: true, onTap: _clear),
+          _Key(label: t('codePad.clear'), width: kw * 1.5 + gap / 2, height: 48, special: true, onTap: _clear),
           for (final c in _rows[2].split('')) k(c),
           _Key(icon: Icons.backspace_rounded, width: kw * 1.5 + gap / 2, height: 48, special: true, onTap: _back, onLongPress: _clear),
         ]),
@@ -308,9 +308,8 @@ class CodePadState extends State<CodePad> with SingleTickerProviderStateMixin {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Icon(Icons.lock_clock_rounded, color: AppColors.error, size: 30),
             const SizedBox(height: 6),
-            Text(tr('Too many wrong tries', 'बहुत बार गलत'), style: Fonts.display(17)),
-            Text(tr('Try again in ${left < 60 ? '${left}s' : '${left ~/ 60}:${(left % 60).toString().padLeft(2, '0')}'}',
-                    '${left < 60 ? '$left सेकंड' : '${left ~/ 60}:${(left % 60).toString().padLeft(2, '0')}'} बाद फिर कोशिश करें'),
+            Text(t('codePad.tooManyWrongTries'), style: Fonts.display(17)),
+            Text(t('codePad.tryAgainIn', {'time': left < 60 ? t('codePad.seconds', {'n': left}) : '${left ~/ 60}:${(left % 60).toString().padLeft(2, '0')}'}),
                 style: Fonts.body(14, w: FontWeight.w800, color: AppColors.error)),
           ]),
         ))),
@@ -359,7 +358,7 @@ class _KeyState extends State<_Key> {
                   : Fonts.display(widget.big ? 26 : widget.height * 0.42, color: fg, height: 1)))),
     );
     return Semantics(
-      button: true, label: widget.label ?? tr('Delete', 'मिटाएँ'),
+      button: true, label: widget.label ?? t('common.delete'),
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
         child: GestureDetector(
@@ -425,7 +424,7 @@ Future<bool> verifyStudentCode(BuildContext context, String studentId) async {
     return true;
   }
   final ok = await Navigator.of(context, rootNavigator: true).push<bool>(MaterialPageRoute(
-      builder: (_) => _VerifyCode(studentId: studentId), settings: const RouteSettings(name: 'StudentCode')));
+      builder: (_) => _VerifyCode(studentId: studentId), settings: RouteSettings(name: t('codePad.studentcode'))));
   if (ok == true) s.markLastUser(studentId);
   return ok ?? false;
 }
@@ -446,16 +445,16 @@ class _VerifyCodeState extends State<_VerifyCode> {
     final st = s.studentById(widget.studentId);
     if (st == null) return const SizedBox.shrink();
     return PinScreen(
-      title: tr('Hi ${st.name}!', 'नमस्ते ${st.name}!'),
-      subtitle: tr('Type your secret code', 'अपना गुप्त कोड लिखो'),
+      title: t('codePad.hi', {'name': st.name}),
+      subtitle: t('codePad.typeYourSecretCode'),
       avatar: learnerAvatar(st.name, st.avatar, size: 76, ring: AppColors.primary),
       pad: CodePad(
         visible: true,
         lockedUntil: s.pinLockedUntil(widget.studentId),
         onComplete: (code) async => switch (s.checkStudentCode(widget.studentId, code)) {
           PinCheck.ok => null,
-          PinCheck.locked => tr('Too many wrong tries.', 'बहुत बार गलत।'),
-          PinCheck.wrong => tr('Not quite! Try again.', 'सही नहीं! फिर कोशिश करो।'),
+          PinCheck.locked => t('codePad.tooManyWrongTries2'),
+          PinCheck.wrong => t('codePad.notQuiteTryAgain'),
         },
         onAccepted: () {
           s.setRemembered(widget.studentId, remember);
@@ -465,14 +464,13 @@ class _VerifyCodeState extends State<_VerifyCode> {
       footer: Column(mainAxisSize: MainAxisSize.min, children: [
         RememberSwitch(
           value: remember, onChanged: (v) => setState(() => remember = v),
-          label: tr('Remember me on this phone', 'इस फ़ोन पर मुझे याद रखो'),
-          hint: tr('Next time, tap your picture and go straight in.', 'अगली बार अपनी फ़ोटो दबाओ और सीधे अंदर जाओ।'),
+          label: t('codePad.rememberMeOnThisPhone'),
+          hint: t('codePad.nextTimeTapYourPicture'),
         ),
         TextButton(
-          onPressed: () => showInfoDialog(context, tr('Forgot your code?', 'कोड भूल गए?'),
-              tr('Ask your mum, dad or teacher. They can see your code in the Parent Hub, under Children.',
-                  'अपने मम्मी, पापा या टीचर से पूछो। वे इसे अभिभावक केंद्र में बच्चे के नीचे देख सकते हैं।')),
-          child: Text(tr('Forgot your code?', 'कोड भूल गए?'), style: Fonts.body(14, w: FontWeight.w800, color: AppColors.primaryDark)),
+          onPressed: () => showInfoDialog(context, t('codePad.forgotYourCode'),
+              t('codePad.askYourMumDadOr')),
+          child: Text(t('codePad.forgotYourCode'), style: Fonts.body(14, w: FontWeight.w800, color: AppColors.primaryDark)),
         ),
       ]),
     );
@@ -517,18 +515,17 @@ Future<void> showStudentCode(BuildContext context, StudentAccount st, {String? t
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Rad.xl)),
-        title: Text(title ?? tr('${st.name}’s secret code', '${st.name} का गुप्त कोड'), textAlign: TextAlign.center, style: Fonts.display(21)),
+        title: Text(title ?? t('codePad.sSecretCode', {'name': st.name}), textAlign: TextAlign.center, style: Fonts.display(21)),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           learnerAvatar(st.name, st.avatar, size: 60),
           const SizedBox(height: Sp.md),
           StudentCodeChip(code: st.loginCode, big: true),
           const SizedBox(height: Sp.md),
-          Text(tr('Use it to open your profile. Keep it secret from your brothers and sisters!',
-                  'इससे अपनी प्रोफ़ाइल खोलो। इसे भाई-बहनों से छुपाकर रखो!'),
+          Text(t('codePad.useItToOpenYour'),
               textAlign: TextAlign.center, style: Fonts.body(14, color: AppColors.textSecondary)),
         ]),
         actions: [TextButton(onPressed: () => Navigator.of(ctx).pop(),
-            child: Text(tr('Got it!', 'समझ गया!'), style: Fonts.body(15, w: FontWeight.w800, color: AppColors.primary)))],
+            child: Text(t('codePad.gotIt'), style: Fonts.body(15, w: FontWeight.w800, color: AppColors.primary)))],
       ),
     );
 
@@ -541,7 +538,7 @@ class StudentCodeChip extends StatelessWidget {
   Widget build(BuildContext context) => Pressable(
         onTap: hidden ? null : () {
           Clipboard.setData(ClipboardData(text: StudentCodes.format(code)));
-          ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(tr('Code copied', 'कोड कॉपी हुआ'))));
+          ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(t('codePad.codeCopied'))));
         },
         child: Container(
           padding: EdgeInsets.symmetric(horizontal: big ? 20 : 10, vertical: big ? 10 : 4),

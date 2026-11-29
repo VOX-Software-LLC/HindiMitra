@@ -10,6 +10,7 @@ import '../../theme/palette.dart';
 import '../../widgets/common.dart';
 import '../../widgets/draw_canvas.dart';
 import '../../util/num_ext.dart';
+import '../../l10n.dart';
 
 class _Conjunct {
   final String character, romanized, pronunciation, exampleWord, exampleMeaning;
@@ -18,15 +19,15 @@ class _Conjunct {
 }
 
 const _conjuncts = <_Conjunct>[
-  _Conjunct('क्र', 'kra', ['क', '्', 'र'], 'kruh', 'क्रांति', 'Revolution'),
-  _Conjunct('प्र', 'pra', ['प', '्', 'र'], 'pruh', 'प्रसन्न', 'Happy'),
-  _Conjunct('त्र', 'tra', ['त', '्', 'र'], 'truh', 'त्रिमुख', 'Three-faced'),
-  _Conjunct('श्र', 'shra', ['श', '्', 'र'], 'shruh', 'श्रीमान', 'Sir / Mr.'),
-  _Conjunct('स्त', 'sta', ['स', '्', 'त'], 'stuh', 'स्तंभ', 'Pillar'),
-  _Conjunct('न्द', 'nda', ['न', '्', 'द'], 'nduh', 'नंद', 'Joy'),
-  _Conjunct('ग्र', 'gra', ['ग', '्', 'र'], 'gruh', 'ग्राम', 'Village'),
+  _Conjunct('क्र', 'kra', ['क', '्', 'र'], 'kruh', 'चक्र', 'Wheel'),
+  _Conjunct('प्र', 'pra', ['प', '्', 'र'], 'pruh', 'प्रकाश', 'Light'),
+  _Conjunct('त्र', 'tra', ['त', '्', 'र'], 'truh', 'त्रिशूल', 'Trident'),
+  _Conjunct('श्र', 'shra', ['श', '्', 'र'], 'shruh', 'श्रम', 'Hard work'),
+  _Conjunct('स्त', 'sta', ['स', '्', 'त'], 'stuh', 'नमस्ते', 'Hello'),
+  _Conjunct('न्द', 'nda', ['न', '्', 'द'], 'nduh', 'बन्दर', 'Monkey'),
+  _Conjunct('ग्र', 'gra', ['ग', '्', 'र'], 'gruh', 'ग्रह', 'Planet'),
   _Conjunct('ज्ञ', 'gya', ['ज', '्', 'ञ'], 'gyuh', 'ज्ञान', 'Knowledge'),
-  _Conjunct('क्ष', 'ksha', ['क', '्', 'ष'], 'kshuh', 'क्षत्रिय', 'Warrior'),
+  _Conjunct('क्ष', 'ksha', ['क', '्', 'ष'], 'kshuh', 'कक्षा', 'Classroom'),
 ];
 
 /// Tile colours for the parts of a conjunct: first letter, halant, second
@@ -117,7 +118,7 @@ class _ConjunctPracticeScreenState extends State<ConjunctPracticeScreen> {
         border: Border.all(color: border ?? AppColors.border), boxShadow: toyShadow(AppColors.toyShadowColor, 4));
 
     return scaffold(Column(children: [
-      HeaderBar(title: 'Conjunct Practice', subtitle: '${idx + 1}/${_conjuncts.length} conjuncts',
+      HeaderBar(title: t('conjunctPractice.conjunctPractice'), subtitle: t('conjunctPractice.conjuncts', {'value': idx + 1, 'conjunctsCount': _conjuncts.length}),
           onBack: () { if (!evaluated) Navigator.of(context).maybePop(); }),
       Expanded(child: SingleChildScrollView(
         padding: const EdgeInsets.all(Sp.md),
@@ -126,7 +127,7 @@ class _ConjunctPracticeScreenState extends State<ConjunctPracticeScreen> {
             width: double.infinity, margin: const EdgeInsets.only(bottom: Sp.lg), padding: const EdgeInsets.all(Sp.lg),
             decoration: card(),
             child: Column(children: [
-              Text('Write this conjunct:', style: Fonts.body(12, w: FontWeight.w600, color: AppColors.textSecondary)),
+              Text(t('conjunctPractice.writeThisConjunct'), style: Fonts.body(12, w: FontWeight.w600, color: AppColors.textSecondary)),
               const SizedBox(height: Sp.sm),
               Text(c.character, style: Fonts.hindi(80, color: AppColors.primary, height: 88 / 80)),
               const SizedBox(height: Sp.sm),
@@ -150,7 +151,7 @@ class _ConjunctPracticeScreenState extends State<ConjunctPracticeScreen> {
             decoration: card(),
             child: Column(children: [
               Align(alignment: Alignment.centerLeft, child: Padding(padding: const EdgeInsets.only(bottom: Sp.md),
-                  child: Text('Component Letters:', style: Fonts.body(14, w: FontWeight.w700, color: AppColors.textSecondary)))),
+                  child: Text(t('conjunctPractice.componentLetters'), style: Fonts.body(14, w: FontWeight.w700, color: AppColors.textSecondary)))),
               Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, spacing: Sp.sm, runSpacing: Sp.sm, children: [
                 for (int i = 0; i < c.components.length; i++) ...[
                   if (i > 0) Text('+', style: Fonts.display(22, color: AppColors.textSecondary)),
@@ -166,7 +167,7 @@ class _ConjunctPracticeScreenState extends State<ConjunctPracticeScreen> {
             width: double.infinity, margin: const EdgeInsets.only(bottom: Sp.lg), padding: const EdgeInsets.all(Sp.lg),
             decoration: card(bg: const Color(0xFFE8F5E9), border: const Color(0xFFA5D6A7)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('EXAMPLE WORD', style: Fonts.body(12, w: FontWeight.w800, color: const Color(0xFF2E7D32)).copyWith(letterSpacing: 0.5)),
+              Text(t('conjunctPractice.exampleWord'), style: Fonts.body(12, w: FontWeight.w800, color: const Color(0xFF2E7D32)).copyWith(letterSpacing: 0.5)),
               const SizedBox(height: Sp.sm),
               Row(children: [
                 Expanded(child: Text(c.exampleWord, style: Fonts.hindi(36, color: const Color(0xFF1B5E20), height: 1.3))),
@@ -191,7 +192,7 @@ class _ConjunctPracticeScreenState extends State<ConjunctPracticeScreen> {
   Widget _drawing(double size) {
     return Padding(padding: const EdgeInsets.symmetric(vertical: Sp.lg), child: Column(children: [
       Padding(padding: const EdgeInsets.only(bottom: Sp.md),
-          child: Text('Now you try!', style: Fonts.body(16, w: FontWeight.w600, color: AppColors.textSecondary))),
+          child: Text(t('conjunctPractice.nowYouTry'), style: Fonts.body(16, w: FontWeight.w600, color: AppColors.textSecondary))),
       SimpleCanvas(controller: draw, size: size, strokeWidth: 5, radius: Rad.lg),
       const SizedBox(height: Sp.md),
       AnimatedBuilder(animation: draw, builder: (_, __) {
@@ -205,7 +206,7 @@ class _ConjunctPracticeScreenState extends State<ConjunctPracticeScreen> {
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Icon(Icons.delete_outline, size: 20, color: empty ? AppColors.disabled : AppColors.error),
                 const SizedBox(width: Sp.xs),
-                Text('Clear', style: Fonts.body(16, w: FontWeight.w700, color: empty ? AppColors.disabled : AppColors.textSecondary)),
+                Text(t('common.clear'), style: Fonts.body(16, w: FontWeight.w700, color: empty ? AppColors.disabled : AppColors.textSecondary)),
               ]),
             ),
           )),
@@ -218,7 +219,7 @@ class _ConjunctPracticeScreenState extends State<ConjunctPracticeScreen> {
                   border: Border.all(color: AppColors.success, width: 2), boxShadow: toyShadow(const Color(0xFF2E8B57), 6)),
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 const Icon(Icons.check, size: 20, color: Colors.white), const SizedBox(width: Sp.xs),
-                Text('Submit', style: Fonts.body(16, w: FontWeight.w800, color: AppColors.textOnPrimary)),
+                Text(t('common.submit'), style: Fonts.body(16, w: FontWeight.w800, color: AppColors.textOnPrimary)),
               ]),
             ),
           ))),
@@ -233,12 +234,12 @@ class _ConjunctPracticeScreenState extends State<ConjunctPracticeScreen> {
           decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(Rad.xl),
               border: Border.all(color: AppColors.border), boxShadow: toyShadow(AppColors.toyShadowColor, 4)),
           child: Column(children: [
-            Text(earned >= 2 ? 'Great attempt!' : 'Good try!', style: Fonts.display(20)),
+            Text(earned >= 2 ? t('conjunctPractice.greatAttempt') : t('conjunctPractice.goodTry'), style: Fonts.display(20)),
             const SizedBox(height: Sp.sm),
             StarRating(stars: earned, size: 40),
-            Text('${result?.accuracy ?? 0}% match', style: Fonts.display(18, color: AppColors.primaryDark)),
+            Text(t('conjunctPractice.match', {'value': result?.accuracy ?? 0}), style: Fonts.display(18, color: AppColors.primaryDark)),
             Padding(padding: const EdgeInsets.only(top: Sp.sm), child: Text(
-                earned >= 2 ? 'You captured the conjunct well!' : 'Keep practicing this combination.',
+                earned >= 2 ? t('conjunctPractice.youCapturedTheConjunctWell') : t('conjunctPractice.keepPracticingThisCombination'),
                 textAlign: TextAlign.center, style: Fonts.body(16, color: AppColors.textSecondary))),
             if (result != null) Padding(padding: const EdgeInsets.only(top: Sp.md), child: ScoreBreakdown(result!)),
           ]),
@@ -249,7 +250,7 @@ class _ConjunctPracticeScreenState extends State<ConjunctPracticeScreen> {
             padding: const EdgeInsets.symmetric(horizontal: Sp.xl, vertical: Sp.md),
             decoration: BoxDecoration(gradient: toneGradient(AppColors.primary), borderRadius: BorderRadius.circular(9999), boxShadow: toyShadow(AppColors.primaryDark, 6)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Text(idx < _conjuncts.length - 1 ? 'Next Conjunct' : 'Finish', style: Fonts.body(16, w: FontWeight.w800, color: AppColors.textOnPrimary)),
+              Text(idx < _conjuncts.length - 1 ? t('conjunctPractice.nextConjunct') : t('common.finish'), style: Fonts.body(16, w: FontWeight.w800, color: AppColors.textOnPrimary)),
               const SizedBox(width: Sp.sm),
               const Icon(Icons.arrow_forward, size: 18, color: Colors.white),
             ]),
@@ -261,13 +262,13 @@ class _ConjunctPracticeScreenState extends State<ConjunctPracticeScreen> {
     final accuracy = correct / _conjuncts.length * 100;
     final st = accuracy >= 80 ? 3 : accuracy >= 60 ? 2 : accuracy >= 40 ? 1 : 0;
     return Column(children: [
-      HeaderBar(title: 'Practice Complete', onBack: () => Navigator.of(context).maybePop()),
+      HeaderBar(title: t('conjunctPractice.practiceComplete'), onBack: () => Navigator.of(context).maybePop()),
       Expanded(child: SessionCompleteCard(
         emoji: accuracy >= 80 ? '🎉' : accuracy >= 60 ? '👏' : '🎯',
-        title: 'All Conjuncts Practiced!', stars: st,
-        stats: [('$correct/${_conjuncts.length}', 'Completed'), ('${accuracy.round()}%', 'Accuracy')],
-        message: 'Conjunct consonants are challenging! Great effort practicing these combinations.',
-        retryLabel: 'Practice Again', onRetry: _retry, onDone: () => Navigator.of(context).maybePop(),
+        title: t('conjunctPractice.allConjunctsPracticed'), stars: st,
+        stats: [('$correct/${_conjuncts.length}', t('conjunctPractice.completed')), ('${accuracy.round()}%', t('common.accuracy'))],
+        message: t('conjunctPractice.conjunctConsonantsAreChallengingGreat'),
+        retryLabel: t('conjunctPractice.practiceAgain'), onRetry: _retry, onDone: () => Navigator.of(context).maybePop(),
       )),
     ]);
   }

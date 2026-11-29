@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../data/accounts.dart';
-import '../l10n.dart';
 import '../routes.dart';
 import 'accounts/code_pad.dart';
 import '../services/feedback.dart';
@@ -9,17 +8,18 @@ import '../store/app_store.dart';
 import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 import '../widgets/toy_button.dart';
+import '../l10n.dart';
 
-const _roles = [
-  ('student', '🎓', 'I want to learn Hindi', 'Practice reading, writing & speaking'),
-  ('parent', '👨‍👩‍👧', "I'm setting up for my child", 'Monitor progress & set goals'),
-  ('teacher', '👩‍🏫', "I'm a teacher", 'Manage students & track classroom'),
+final _roles = [
+  ('student', '🎓', t('onboarding.iWantToLearnHindi'), t('onboarding.practiceReadingWritingSpeaking')),
+  ('parent', '👨‍👩‍👧', t('onboarding.iMSettingUpFor'), t('onboarding.monitorProgressSetGoals')),
+  ('teacher', '👩‍🏫', t('onboarding.iMATeacher'), t('onboarding.manageStudentsTrackClassroom')),
 ];
-const _goals = [
-  ('casual', 5, '5 min / day', '🌱', 'Casual — Just getting started'),
-  ('regular', 10, '10 min / day', '🌿', 'Regular — Steady progress'),
-  ('serious', 15, '15 min / day', '🌳', 'Serious — Fast learner'),
-  ('intense', 20, '20 min / day', '🔥', 'Intense — Dedicated student'),
+List<(String, int, String, String, String)> get _goals => [
+  ('casual', 5, t('onboarding.n5MinDay'), '🌱', t('onboarding.casualJustGettingStarted')),
+  ('regular', 10, t('onboarding.n10MinDay'), '🌿', t('onboarding.regularSteadyProgress')),
+  ('serious', 15, t('onboarding.n15MinDay'), '🌳', t('onboarding.seriousFastLearner')),
+  ('intense', 20, t('onboarding.n20MinDay'), '🔥', t('onboarding.intenseDedicatedStudent')),
 ];
 
 class OnboardingScreen extends StatefulWidget {
@@ -50,14 +50,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
   Future<void> _finish() async {
     hapticSuccess();
     final s = context.read<AppStore>();
-    final name = nameCtrl.text.trim().isEmpty ? 'Student' : nameCtrl.text.trim();
+    final name = nameCtrl.text.trim().isEmpty ? t('common.student') : nameCtrl.text.trim();
     final g = _goals.firstWhere((x) => x.$1 == selectedGoal);
     final age = role == 'parent' ? 'kid-7-10' : 'adult';
     // The learner's code opens their profile from "Who's using?" next time.
     final st = s.student;
     if (st != null) {
       await showStudentCode(context, StudentAccount.fromJson({...st.toJson(), 'name': name}),
-          title: tr('Your secret code, $name!', '$name, तुम्हारा गुप्त कोड!'));
+          title: t('onboarding.yourSecretCode', {'name': name}));
       if (!mounted) return;
     }
     s.completeOnboarding(name, age, role, goal: (g.$2 / 3).ceil());
@@ -154,26 +154,26 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
         return Column(children: [
           _mascot(104),
           const SizedBox(height: Sp.md),
-          Text('HindiMitra', style: Fonts.display(44)),
-          Text('हिंदी सीखो', style: Fonts.hindi(30, color: AppColors.primary, height: 1.3)),
+          Text(t('common.hindimitra'), style: Fonts.display(44)),
+          Text(t('onboarding.hindiiSiikho'), style: Fonts.hindi(30, color: AppColors.primary, height: 1.3)),
           const SizedBox(height: Sp.sm),
-          Text('Learn Hindi the fun way', textAlign: TextAlign.center,
+          Text(t('onboarding.learnHindiTheFunWay'), textAlign: TextAlign.center,
               style: Fonts.body(18, color: AppColors.textSecondary, w: FontWeight.w500)),
           const SizedBox(height: Sp.xxl),
-          ToyButton(label: 'GET STARTED', size: ToySize.lg, fullWidth: true, onPressed: () => setState(() => step = 1)),
+          ToyButton(label: t('onboarding.getStarted'), size: ToySize.lg, fullWidth: true, onPressed: () => setState(() => step = 1)),
           const SizedBox(height: Sp.md),
           // A child whose parent already uses HindiMitra pairs this device with a code.
-          ToyButton(label: 'I HAVE A CODE FROM MY PARENT', variant: ToyVariant.outline, fullWidth: true,
+          ToyButton(label: t('onboarding.iHaveACodeFrom'), variant: ToyVariant.outline, fullWidth: true,
               onPressed: () => openScreen(context, 'PairDevice')),
         ]);
       case 1:
         return Column(children: [
-          _title('How will you use HindiMitra?'),
+          _title(t('onboarding.howWillYouUseHindimitra')),
           for (final r in _roles)
             _optionCard(selected: role == r.$1, emoji: r.$2, label: r.$3, desc: r.$4,
                 onTap: () => setState(() => role = r.$1)),
           const SizedBox(height: Sp.md),
-          ToyButton(label: 'CONTINUE', size: ToySize.lg, fullWidth: true,
+          ToyButton(label: t('onboarding.continue'), size: ToySize.lg, fullWidth: true,
               onPressed: role == null ? null : () => setState(() => step = 2)),
         ]);
       case 2:
@@ -181,8 +181,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
         return Column(children: [
           _mascot(56),
           const SizedBox(height: Sp.md),
-          _title(role == 'parent' ? "What's your child's name?" : "What's your name?",
-              role == 'parent' ? "We'll personalize lessons for them" : 'So we can personalize your experience'),
+          _title(role == 'parent' ? t('onboarding.whatSYourChildS') : t('onboarding.whatSYourName'),
+              role == 'parent' ? t('onboarding.weLlPersonalizeLessonsFor') : t('onboarding.soWeCanPersonalizeYour')),
           TextField(
             controller: nameCtrl, autofocus: true, maxLength: 20, textAlign: TextAlign.center,
             textCapitalization: TextCapitalization.words,
@@ -190,7 +190,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
             style: Fonts.body(20, w: FontWeight.w600),
             decoration: InputDecoration(
               counterText: '', filled: true, fillColor: AppColors.surface,
-              hintText: role == 'parent' ? "Child's name" : 'Your name',
+              hintText: role == 'parent' ? t('onboarding.childSName') : t('onboarding.yourName'),
               hintStyle: Fonts.body(20, color: AppColors.textSecondary, w: FontWeight.w600),
               contentPadding: const EdgeInsets.symmetric(horizontal: Sp.lg, vertical: Sp.md),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(Rad.lg),
@@ -215,26 +215,26 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
                 const Text('🦜', style: TextStyle(fontSize: 32)),
                 const SizedBox(width: Sp.md),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('नमस्ते, $name! 🙏', style: Fonts.hindi(22, height: 1.4)),
-                  Text('Nice to meet you!', style: Fonts.body(12, color: AppColors.textSecondary, w: FontWeight.w500)),
+                  Text(t('onboarding.namaste', {'name': name}), style: Fonts.hindi(22, height: 1.4)),
+                  Text(t('onboarding.niceToMeetYou'), style: Fonts.body(12, color: AppColors.textSecondary, w: FontWeight.w500)),
                 ])),
               ]),
             ),
-          ToyButton(label: name.isNotEmpty ? 'CONTINUE' : 'SKIP', size: ToySize.lg, fullWidth: true,
+          ToyButton(label: name.isNotEmpty ? t('onboarding.continue') : t('onboarding.skip'), size: ToySize.lg, fullWidth: true,
               onPressed: () => setState(() => step = 3)),
         ]);
       default:
         return Column(children: [
-          _title('Set a daily goal', 'Consistent practice is the key to learning!'),
+          _title(t('onboarding.setADailyGoal'), t('onboarding.consistentPracticeIsTheKey')),
           for (final g in _goals)
             _optionCard(selected: selectedGoal == g.$1, emoji: g.$4, label: g.$3, desc: g.$5,
                 emojiSize: 26, onTap: () => setState(() => selectedGoal = g.$1)),
           Padding(
             padding: const EdgeInsets.only(bottom: Sp.xl),
-            child: Text('You can change this later in Settings',
+            child: Text(t('onboarding.youCanChangeThisLater'),
                 style: Fonts.body(12, color: AppColors.textSecondary, w: FontWeight.w500)),
           ),
-          ToyButton(label: 'START LEARNING', variant: ToyVariant.success, size: ToySize.lg,
+          ToyButton(label: t('onboarding.startLearning'), variant: ToyVariant.success, size: ToySize.lg,
               fullWidth: true, onPressed: _finish),
         ]);
     }

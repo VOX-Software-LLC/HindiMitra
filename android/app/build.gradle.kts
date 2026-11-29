@@ -1,7 +1,7 @@
 
 plugins {
     id("com.android.application")
-    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
+    id("org.jetbrains.kotlin.android")
     id("dev.flutter.flutter-gradle-plugin")
 }
 
@@ -26,7 +26,6 @@ android {
 
     buildTypes {
         release {
-            // Using debug signing for development.
             signingConfig = signingConfigs.getByName("debug")
         }
     }

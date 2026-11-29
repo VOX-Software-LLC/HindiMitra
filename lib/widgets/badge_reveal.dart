@@ -3,6 +3,7 @@ import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 import 'icons.dart';
 import '../util/num_ext.dart';
+import '../l10n.dart';
 
 class BadgeInfo {
   final String id, name, hindiName, description, icon;
@@ -68,9 +69,9 @@ class _BadgeRevealState extends State<BadgeReveal> with SingleTickerProviderStat
         color: const Color(0xB3000000), padding: const EdgeInsets.all(Sp.xl), alignment: Alignment.center,
         child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 320), child: Column(mainAxisSize: MainAxisSize.min, children: [
           Opacity(opacity: text, child: Transform.translate(offset: Offset(0, textY), child: Column(children: [
-            Text('Badge Unlocked!', textAlign: TextAlign.center, style: Fonts.display(24, color: AppColors.starGold)),
+            Text(t('badgeReveal.badgeUnlocked'), textAlign: TextAlign.center, style: Fonts.display(24, color: AppColors.starGold)),
             const SizedBox(height: 2),
-            Opacity(opacity: 0.8, child: Text('बैज अनलॉक!', textAlign: TextAlign.center, style: Fonts.body(16, color: AppColors.starGold))),
+            Opacity(opacity: 0.8, child: Text(t('badgeReveal.baijaAnalk'), textAlign: TextAlign.center, style: Fonts.body(16, color: AppColors.starGold))),
             const SizedBox(height: Sp.xl),
           ]))),
           SizedBox(width: 140, height: 140, child: Stack(alignment: Alignment.center, children: [
@@ -97,7 +98,7 @@ class _BadgeRevealState extends State<BadgeReveal> with SingleTickerProviderStat
             child: Container(
               padding: const EdgeInsets.symmetric(vertical: Sp.md, horizontal: Sp.xxl),
               decoration: BoxDecoration(color: b.color, borderRadius: BorderRadius.circular(9999)),
-              child: Text('Awesome!', style: Fonts.body(18, w: FontWeight.w700, color: Colors.white)),
+              child: Text(t('badgeReveal.awesome'), style: Fonts.body(18, w: FontWeight.w700, color: Colors.white)),
             ),
           ))),
         ])),

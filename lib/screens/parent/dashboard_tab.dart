@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../data/parent_hub.dart';
-import '../../l10n.dart';
 import '../../store/app_store.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/palette.dart';
@@ -18,6 +17,7 @@ import 'hub_widgets.dart';
 import 'parent_shell.dart';
 import 'skill_analytics_screen.dart';
 import 'weekly_summary_screen.dart';
+import '../../l10n.dart';
 
 /// Parent Hub home: greeting, child picker, the child's headline figures,
 /// progress by skill, quick actions, open assignments and recent wins.
@@ -32,7 +32,7 @@ class DashboardTab extends StatelessWidget {
     final kids = hubChildren(s, scope.parentId);
     final i = selectedInsights(context);
     final hour = DateTime.now().hour;
-    final greet = hour < 12 ? tr('Good morning', 'सुप्रभात') : hour < 17 ? tr('Good afternoon', 'नमस्ते') : tr('Good evening', 'शुभ संध्या');
+    final greet = hour < 12 ? t('dashboardTab.goodMorning') : hour < 17 ? t('dashboardTab.goodAfternoon') : t('dashboardTab.goodEvening');
 
     return HubTabBody(children: [
       // Greeting + lock.
@@ -46,16 +46,16 @@ class DashboardTab extends StatelessWidget {
           Text('$greet 👋', style: Fonts.body(13, w: FontWeight.w700, color: AppColors.textSecondary)),
           Text(parent.name.split(' ').first, maxLines: 1, overflow: TextOverflow.ellipsis,
               style: Fonts.display(22, height: 1.15)),
-          Text(tr('Parent Hub', 'अभिभावक केंद्र'), style: Fonts.body(12, w: FontWeight.w800, color: AppColors.success)),
+          Text(t('common.parentHub'), style: Fonts.body(12, w: FontWeight.w800, color: AppColors.success)),
         ])),
-        Tooltip(message: tr('Lock and return to the app', 'लॉक करके ऐप पर लौटें'), child: SoftPill(
-            icon: Icons.lock_rounded, label: tr('Lock', 'लॉक'), onTap: () => lockParentHub(context))),
+        Tooltip(message: t('dashboardTab.lockAndReturnToThe'), child: SoftPill(
+            icon: Icons.lock_rounded, label: t('dashboardTab.lock'), onTap: () => lockParentHub(context))),
       ]),
       const SizedBox(height: Sp.md),
       if (i == null) ...[
-        EmptyState(emoji: '👧', title: tr('Add your first child', 'पहला बच्चा जोड़ें'),
-            message: tr('Each child gets their own progress, homework and reports.', 'हर बच्चे की अपनी प्रगति, होमवर्क और रिपोर्ट होती है।'),
-            actionLabel: tr('Add child', 'बच्चा जोड़ें'), onAction: () => showChildEditor(context)),
+        EmptyState(emoji: '👧', title: t('dashboardTab.addYourFirstChild'),
+            message: t('dashboardTab.eachChildGetsTheirOwn'),
+            actionLabel: t('common.addChild'), onAction: () => showChildEditor(context)),
       ] else ...[
         ChildSelector(kids: kids, selected: i.student.id, onSelect: (id) => scope.selected.value = id,
             onAdd: () => showChildEditor(context)),
@@ -63,75 +63,75 @@ class DashboardTab extends StatelessWidget {
         _ChildHero(i: i),
         const SizedBox(height: Sp.md),
         HubGrid(children: [
-          KpiTile(icon: Icons.star_rounded, color: AppColors.starGold, value: '${i.stars}', label: tr('Total stars', 'कुल सितारे'),
+          KpiTile(icon: Icons.star_rounded, color: AppColors.starGold, value: '${i.stars}', label: t('dashboardTab.totalStars'),
               onTap: () => pushHub(context, const AchievementsScreen())),
           KpiTile(icon: Icons.local_fire_department_rounded, color: AppColors.primary, value: '${i.streak}',
-              label: tr('Day streak', 'लगातार दिन'), note: tr('Best ${i.v.longestStreak}', 'सबसे ज़्यादा ${i.v.longestStreak}')),
+              label: t('dashboardTab.dayStreak'), note: t('dashboardTab.best', {'longestStreak': i.v.longestStreak})),
           KpiTile(icon: Icons.translate_rounded, color: AppColors.secondary, value: '${i.mastered}/${i.totalLetters}',
-              label: tr('Letters learned', 'अक्षर सीखे'), onTap: () => pushHub(context, const SkillAnalyticsScreen())),
+              label: t('dashboardTab.lettersLearned'), onTap: () => pushHub(context, const SkillAnalyticsScreen())),
           KpiTile(icon: Icons.track_changes_rounded, color: AppColors.success,
-              value: i.writingAccuracy == null ? '—' : '${i.writingAccuracy}%', label: tr('Writing accuracy', 'लेखन सटीकता'),
-              note: tr(bandOf(i.writingAccuracy).label, bandOf(i.writingAccuracy).hindi),
+              value: i.writingAccuracy == null ? '—' : '${i.writingAccuracy}%', label: t('common.writingAccuracy'),
+              note: localized(bandOf(i.writingAccuracy).label, bandOf(i.writingAccuracy).hindi),
               onTap: () => pushHub(context, const SkillAnalyticsScreen())),
         ]),
-        HubSection(tr('Quick actions', 'जल्दी करें')),
+        HubSection(t('dashboardTab.quickActions')),
         HubGrid(children: [
-          QuickAction(icon: Icons.insights_rounded, label: tr('View progress', 'प्रगति देखें'), color: const Color(0xFF4FB2E6),
+          QuickAction(icon: Icons.insights_rounded, label: t('dashboardTab.viewProgress'), color: const Color(0xFF4FB2E6),
               onTap: () => pushHub(context, const ChildAnalyticsScreen())),
-          QuickAction(icon: Icons.add_task_rounded, label: tr('Assign activity', 'काम दें'), color: AppColors.primary,
+          QuickAction(icon: Icons.add_task_rounded, label: t('common.assignActivity'), color: AppColors.primary,
               onTap: () => pushHub(context, AssignActivityScreen(childId: i.student.id))),
-          QuickAction(icon: Icons.menu_book_rounded, label: tr('Homework', 'होमवर्क'), color: AppColors.success,
+          QuickAction(icon: Icons.menu_book_rounded, label: t('common.homework'), color: AppColors.success,
               onTap: () => ParentShell.of(context)?.goTo(2)),
-          QuickAction(icon: Icons.emoji_events_rounded, label: tr('Challenges', 'चुनौतियाँ'), color: AppColors.secondary,
+          QuickAction(icon: Icons.emoji_events_rounded, label: t('dashboardTab.challenges'), color: AppColors.secondary,
               onTap: () => pushHub(context, const ChallengesScreen())),
         ]),
-        HubSection(tr('Learning progress', 'सीखने की प्रगति'), action: SoftPill(label: tr('Details', 'विवरण'),
+        HubSection(t('dashboardTab.learningProgress'), action: SoftPill(label: t('dashboardTab.details'),
             icon: Icons.chevron_right_rounded, onTap: () => pushHub(context, const ChildAnalyticsScreen()))),
         ToyCard(child: Column(children: [
-          ProgressRow(label: tr('Letters mastered', 'अक्षर पक्के'), value: '${i.mastered}/${i.totalLetters}',
+          ProgressRow(label: t('dashboardTab.lettersMastered'), value: '${i.mastered}/${i.totalLetters}',
               fraction: i.mastered / i.totalLetters, color: AppColors.secondary,
               leading: const Text('अ', style: TextStyle(fontSize: 18))),
           for (final c in hubCategories) ProgressRow(
-            label: tr(c.label, c.hindi), value: '${i.categoryProgress(c.id) ?? 0}%',
+            label: localized(c.label, c.hindi), value: '${i.categoryProgress(c.id) ?? 0}%',
             fraction: (i.categoryProgress(c.id) ?? 0) / 100, color: c.color,
             leading: Text(c.emoji, style: const TextStyle(fontSize: 18)),
           ),
         ])),
-        HubSection(tr('This week', 'इस हफ़्ते'), action: SoftPill(label: tr('Weekly summary', 'साप्ताहिक सारांश'),
+        HubSection(t('dashboardTab.thisWeek'), action: SoftPill(label: t('common.weeklySummary'),
             icon: Icons.chevron_right_rounded, onTap: () => pushHub(context, const WeeklySummaryScreen()))),
         ChartCard(
-          title: tr('Daily practice', 'रोज़ का अभ्यास'),
-          caption: tr('Activities finished each day', 'हर दिन पूरी गतिविधियाँ'),
+          title: t('dashboardTab.dailyPractice'),
+          caption: t('dashboardTab.activitiesFinishedEachDay'),
           child: Builder(builder: (_) {
             final days = i.lastDays(7);
             return HubBarChart(values: [for (final d in days) d.practices.toDouble()],
-                labels: [for (final d in days) _weekday(d.date)], format: (v) => tr('${v.round()} activities', '${v.round()} गतिविधियाँ'));
+                labels: [for (final d in days) _weekday(d.date)], format: (v) => t('dashboardTab.activities', {'value': v.round()}));
           }),
         ),
         if (i.weakAreas.isNotEmpty) ...[
-          HubSection(tr('Needs attention', 'ध्यान दें'), action: SoftPill(label: tr('Skills', 'कौशल'),
+          HubSection(t('common.needsAttention'), action: SoftPill(label: t('common.skills'),
               icon: Icons.chevron_right_rounded, onTap: () => pushHub(context, const SkillAnalyticsScreen()))),
           for (final w in i.weakAreas.take(2)) WeakAreaTile(w, childId: i.student.id),
         ],
-        HubSection(tr('Pending assignments', 'बाकी काम'), action: SoftPill(label: tr('All', 'सभी'),
+        HubSection(t('dashboardTab.pendingAssignments'), action: SoftPill(label: t('dashboardTab.all'),
             icon: Icons.chevron_right_rounded, onTap: () => ParentShell.of(context)?.goTo(2))),
         Builder(builder: (_) {
           final open = i.homework.where((h) => !h.done).toList();
           if (open.isEmpty) {
-            return EmptyState(emoji: '📭', title: tr('Nothing pending', 'कुछ बाकी नहीं'),
-                message: tr('${i.student.name} has no open assignments.', '${i.student.name} के पास कोई काम बाकी नहीं।'),
-                actionLabel: tr('Assign activity', 'काम दें'),
+            return EmptyState(emoji: '📭', title: t('dashboardTab.nothingPending'),
+                message: t('dashboardTab.hasNoOpenAssignments', {'name': i.student.name}),
+                actionLabel: t('common.assignActivity'),
                 onAction: () => pushHub(context, AssignActivityScreen(childId: i.student.id)));
           }
           return Column(children: [for (final h in open.take(3)) AssignmentCard(h, showChild: false)]);
         }),
-        HubSection(tr('Recent achievements', 'हाल की उपलब्धियाँ'), action: SoftPill(label: tr('All', 'सभी'),
+        HubSection(t('dashboardTab.recentAchievements'), action: SoftPill(label: t('dashboardTab.all'),
             icon: Icons.chevron_right_rounded, onTap: () => pushHub(context, const AchievementsScreen()))),
         Builder(builder: (_) {
           final ev = achievementEvents(i).take(4).toList();
           if (ev.isEmpty) {
-            return EmptyState(emoji: '🌱', title: tr('First wins are coming', 'पहली जीत आने वाली है'),
-                message: tr('Achievements appear here as ${i.student.name} learns.', '${i.student.name} के सीखने पर उपलब्धियाँ यहाँ दिखेंगी।'));
+            return EmptyState(emoji: '🌱', title: t('dashboardTab.firstWinsAreComing'),
+                message: t('dashboardTab.achievementsAppearHereAsLearns', {'name': i.student.name}));
           }
           return ToyCard(child: Column(children: [for (final e in ev) AchievementRow(e)]));
         }),
@@ -140,8 +140,8 @@ class DashboardTab extends StatelessWidget {
   }
 }
 
-String _weekday(DateTime d) => tr(const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][d.weekday - 1],
-    const ['सोम', 'मंगल', 'बुध', 'गुरु', 'शुक्र', 'शनि', 'रवि'][d.weekday - 1]);
+String _weekday(DateTime d) => [t('dashboardTab.mon'), t('dashboardTab.tue'), t('dashboardTab.wed'), t('dashboardTab.thu'),
+    t('dashboardTab.fri'), t('dashboardTab.sat'), t('dashboardTab.sun')][d.weekday - 1];
 
 /// Short day name for chart labels.
 String weekdayLabel(DateTime d) => _weekday(d);
@@ -187,7 +187,7 @@ class _ChildHero extends StatelessWidget {
             ProgressRing(value: i.overallProgress / 100, size: 76, stroke: 8, color: Colors.white,
                 center: Column(mainAxisSize: MainAxisSize.min, children: [
                   Text('${i.overallProgress}%', style: Fonts.display(19, color: AppColors.textOnPrimary, height: 1)),
-                  Text(tr('overall', 'कुल'), style: Fonts.body(10.5, w: FontWeight.w800, color: AppColors.textOnPrimary.withOpacity(0.9))),
+                  Text(t('dashboardTab.overall'), style: Fonts.body(10.5, w: FontWeight.w800, color: AppColors.textOnPrimary.withOpacity(0.9))),
                 ])),
           ]),
         ]),

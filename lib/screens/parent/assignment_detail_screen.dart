@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import '../../data/accounts.dart';
 import '../../data/models.dart';
 import '../../data/parent_hub.dart';
-import '../../l10n.dart';
 import '../../store/app_store.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/palette.dart';
@@ -13,6 +12,7 @@ import '../accounts/account_widgets.dart';
 import 'assign_activity_screen.dart';
 import 'assignment_widgets.dart';
 import 'hub_widgets.dart';
+import '../../l10n.dart';
 
 /// One assignment in full: progress, every attempt (with the child's
 /// handwriting for letter work), the score trend and parent feedback.
@@ -25,8 +25,8 @@ class AssignmentDetailScreen extends StatelessWidget {
     final s = context.watch<AppStore>();
     final h = s.homeworkById(homeworkId);
     if (h == null) {
-      return HubPage(title: tr('Assignment', 'काम'), body: EmptyState(emoji: '🗑️', title: tr('Assignment removed', 'काम हटा दिया गया'),
-          message: tr('This assignment no longer exists.', 'यह काम अब मौजूद नहीं है।')));
+      return HubPage(title: t('assignmentDetail.assignment'), body: EmptyState(emoji: '🗑️', title: t('assignmentDetail.assignmentRemoved'),
+          message: t('assignmentDetail.thisAssignmentNoLongerExists')));
     }
     final st = s.studentById(h.studentId);
     final cat = hubCategory(homeworkCategory(h));
@@ -36,7 +36,7 @@ class AssignmentDetailScreen extends StatelessWidget {
     final remaining = (h.goal - h.progress).clamp(0, h.goal);
 
     return HubPage(
-      title: tr('Assignment', 'काम'), subtitle: st?.name,
+      title: t('assignmentDetail.assignment'), subtitle: st?.name,
       action: AssignmentMenu(h, onDeleted: () => Navigator.of(context).maybePop()),
       body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         // Summary.
@@ -48,11 +48,11 @@ class AssignmentDetailScreen extends StatelessWidget {
           child: Row(children: [
             ProgressRing(value: h.fraction, size: 88, color: status.color, center: Column(mainAxisSize: MainAxisSize.min, children: [
               Text('${h.progress.clamp(0, h.goal)}/${h.goal}', style: Fonts.display(20, height: 1)),
-              Text(tr('done', 'पूरे'), style: Fonts.body(11, w: FontWeight.w800, color: AppColors.textSecondary)),
+              Text(t('assignmentDetail.done'), style: Fonts.body(11, w: FontWeight.w800, color: AppColors.textSecondary)),
             ])),
             const SizedBox(width: Sp.md),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${cat.emoji}  ${tr(cat.label, cat.hindi)} · ${difficultyLabel(h.difficulty)}',
+              Text('${cat.emoji}  ${localized(cat.label, cat.hindi)} · ${difficultyLabel(h.difficulty)}',
                   style: Fonts.body(12.5, w: FontWeight.w800, color: AppColors.textSecondary)),
               const SizedBox(height: 2),
               Text(h.title, style: Fonts.display(20, height: 1.2)),
@@ -70,32 +70,31 @@ class AssignmentDetailScreen extends StatelessWidget {
         ),
         const SizedBox(height: Sp.md),
         HubGrid(children: [
-          KpiTile(icon: Icons.check_circle_rounded, color: AppColors.success, value: '${h.progress.clamp(0, h.goal)}', label: tr('Completed', 'पूरे')),
-          KpiTile(icon: Icons.hourglass_bottom_rounded, color: AppColors.primary, value: '$remaining', label: tr('Remaining', 'बाकी')),
+          KpiTile(icon: Icons.check_circle_rounded, color: AppColors.success, value: '${h.progress.clamp(0, h.goal)}', label: t('assignmentDetail.completed')),
+          KpiTile(icon: Icons.hourglass_bottom_rounded, color: AppColors.primary, value: '$remaining', label: t('assignmentDetail.remaining')),
           KpiTile(icon: Icons.track_changes_rounded, color: AppColors.secondary, value: h.accuracy == null ? '—' : '${h.accuracy}%',
-              label: tr('Avg accuracy', 'औसत सटीकता')),
-          KpiTile(icon: Icons.timer_outlined, color: const Color(0xFF4FB2E6), value: formatDuration(h.secondsSpent), label: tr('Time spent', 'लगा समय')),
+              label: t('assignmentDetail.avgAccuracy')),
+          KpiTile(icon: Icons.timer_outlined, color: const Color(0xFF4FB2E6), value: formatDuration(h.secondsSpent), label: t('assignmentDetail.timeSpent')),
         ]),
         if (h.done) Padding(
           padding: const EdgeInsets.only(top: Sp.md),
           child: ToyCard(color: AppColors.success.withOpacity(0.08), borderColor: AppColors.success.withOpacity(0.4), child: Row(children: [
             const Text('🏆', style: TextStyle(fontSize: 28)),
             const SizedBox(width: Sp.sm),
-            Expanded(child: Text(tr('${st?.name ?? 'Your child'} finished this on ${shortDate(h.completedAt)}. Send them a cheer below!',
-                '${st?.name ?? 'बच्चे'} ने इसे ${shortDate(h.completedAt)} को पूरा किया। नीचे शाबाशी भेजें!'),
+            Expanded(child: Text(t('assignmentDetail.finishedOn', {'name': st?.name ?? t('assignmentDetail.yourChild'), 'date': shortDate(h.completedAt)}),
                 style: Fonts.body(14, w: FontWeight.w700))),
           ])),
         ),
         if (scores.length >= 2) ...[
-          HubSection(tr('Scores over attempts', 'प्रयासों में अंक')),
-          ChartCard(title: tr('Accuracy per attempt', 'हर प्रयास की सटीकता'),
-              caption: tr('First ${scores.first}% → latest ${scores.last}%', 'पहला ${scores.first}% → अभी ${scores.last}%'),
+          HubSection(t('assignmentDetail.scoresOverAttempts')),
+          ChartCard(title: t('assignmentDetail.accuracyPerAttempt'),
+              caption: t('assignmentDetail.firstLatest', {'first': scores.first, 'last': scores.last}),
               child: HubLineChart(values: scores, labels: [for (int i = 0; i < scores.length; i++) '#${i + 1}'])),
         ],
-        HubSection(tr('Attempts', 'प्रयास'), hindi: '(${h.attempts.length})'),
+        HubSection(t('common.attempts'), hindi: '(${h.attempts.length})'),
         if (attempts.isEmpty)
-          EmptyState(emoji: '⏳', title: tr('No attempts yet', 'अभी कोई प्रयास नहीं'),
-              message: tr('Attempts appear here as soon as ${st?.name ?? 'your child'} starts.', '${st?.name ?? 'बच्चे'} के शुरू करते ही प्रयास यहाँ दिखेंगे।'))
+          EmptyState(emoji: '⏳', title: t('assignmentDetail.noAttemptsYet'),
+              message: t('assignmentDetail.attemptsAppear', {'name': st?.name ?? t('assignmentDetail.yourChildLower')}))
         else
           ToyCard(padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.xs), child: Column(children: [
             for (int i = 0; i < attempts.length; i++) ...[
@@ -103,7 +102,7 @@ class AssignmentDetailScreen extends StatelessWidget {
               _AttemptRow(attempts[i], number: attempts.length - i, h: h),
             ],
           ])),
-        HubSection(tr('Feedback', 'संदेश')),
+        HubSection(t('assignmentDetail.feedback')),
         _FeedbackPanel(h: h),
       ]),
     );
@@ -132,10 +131,10 @@ class _AttemptRow extends StatelessWidget {
         const SizedBox(width: Sp.md),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Text(tr('Attempt $number', 'प्रयास $number'), style: Fonts.body(14.5, w: FontWeight.w800)),
+            Text(t('assignmentDetail.attempt', {'number': number}), style: Fonts.body(14.5, w: FontWeight.w800)),
             const SizedBox(width: 6),
             if (a.counted) Icon(Icons.check_circle_rounded, size: 15, color: AppColors.success)
-            else Tooltip(message: tr('Not counted: needs 2★ or more', 'गिना नहीं गया: 2★ या ज़्यादा चाहिए'),
+            else Tooltip(message: t('assignmentDetail.notCountedNeeds2Or'),
                 child: Icon(Icons.remove_circle_outline_rounded, size: 15, color: AppColors.textMuted)),
           ]),
           Text([
@@ -159,7 +158,7 @@ class _AttemptRow extends StatelessWidget {
 void _showWork(BuildContext context, HomeworkAttempt a, Homework h) => showDialog(context: context, builder: (ctx) => AlertDialog(
       backgroundColor: AppColors.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Rad.xl)),
-      title: Text(tr('Submitted work', 'जमा किया काम'), style: Fonts.display(20)),
+      title: Text(t('assignmentDetail.submittedWork'), style: Fonts.display(20)),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
         WorkThumb(strokes: a.strokes, letter: AppData.letterById(h.target)?.character, size: 260),
         const SizedBox(height: Sp.sm),
@@ -167,7 +166,7 @@ void _showWork(BuildContext context, HomeworkAttempt a, Homework h) => showDialo
             style: Fonts.body(14, w: FontWeight.w700, color: AppColors.textSecondary)),
       ]),
       actions: [TextButton(onPressed: () => Navigator.of(ctx).pop(),
-          child: Text(tr('Close', 'बंद करें'), style: Fonts.body(15, w: FontWeight.w800, color: AppColors.primary)))],
+          child: Text(t('assignmentDetail.close'), style: Fonts.body(15, w: FontWeight.w800, color: AppColors.primary)))],
     ));
 
 /// The child's strokes over a faint model letter, on the writing board's paper.
@@ -228,23 +227,23 @@ class _FeedbackPanelState extends State<_FeedbackPanel> {
   void dispose() { text.dispose(); super.dispose(); }
 
   void send() {
-    final t = text.text.trim();
-    if (t.isEmpty) return;
+    final note = text.text.trim();
+    if (note.isEmpty) return;
     final s = context.read<AppStore>();
     final scope = ParentHubScope.of(context);
-    s.addHomeworkFeedback(widget.h.id, ParentNote(at: DateTime.now().toUtc().toIso8601String(), by: scope.parentId, text: t, stars: stars));
+    s.addHomeworkFeedback(widget.h.id, ParentNote(at: DateTime.now().toUtc().toIso8601String(), by: scope.parentId, text: note, stars: stars));
     final name = s.studentById(widget.h.studentId)?.name ?? '';
     text.clear();
     setState(() => stars = 0);
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(tr('Sent to $name', '$name को भेजा'))));
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(t('assignmentDetail.sentTo', {'name': name}))));
   }
 
   @override
   Widget build(BuildContext context) {
     final s = context.read<AppStore>();
     final notes = widget.h.feedback.reversed.toList();
-    final cheers = [tr('Shabaash! 🌟', 'शाबाश! 🌟'), tr('Beautiful writing ✍️', 'सुंदर लिखावट ✍️'),
-        tr('So proud of you 💛', 'तुम पर बहुत गर्व है 💛'), tr('Keep practising 💪', 'अभ्यास करते रहो 💪')];
+    final cheers = [t('assignmentDetail.shabaash'), t('assignmentDetail.beautifulWriting'),
+        t('assignmentDetail.soProudOfYou'), t('assignmentDetail.keepPractising')];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       for (final n in notes) Container(
         margin: const EdgeInsets.only(bottom: Sp.sm),
@@ -262,24 +261,24 @@ class _FeedbackPanelState extends State<_FeedbackPanel> {
         ]),
       ),
       ToyCard(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(tr('Send appreciation', 'शाबाशी भेजें'), style: Fonts.display(16)),
+        Text(t('assignmentDetail.sendAppreciation'), style: Fonts.display(16)),
         const SizedBox(height: Sp.sm),
         Wrap(spacing: 6, runSpacing: 6, children: [
           for (final c in cheers) HubChip(c, selected: text.text == c, onTap: () => setState(() => text.text = c)),
         ]),
         const SizedBox(height: Sp.sm),
-        AccountField(controller: text, label: '', hint: tr('Write a message…', 'संदेश लिखें…'), maxLength: 140, maxLines: 2),
+        AccountField(controller: text, label: '', hint: t('assignmentDetail.writeAMessage'), maxLength: 140, maxLines: 2),
         Row(children: [
-          Text(tr('Bonus stars', 'बोनस सितारे'), style: Fonts.body(13.5, w: FontWeight.w800, color: AppColors.textSecondary)),
+          Text(t('assignmentDetail.bonusStars'), style: Fonts.body(13.5, w: FontWeight.w800, color: AppColors.textSecondary)),
           const SizedBox(width: Sp.sm),
           Expanded(child: Wrap(spacing: 6, runSpacing: 6, children: [
-            for (final n in [0, 3, 5, 10]) HubChip(n == 0 ? tr('None', 'नहीं') : '+$n ⭐', selected: stars == n, onTap: () => setState(() => stars = n)),
+            for (final n in [0, 3, 5, 10]) HubChip(n == 0 ? t('assignmentDetail.none') : '+$n ⭐', selected: stars == n, onTap: () => setState(() => stars = n)),
           ])),
         ]),
         const SizedBox(height: Sp.md),
-        ResultButton(label: tr('Send', 'भेजें'), icon: Icons.send_rounded, onTap: send),
+        ResultButton(label: t('assignmentDetail.send'), icon: Icons.send_rounded, onTap: send),
         const SizedBox(height: 4),
-        Text(tr('Your child sees this on their homework card.', 'बच्चा इसे अपने होमवर्क कार्ड पर देखेगा।'),
+        Text(t('assignmentDetail.yourChildSeesThisOn'),
             textAlign: TextAlign.center, style: Fonts.body(12, w: FontWeight.w600, color: AppColors.textMuted)),
       ])),
     ]);

@@ -11,6 +11,7 @@ import '../../widgets/common.dart';
 import '../../widgets/progress_bar.dart';
 import '../../widgets/quiz_common.dart';
 import '../../util/num_ext.dart';
+import '../../l10n.dart';
 
 const _rounds = 15;
 const _timers = {'easy': 4, 'medium': 3, 'hard': 2};
@@ -88,9 +89,12 @@ class _WordSpeedReadingScreenState extends State<WordSpeedReadingScreen> {
         final st = score >= 13 ? 3 : score >= 11 ? 2 : score >= 8 ? 1 : 0;
         final store = context.read<AppStore>();
         store.addPoints(score * 12);
-        if (st > 0) store.addStars(st);
         final aId = widget.params['activityId'], lvl = widget.params['levelNumber'];
-        if (st > 0 && aId is String && lvl is int) store.completeActivityLevel(aId, lvl);
+        if (st > 0 && aId is String && lvl is int) {
+          store.completeActivityLevel(aId, lvl, stars: st);
+        } else if (st > 0) {
+          store.addStars(st);
+        }
       }
     });
   }
@@ -109,11 +113,11 @@ class _WordSpeedReadingScreenState extends State<WordSpeedReadingScreen> {
     if (complete) {
       return ScreenScaffold(child: Stack(children: [
         PlainQuizResult(
-          emoji: stars >= 2 ? '🚀' : '👍', title: 'Speed Reading Complete!', stars: stars,
-          scoreText: '$score / $_rounds words recognized',
-          message: stars == 3 ? 'Amazing speed reader! You dominated!'
-              : stars == 2 ? 'Excellent! Your reading speed is improving!'
-              : stars == 1 ? 'Good progress! Keep practicing!' : 'Practice regularly to improve your speed!',
+          emoji: stars >= 2 ? '🚀' : '👍', title: t('wordSpeedReading.speedReadingComplete'), stars: stars,
+          scoreText: t('wordSpeedReading.wordsRecognized', {'score': score, 'rounds': _rounds}),
+          message: stars == 3 ? t('wordSpeedReading.amazingSpeedReaderYouDominated')
+              : stars == 2 ? t('wordSpeedReading.excellentYourReadingSpeedIs')
+              : stars == 1 ? t('wordSpeedReading.goodProgressKeepPracticing') : t('wordSpeedReading.practiceRegularlyToImproveYour'),
           onRetry: _restart, onDone: () => Navigator.of(context).maybePop(),
         ),
         Positioned.fill(child: Confetti(visible: confetti, onComplete: () => setState(() => confetti = false))),
@@ -123,7 +127,7 @@ class _WordSpeedReadingScreenState extends State<WordSpeedReadingScreen> {
     final w = MediaQuery.of(context).size.width;
     final cardSize = math.min(w - Sp.md * 2, 380.0);
     return ScreenScaffold(child: Column(children: [
-      HeaderBar(title: 'Speed Reading', subtitle: 'Word ${round + 1} of $_rounds',
+      HeaderBar(title: t('wordSpeedReading.speedReading'), subtitle: t('wordSpeedReading.wordOf', {'value': round + 1, 'rounds': _rounds}),
           onBack: () => Navigator.of(context).maybePop(), rightAction: PlainScore(score)),
       HsProgressBar(progress: (round + 1) / _rounds, height: 4),
       if (streak >= 2) StreakChip(streak, goldLeft: true),
@@ -150,12 +154,12 @@ class _WordSpeedReadingScreenState extends State<WordSpeedReadingScreen> {
           : Column(mainAxisSize: MainAxisSize.min, children: [
               Icon(Icons.visibility_off_outlined, size: 48, color: AppColors.textMuted),
               const SizedBox(height: Sp.md),
-              Text('What did you read?', style: Fonts.display(20, color: AppColors.textSecondary, w: FontWeight.w700)),
+              Text(t('wordSpeedReading.whatDidYouRead'), style: Fonts.display(20, color: AppColors.textSecondary, w: FontWeight.w700)),
             ])))),
       Expanded(flex: 10, child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(Sp.md, 0, Sp.md, Sp.lg),
         child: Column(children: [
-          Text('Pick the correct meaning', textAlign: TextAlign.center, style: Fonts.body(14, color: AppColors.textSecondary)),
+          Text(t('wordSpeedReading.pickTheCorrectMeaning'), textAlign: TextAlign.center, style: Fonts.body(14, color: AppColors.textSecondary)),
           const SizedBox(height: Sp.md),
           for (final opt in q.options) Padding(padding: const EdgeInsets.only(bottom: Sp.md), child: _opt(opt)),
         ]),

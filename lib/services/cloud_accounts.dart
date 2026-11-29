@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../data/accounts.dart';
 import '../store/app_store.dart';
 import 'cloud.dart';
+import '../l10n.dart';
 
 /// A cloud step that could not finish, with a message for the parent.
 class CloudError implements Exception {
@@ -38,7 +39,7 @@ class CloudAccounts {
   static Stream<User?> get changes => Cloud.ready ? Cloud.auth.authStateChanges() : const Stream.empty();
 
   static void _needCloud() {
-    if (!Cloud.ready) throw const CloudError('Cloud backup is not set up in this version of the app.');
+    if (!Cloud.ready) throw CloudError(t('cloudAccounts.cloudBackupIsNotSet'));
   }
 
   // ── Sign-in ─────────────────────────────────────────────────────────────
@@ -91,11 +92,11 @@ class CloudAccounts {
   /// The signed-in user's saved parent profile, or null for a new account.
   static Future<CloudParent?> fetchParent() => _run(() async {
         final u = user;
-        if (u == null) throw const CloudError('Please sign in first.');
+        if (u == null) throw CloudError(t('cloudAccounts.pleaseSignInFirst'));
         final d = await _parentDoc(u.uid).get(const GetOptions(source: Source.server)).timeout(_wait);
         if (!d.exists) return null;
         final j = d.data()!;
-        return CloudParent(u.uid, j['parentId'] ?? '', j['name'] ?? '', j['relationship'] ?? 'Parent',
+        return CloudParent(u.uid, j['parentId'] ?? '', j['name'] ?? '', j['relationship'] ?? t('common.parent'),
             j['phone'] ?? '', j['email'] ?? '');
       });
 
@@ -105,7 +106,7 @@ class CloudAccounts {
   /// else, the parent gets a new one. Returns the parent's final ID.
   static Future<String> connectParent(AppStore s, String parentId) => _run(() async {
         final u = user;
-        if (u == null) throw const CloudError('Please sign in first.');
+        if (u == null) throw CloudError(t('cloudAccounts.pleaseSignInFirst'));
         var id = parentId;
         final existing = await fetchParent();
         if (existing != null && existing.parentId.isNotEmpty) {
@@ -135,7 +136,7 @@ class CloudAccounts {
       s.renameParentId(id, fresh);
       id = fresh;
     }
-    throw const CloudError('Could not reserve a Parent ID. Please try again.');
+    throw CloudError(t('cloudAccounts.couldNotReserveAParent'));
   }
 
   /// Uploads the parent's profile and every linked child (information,
@@ -144,7 +145,7 @@ class CloudAccounts {
   static Future<int> backup(AppStore s, String parentId) => _run(() async {
         final u = user;
         final pa = s.parentById(parentId);
-        if (u == null || pa == null) throw const CloudError('Please sign in first.');
+        if (u == null || pa == null) throw CloudError(t('cloudAccounts.pleaseSignInFirst'));
         final batch = Cloud.db.batch();
         final kids = s.childrenOf(parentId);
         for (final kid in kids) {
@@ -158,7 +159,7 @@ class CloudAccounts {
               id = fresh;
             }
           }
-          if (mine == null) throw const CloudError('Could not reserve a Student ID. Please try again.');
+          if (mine == null) throw CloudError(t('cloudAccounts.couldNotReserveAStudent'));
           final st = s.studentById(id)!;
           final r = s.recordOf(id);
           final ref = studentDoc(id);
@@ -194,7 +195,7 @@ class CloudAccounts {
           await batch.commit().timeout(const Duration(seconds: 15));
         } on TimeoutException {
           // Firestore keeps the writes and sends them once back online.
-          throw const CloudError('No connection. Your backup is saved and will upload when you are back online.');
+          throw CloudError(t('cloudAccounts.noConnectionYourBackupIs'));
         }
         s.markBackedUp(parentId);
         return kids.length;
@@ -212,7 +213,7 @@ class CloudAccounts {
   /// `parent` invites another parent. Valid for [codeLife].
   static Future<(String, DateTime)> createCode(String studentId, String kind) => _run(() async {
         final u = user;
-        if (u == null) throw const CloudError('Please sign in first.');
+        if (u == null) throw CloudError(t('cloudAccounts.pleaseSignInFirst'));
         final code = AccountIds.pairCode();
         final expires = DateTime.now().add(codeLife);
         await _code(code).set({
@@ -234,10 +235,10 @@ class CloudAccounts {
   static Future<String> _studentForCode(String code, String kind) async {
     final d = await _code(code).get(const GetOptions(source: Source.server)).timeout(_wait);
     final j = d.data();
-    if (j == null || j['kind'] != kind) throw const CloudError('That code is not right. Check it and try again.');
-    if (j['used'] == true) throw const CloudError('That code was already used. Ask for a new one.');
+    if (j == null || j['kind'] != kind) throw CloudError(t('cloudAccounts.thatCodeIsNotRight'));
+    if (j['used'] == true) throw CloudError(t('cloudAccounts.thatCodeWasAlreadyUsed'));
     if ((j['expiresAt'] as Timestamp).toDate().isBefore(DateTime.now())) {
-      throw const CloudError('That code has expired. Ask for a new one.');
+      throw CloudError(t('cloudAccounts.thatCodeHasExpiredAsk'));
     }
     return j['studentId'] as String;
   }
@@ -247,10 +248,10 @@ class CloudAccounts {
   /// progress here. Returns the child's Student ID.
   static Future<String> joinAsDevice(AppStore s, String rawCode, String deviceName) => _run(() async {
         final code = AccountIds.normalizePairCode(rawCode);
-        if (code == null) throw const CloudError('A pairing code has 8 letters and numbers, like K7M2-9XQD.');
+        if (code == null) throw CloudError(t('cloudAccounts.aPairingCodeHas8'));
         var u = Cloud.auth.currentUser;
         if (u != null && !u.isAnonymous) {
-          throw const CloudError('A parent is signed in on this device, so it already syncs. Use parent control instead.');
+          throw CloudError(t('cloudAccounts.aParentIsSignedIn'));
         }
         u ??= (await Cloud.auth.signInAnonymously().timeout(_wait)).user!;
         final studentId = await _studentForCode(code, 'device');
@@ -279,10 +280,10 @@ class CloudAccounts {
   /// parent's invite code. Returns the child's Student ID.
   static Future<String> joinAsParent(AppStore s, String rawCode, String parentId) => _run(() async {
         final code = AccountIds.normalizePairCode(rawCode);
-        if (code == null) throw const CloudError('An invite code has 8 letters and numbers, like K7M2-9XQD.');
+        if (code == null) throw CloudError(t('cloudAccounts.anInviteCodeHas8'));
         final u = user;
         final pa = s.parentById(parentId);
-        if (u == null || u.isAnonymous || pa == null) throw const CloudError('Please sign in first.');
+        if (u == null || u.isAnonymous || pa == null) throw CloudError(t('cloudAccounts.pleaseSignInFirst'));
         final studentId = await _studentForCode(code, 'parent');
         await Cloud.db.runTransaction((t) async {
           t.update(studentDoc(studentId), {
@@ -364,24 +365,24 @@ class CloudAccounts {
     } on CloudError {
       rethrow;
     } on TimeoutException {
-      throw const CloudError('No connection. Check the internet and try again.');
+      throw CloudError(t('cloudAccounts.noConnectionCheckTheInternet'));
     } on FirebaseException catch (e) {
       throw CloudError(_message(e));
     }
   }
 
   static String _message(FirebaseException e) => switch (e.code) {
-        'invalid-email' => 'That email address is not valid.',
-        'user-not-found' || 'wrong-password' || 'invalid-credential' => 'Wrong email or password.',
-        'email-already-in-use' => 'An account with this email already exists. Sign in instead.',
-        'weak-password' => 'Use a password of at least 6 characters.',
-        'invalid-phone-number' => 'That phone number is not valid. Start with the country code, e.g. +91.',
-        'invalid-verification-code' => 'That code is not right. Check the SMS and try again.',
-        'too-many-requests' => 'Too many tries. Please wait a few minutes.',
-        'popup-closed-by-user' || 'cancelled-popup-request' || 'web-context-canceled' => 'Sign-in was cancelled.',
-        'popup-blocked' => 'The browser blocked the sign-in window. Allow pop-ups and try again.',
-        'network-request-failed' || 'unavailable' => 'No connection. Check the internet and try again.',
-        'permission-denied' => 'The cloud refused this change.',
-        _ => e.message ?? 'Something went wrong (${e.code}).',
+        'invalid-email' => t('cloudAccounts.thatEmailAddressIsNot'),
+        'user-not-found' || 'wrong-password' || 'invalid-credential' => t('cloudAccounts.wrongEmailOrPassword'),
+        'email-already-in-use' => t('cloudAccounts.anAccountWithThisEmail'),
+        'weak-password' => t('cloudAccounts.useAPasswordOfAt'),
+        'invalid-phone-number' => t('cloudAccounts.thatPhoneNumberIsNot'),
+        'invalid-verification-code' => t('cloudAccounts.thatCodeIsNotRight2'),
+        'too-many-requests' => t('cloudAccounts.tooManyTriesPleaseWait'),
+        'popup-closed-by-user' || 'cancelled-popup-request' || 'web-context-canceled' => t('cloudAccounts.signInWasCancelled'),
+        'popup-blocked' => t('cloudAccounts.theBrowserBlockedTheSign'),
+        'network-request-failed' || 'unavailable' => t('cloudAccounts.noConnectionCheckTheInternet'),
+        'permission-denied' => t('cloudAccounts.theCloudRefusedThisChange'),
+        _ => e.message ?? t('cloudAccounts.somethingWentWrong', {'code': e.code}),
       };
 }

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../l10n.dart';
 import '../store/app_store.dart';
 import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 import '../util/transliterate.dart';
 import 'toy_button.dart';
+import '../l10n.dart';
 
 /// The user's name in Devanagari: their own correction if they made one,
 /// otherwise the automatic spelling of their English name.
@@ -30,7 +30,7 @@ class HindiNameLine extends StatelessWidget {
               style: Fonts.hindi(size, color: color, height: 1.3))),
           const SizedBox(width: 6),
           Tooltip(
-            message: tr('Wrong spelling? Tap to fix', 'स्पेलिंग गलत है? ठीक करें'),
+            message: t('hindiName.wrongSpellingTapToFix'),
             child: Icon(Icons.info_outline_rounded, size: size * 0.8, color: color.withOpacity(0.55)),
           ),
         ]),
@@ -55,15 +55,14 @@ Future<void> showHindiNameSheet(BuildContext context) {
         child: SafeArea(child: SingleChildScrollView(
           padding: const EdgeInsets.all(Sp.lg),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(tr('Your name in Hindi', 'हिन्दी में आपका नाम'), style: Fonts.display(22)),
+            Text(t('hindiName.yourNameInHindi'), style: Fonts.display(22)),
             const SizedBox(height: 4),
-            Text(tr('We spelled "${store.userName}" in Hindi automatically. Names can be written in more than one way — pick the right one or type it yourself.',
-                    'हमने "${store.userName}" को अपने आप हिन्दी में लिखा है। नाम कई तरह से लिखे जा सकते हैं — सही चुनें या खुद लिखें।'),
+            Text(t('hindiName.weSpelledInHindiAutomatically', {'userName': store.userName}),
                 style: Fonts.body(13.5, color: AppColors.textSecondary, height: 1.4)),
             const SizedBox(height: Sp.md),
             Center(child: Text(current.isEmpty ? auto : current, style: Fonts.hindi(36, color: AppColors.primaryDark))),
             const SizedBox(height: Sp.md),
-            Text(tr('Choose a spelling', 'स्पेलिंग चुनें'), style: Fonts.body(14, w: FontWeight.w800)),
+            Text(t('hindiName.chooseASpelling'), style: Fonts.body(14, w: FontWeight.w800)),
             const SizedBox(height: Sp.sm),
             Wrap(spacing: Sp.sm, runSpacing: Sp.sm, children: [
               for (final o in options) Pressable(
@@ -79,7 +78,7 @@ Future<void> showHindiNameSheet(BuildContext context) {
               ),
             ]),
             const SizedBox(height: Sp.md),
-            Text(tr('Or type it in Hindi', 'या हिन्दी में लिखें'), style: Fonts.body(14, w: FontWeight.w800)),
+            Text(t('hindiName.orTypeItInHindi'), style: Fonts.body(14, w: FontWeight.w800)),
             const SizedBox(height: Sp.sm),
             TextField(
               controller: ctrl, maxLength: 30, onChanged: (_) => setSheet(() {}),
@@ -94,10 +93,10 @@ Future<void> showHindiNameSheet(BuildContext context) {
             ),
             const SizedBox(height: Sp.lg),
             Row(children: [
-              Expanded(child: ToyButton(label: tr('Use automatic', 'अपने आप'), variant: ToyVariant.outline, fullWidth: true,
+              Expanded(child: ToyButton(label: t('hindiName.useAutomatic'), variant: ToyVariant.outline, fullWidth: true,
                   onPressed: () { store.setHindiName(''); Navigator.of(ctx).pop(); })),
               const SizedBox(width: Sp.md),
-              Expanded(child: ToyButton(label: tr('Save', 'सेव करें'), fullWidth: true, onPressed: () {
+              Expanded(child: ToyButton(label: t('common.save'), fullWidth: true, onPressed: () {
                 final t = ctrl.text.trim();
                 store.setHindiName(t == auto ? '' : t);
                 Navigator.of(ctx).pop();

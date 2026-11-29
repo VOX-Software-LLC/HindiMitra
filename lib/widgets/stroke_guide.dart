@@ -4,6 +4,7 @@ import '../data/models.dart';
 import '../services/stroke_evaluator.dart';
 import '../theme/palette.dart';
 import 'draw_canvas.dart';
+import '../l10n.dart';
 
 /// Colour of each stroke in the guide (stroke 1 red, 2 blue, 3 green, ...).
 const kStrokeColors = [Color(0xFFE53935), Color(0xFF1E88E5), Color(0xFF43A047), Color(0xFF8E24AA), Color(0xFFFB8C00)];
@@ -174,7 +175,7 @@ class StrokeOrderPainter extends CustomPainter {
         _arrowHead(canvas, head, headAngle, unit * 0.04, Paint()..color = color);
       }
       if (showNumbers && len > 0 && s.length > 1 && k == 0) {
-        _label(canvas, 'START', s.first + Offset(-unit * 0.08, -unit * 0.05), const Color(0xFF2E7D32), numSize * 0.75);
+        _label(canvas, t('strokeGuide.start'), s.first + Offset(-unit * 0.08, -unit * 0.05), const Color(0xFF2E7D32), numSize * 0.75);
       }
     }
     if (finger != null) {

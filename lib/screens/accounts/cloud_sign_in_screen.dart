@@ -1,7 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../l10n.dart';
 import '../../routes.dart';
 import '../../services/cloud.dart';
 import '../../services/cloud_accounts.dart';
@@ -11,6 +10,7 @@ import '../../theme/app_theme.dart';
 import '../../theme/palette.dart';
 import '../../widgets/common.dart';
 import 'account_widgets.dart';
+import '../../l10n.dart';
 
 /// Parent sign-in for cloud backup: Google, phone (SMS code) or email and
 /// password. Pops with the signed-in [User].
@@ -63,60 +63,59 @@ class _CloudSignInScreenState extends State<CloudSignInScreen> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SafeArea(bottom: false, child: Column(children: [
-        HeaderBar(title: tr('Parent sign-in', 'अभिभावक साइन-इन'), subtitle: tr('Cloud backup', 'क्लाउड बैकअप'),
+        HeaderBar(title: t('cloudSignIn.parentSignIn'), subtitle: t('common.cloudBackup'),
             onBack: () => Navigator.of(context).maybePop()),
         Expanded(child: screenScroll(maxWidth: 480, child: !Cloud.ready
-            ? ToyCard(child: Text(tr('Cloud backup is not set up in this version of the app.', 'इस ऐप में क्लाउड बैकअप अभी चालू नहीं है।'),
+            ? ToyCard(child: Text(t('cloudSignIn.cloudBackupIsNotSet'),
                 style: Fonts.body(15, color: AppColors.textSecondary)))
             : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text(tr('Sign in to back up your children\'s progress and see it from your own phone.',
-                        'बच्चों की प्रगति का बैकअप लेने और अपने फ़ोन से देखने के लिए साइन इन करें।'),
+                Text(t('cloudSignIn.signInToBackUp'),
                     textAlign: TextAlign.center, style: Fonts.body(15, color: AppColors.textSecondary, height: 1.4)),
                 const SizedBox(height: Sp.lg),
-                ResultButton(label: tr('Continue with Google', 'Google से जारी रखें'), icon: Icons.account_circle_rounded,
+                ResultButton(label: t('cloudSignIn.continueWithGoogle'), icon: Icons.account_circle_rounded,
                     filled: false, onTap: busy ? null : () => _go(CloudAccounts.signInWithGoogle)),
                 Padding(padding: const EdgeInsets.symmetric(vertical: Sp.md), child: Row(children: [
                   Expanded(child: Divider(color: AppColors.border)),
                   Padding(padding: const EdgeInsets.symmetric(horizontal: Sp.sm),
-                      child: Text(tr('or', 'या'), style: Fonts.body(13, color: AppColors.textMuted))),
+                      child: Text(t('cloudSignIn.or'), style: Fonts.body(13, color: AppColors.textMuted))),
                   Expanded(child: Divider(color: AppColors.border)),
                 ])),
                 Row(children: [
-                  tab('phone', Icons.phone_rounded, tr('Phone', 'फ़ोन')),
-                  tab('email', Icons.mail_rounded, tr('Email', 'ईमेल')),
+                  tab('phone', Icons.phone_rounded, t('cloudSignIn.phone')),
+                  tab('email', Icons.mail_rounded, t('cloudSignIn.email')),
                 ]),
                 const SizedBox(height: Sp.lg),
                 if (method == 'phone' && pending == null) ...[
-                  AccountField(controller: phone, label: tr('Mobile number with country code', 'देश कोड सहित मोबाइल नंबर'),
+                  AccountField(controller: phone, label: t('cloudSignIn.mobileNumberWithCountryCode'),
                       keyboard: TextInputType.phone, maxLength: 20),
-                  ResultButton(label: tr('Send code', 'कोड भेजें'), icon: Icons.sms_rounded, onTap: busy ? null : _sendCode),
+                  ResultButton(label: t('cloudSignIn.sendCode'), icon: Icons.sms_rounded, onTap: busy ? null : _sendCode),
                 ],
                 if (method == 'phone' && pending != null) ...[
-                  Text(tr('Enter the 6-digit code sent to ${phone.text.trim()}', '${phone.text.trim()} पर भेजा गया 6 अंकों का कोड डालें'),
+                  Text(t('cloudSignIn.enterThe6DigitCode', {'value': phone.text.trim()}),
                       style: Fonts.body(14, w: FontWeight.w700)),
                   const SizedBox(height: Sp.sm),
-                  AccountField(controller: code, label: tr('SMS code', 'SMS कोड'), keyboard: TextInputType.number, maxLength: 6),
-                  ResultButton(label: tr('Verify', 'पुष्टि करें'), icon: Icons.check_rounded,
+                  AccountField(controller: code, label: t('cloudSignIn.smsCode'), keyboard: TextInputType.number, maxLength: 6),
+                  ResultButton(label: t('cloudSignIn.verify'), icon: Icons.check_rounded,
                       onTap: busy ? null : () => _go(() => pending!.confirm(code.text))),
                   TextButton(onPressed: busy ? null : () => setState(() { pending = null; code.clear(); }),
-                      child: Text(tr('Change number', 'नंबर बदलें'), style: Fonts.body(14, w: FontWeight.w700, color: AppColors.primary))),
+                      child: Text(t('cloudSignIn.changeNumber'), style: Fonts.body(14, w: FontWeight.w700, color: AppColors.primary))),
                 ],
                 if (method == 'email') ...[
-                  AccountField(controller: email, label: tr('Email', 'ईमेल'), keyboard: TextInputType.emailAddress, maxLength: 80),
-                  AccountField(controller: password, label: tr('Password', 'पासवर्ड'), obscure: true, maxLength: 64,
-                      hint: creating ? tr('At least 6 characters', 'कम से कम 6 अक्षर') : null),
-                  ResultButton(label: creating ? tr('Create account', 'खाता बनाएँ') : tr('Sign in', 'साइन इन'),
+                  AccountField(controller: email, label: t('cloudSignIn.email'), keyboard: TextInputType.emailAddress, maxLength: 80),
+                  AccountField(controller: password, label: t('cloudSignIn.password'), obscure: true, maxLength: 64,
+                      hint: creating ? t('cloudSignIn.atLeast6Characters') : null),
+                  ResultButton(label: creating ? t('cloudSignIn.createAccount') : t('cloudSignIn.signIn'),
                       icon: Icons.login_rounded,
                       onTap: busy ? null : () => _go(() => CloudAccounts.signInWithEmail(email.text, password.text, create: creating))),
                   TextButton(onPressed: busy ? null : () => setState(() { creating = !creating; error = null; }),
-                      child: Text(creating ? tr('I already have an account', 'मेरा खाता पहले से है') : tr('New here? Create an account', 'नए हैं? खाता बनाएँ'),
+                      child: Text(creating ? t('cloudSignIn.iAlreadyHaveAnAccount') : t('cloudSignIn.newHereCreateAnAccount'),
                           style: Fonts.body(14, w: FontWeight.w700, color: AppColors.primary))),
                 ],
                 if (busy) const Padding(padding: EdgeInsets.only(top: Sp.md), child: Center(child: CircularProgressIndicator())),
                 if (error != null) Padding(padding: const EdgeInsets.only(top: Sp.md),
                     child: Text(error!, textAlign: TextAlign.center, style: Fonts.body(14, w: FontWeight.w700, color: AppColors.error))),
                 const SizedBox(height: Sp.lg),
-                Text(tr('Only parents sign in. Children never need an account.', 'केवल अभिभावक साइन इन करते हैं। बच्चों को खाते की ज़रूरत नहीं।'),
+                Text(t('cloudSignIn.onlyParentsSignInChildren'),
                     textAlign: TextAlign.center, style: Fonts.body(12, color: AppColors.textMuted)),
                 const SizedBox(height: Sp.xxl),
               ]))),
@@ -143,7 +142,7 @@ class _CloudAccountCardState extends State<CloudAccountCard> {
       final msg = await f();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
     } on CloudError catch (e) {
-      if (mounted) showInfoDialog(context, tr('Cloud backup', 'क्लाउड बैकअप'), e.message);
+      if (mounted) showInfoDialog(context, t('common.cloudBackup'), e.message);
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -155,7 +154,7 @@ class _CloudAccountCardState extends State<CloudAccountCard> {
     final s = context.read<AppStore>();
     await _work(() async {
       await CloudAccounts.connectParent(s, parentId);
-      return tr('Signed in and backed up', 'साइन इन हुआ और बैकअप हो गया');
+      return t('cloudSignIn.signedInAndBackedUp');
     });
   }
 
@@ -177,58 +176,55 @@ class _CloudAccountCardState extends State<CloudAccountCard> {
         Icon(signedIn ? Icons.cloud_done_rounded : Icons.cloud_off_rounded,
             color: signedIn ? AppColors.success : AppColors.textMuted),
         const SizedBox(width: Sp.sm),
-        Expanded(child: Text(signedIn ? tr('Backed up to the cloud', 'क्लाउड पर बैकअप') : tr('Not backed up', 'बैकअप नहीं'),
+        Expanded(child: Text(signedIn ? t('cloudSignIn.backedUpToTheCloud') : t('cloudSignIn.notBackedUp'),
             style: Fonts.display(17))),
         if (busy) const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5)),
       ]),
       const SizedBox(height: Sp.xs),
       if (!Cloud.ready)
-        Text(tr('Cloud backup is not set up in this version of the app. Everything is saved on this device.',
-                'इस ऐप में क्लाउड बैकअप अभी चालू नहीं है। सब कुछ इसी डिवाइस पर सेव है।'),
+        Text(t('cloudSignIn.cloudBackupIsNotSet2'),
             style: Fonts.body(13, color: AppColors.textSecondary))
       else if (!signedIn) ...[
         Text(pa.cloudUid.isNotEmpty
-                ? tr('You were signed out. Sign in again to keep backing up.', 'आप साइन आउट हो गए। बैकअप जारी रखने के लिए फिर से साइन इन करें।')
-                : tr('Progress is only on this device. Sign in to back it up and keep it if this device is lost.',
-                    'प्रगति सिर्फ़ इसी डिवाइस पर है। बैकअप के लिए साइन इन करें, ताकि डिवाइस खोने पर भी सुरक्षित रहे।'),
+                ? t('cloudSignIn.youWereSignedOutSign')
+                : t('cloudSignIn.progressIsOnlyOnThis'),
             style: Fonts.body(13, color: AppColors.textSecondary)),
         const SizedBox(height: Sp.md),
-        ResultButton(label: tr('Sign in to back up', 'बैकअप के लिए साइन इन करें'), icon: Icons.cloud_upload_rounded,
+        ResultButton(label: t('cloudSignIn.signInToBackUp2'), icon: Icons.cloud_upload_rounded,
             onTap: busy ? null : () => _signIn(pa.id)),
       ] else ...[
-        if (who.isNotEmpty) InfoRow(icon: Icons.account_circle_rounded, label: tr('Account', 'खाता'), value: who),
+        if (who.isNotEmpty) InfoRow(icon: Icons.account_circle_rounded, label: t('cloudSignIn.account'), value: who),
         ValueListenableBuilder<SyncStatus>(valueListenable: SyncService.status, builder: (_, st, __) {
           final at = st.lastSync == null ? '' : ' · ${_time(st.lastSync!.toUtc().toIso8601String())}';
           final (icon, color, text) = switch (st.state) {
-            SyncState.synced => (Icons.check_circle_rounded, AppColors.success, tr('Up to date$at', 'अप टू डेट$at')),
-            SyncState.syncing => (Icons.sync_rounded, AppColors.primary, tr('Syncing…', 'सिंक हो रहा है…')),
+            SyncState.synced => (Icons.check_circle_rounded, AppColors.success, t('cloudSignIn.upToDate', {'at': at})),
+            SyncState.syncing => (Icons.sync_rounded, AppColors.primary, t('cloudSignIn.syncing')),
             SyncState.offline => (Icons.cloud_off_rounded, AppColors.textMuted,
-                tr('Offline: uploads when back online', 'ऑफ़लाइन: इंटरनेट आने पर अपलोड होगा')),
-            SyncState.error => (Icons.error_outline_rounded, AppColors.error, st.message ?? tr('Sync problem', 'सिंक में दिक्कत')),
-            SyncState.off => (Icons.sync_disabled_rounded, AppColors.textMuted, tr('Not syncing', 'सिंक बंद')),
+                t('cloudSignIn.offlineUploadsWhenBackOnline')),
+            SyncState.error => (Icons.error_outline_rounded, AppColors.error, st.message ?? t('cloudSignIn.syncProblem')),
+            SyncState.off => (Icons.sync_disabled_rounded, AppColors.textMuted, t('cloudSignIn.notSyncing')),
           };
-          return InfoRow(icon: Icons.sync_rounded, label: tr('Auto-sync', 'ऑटो-सिंक'), trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+          return InfoRow(icon: Icons.sync_rounded, label: t('cloudSignIn.autoSync'), trailing: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(icon, size: 16, color: color), const SizedBox(width: 4),
             Text(text, style: Fonts.body(13, w: FontWeight.w700, color: color)),
           ]));
         }),
-        InfoRow(icon: Icons.history_rounded, label: tr('Last full backup', 'आखिरी पूरा बैकअप'),
+        InfoRow(icon: Icons.history_rounded, label: t('cloudSignIn.lastFullBackup'),
             value: pa.lastBackupAt == null ? '' : '${shortDate(pa.lastBackupAt)} ${_time(pa.lastBackupAt!)}'),
         const SizedBox(height: Sp.sm),
         Row(children: [
-          Expanded(child: ResultButton(label: tr('Back up now', 'अभी बैकअप लें'), icon: Icons.cloud_sync_rounded,
+          Expanded(child: ResultButton(label: t('cloudSignIn.backUpNow'), icon: Icons.cloud_sync_rounded,
               onTap: busy ? null : () => _work(() async {
                 final n = await CloudAccounts.backup(s, pa.id);
                 await SyncService.syncNow();
-                return tr('Backed up $n ${n == 1 ? 'child' : 'children'}', '$n बच्चों का बैकअप हुआ');
+                return tn('cloudSignIn.backedUp', n);
               }))),
           const SizedBox(width: Sp.sm),
-          Expanded(child: ResultButton(label: tr('Sign out', 'साइन आउट'), icon: Icons.logout_rounded, filled: false,
+          Expanded(child: ResultButton(label: t('cloudSignIn.signOut'), icon: Icons.logout_rounded, filled: false,
               onTap: busy ? null : () async {
-                final ok = await confirmDialog(context, title: tr('Sign out of the cloud?', 'क्लाउड से साइन आउट करें?'),
-                    message: tr('Everything stays on this device. Backups stop until you sign in again.',
-                        'सब कुछ इस डिवाइस पर रहेगा। दोबारा साइन इन करने तक बैकअप रुक जाएगा।'),
-                    confirmLabel: tr('Sign out', 'साइन आउट'));
+                final ok = await confirmDialog(context, title: t('cloudSignIn.signOutOfTheCloud'),
+                    message: t('cloudSignIn.everythingStaysOnThisDevice'),
+                    confirmLabel: t('cloudSignIn.signOut'));
                 if (!ok) return;
                 await CloudAccounts.signOut();
                 s.setParentCloud(pa.id, '');

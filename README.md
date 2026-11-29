@@ -22,7 +22,7 @@ solid offset "toy" shadows, and Baloo 2 / Nunito / Tiro Devanagari Hindi fonts. 
 Home · Learn (Write + Read) · Practice · Test · Upcoming. The profile menu on Home (tap the avatar) holds the score,
 profile, rewards, leaderboard, switch learner, parent zone, settings and help.
 
-Every launch opens on an India intro (tricolour, Ashoka Chakra, "Made in India", "Developed by VoxCRE"). Settings has nine themes (Sunny Day, Starry Night, Tiranga, Web Hero, Night Guardian, Ocean, Jungle, Space,
+Every launch opens on an India intro (tricolour, Ashoka Chakra, "Made in India", "Developed by Vox Software LLC"). Settings has nine themes (Sunny Day, Starry Night, Tiranga, Web Hero, Night Guardian, Ocean, Jungle, Space,
 Candy; defined in `lib/theme/themes.dart`), the app language (English and Hindi, more listed as coming soon), and the
 user's name in Hindi with a ⓘ to correct the automatic spelling. All levels are open (`unlockAll` in
 `lib/data/models.dart`).

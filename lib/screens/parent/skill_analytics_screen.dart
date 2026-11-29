@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../data/models.dart';
 import '../../data/parent_hub.dart';
-import '../../l10n.dart';
 import '../../store/app_store.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/palette.dart';
@@ -10,6 +9,7 @@ import '../../widgets/common.dart';
 import 'assign_activity_screen.dart';
 import 'assignment_widgets.dart';
 import 'hub_widgets.dart';
+import '../../l10n.dart';
 
 /// Letter by letter, matra by matra: accuracy bands, strong and weak
 /// letters, weak areas found automatically and what to practise next.
@@ -27,32 +27,32 @@ class _SkillAnalyticsScreenState extends State<SkillAnalyticsScreen> {
     final s = context.watch<AppStore>();
     final scope = ParentHubScope.of(context);
     final i = selectedInsights(context);
-    if (i == null) return HubPage(title: tr('Skills', 'कौशल'), body: const SizedBox.shrink());
+    if (i == null) return HubPage(title: t('common.skills'), body: const SizedBox.shrink());
     final kids = hubChildren(s, scope.parentId);
     final weak = i.weakAreas;
 
     return HubPage(
-      title: tr('Skill analytics', 'कौशल विश्लेषण'), subtitle: i.student.name,
+      title: t('skillAnalytics.skillAnalytics'), subtitle: i.student.name,
       body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (kids.length > 1) ...[
           ChildSelector(kids: kids, selected: i.student.id, onSelect: (id) => scope.selected.value = id),
           const SizedBox(height: Sp.md),
         ],
         // Weak areas first: what a parent can act on.
-        Text(tr('Needs attention', 'ध्यान दें'), style: Fonts.display(19)),
+        Text(t('common.needsAttention'), style: Fonts.display(19)),
         const SizedBox(height: Sp.sm),
         if (weak.isEmpty)
           ToyCard(color: AppColors.success.withOpacity(0.07), borderColor: AppColors.success.withOpacity(0.35), child: Row(children: [
             const Text('🌟', style: TextStyle(fontSize: 26)),
             const SizedBox(width: Sp.sm),
-            Expanded(child: Text(i.started ? tr('No weak areas found. ${i.student.name} is doing well!', 'कोई कमज़ोरी नहीं मिली। ${i.student.name} अच्छा कर रहे हैं!')
-                : tr('Weak areas show here once ${i.student.name} has practised a little.', '${i.student.name} के थोड़ा अभ्यास करने पर कमज़ोरियाँ यहाँ दिखेंगी।'),
+            Expanded(child: Text(i.started ? t('skillAnalytics.noWeakAreasFoundIs', {'name': i.student.name})
+                : t('skillAnalytics.weakAreasShowHereOnce', {'name': i.student.name}),
                 style: Fonts.body(14, w: FontWeight.w700))),
           ]))
         else
           for (final w in weak) WeakAreaTile(w, childId: i.student.id),
         const SizedBox(height: Sp.md),
-        HubSegmented(options: [tr('Letters', 'अक्षर'), tr('Matras', 'मात्राएँ'), tr('Reading', 'पढ़ना')],
+        HubSegmented(options: [t('common.letters'), t('skillAnalytics.matras'), t('skillAnalytics.reading')],
             selected: tab, onChanged: (v) => setState(() => tab = v)),
         const SizedBox(height: Sp.md),
         const BandLegend(),
@@ -84,7 +84,7 @@ class _SkillAnalyticsScreenState extends State<SkillAnalyticsScreen> {
           const SizedBox(width: Sp.sm),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('${counts[b]}', style: Fonts.display(20, height: 1.1)),
-            Text(tr(b.label, b.hindi), maxLines: 1, overflow: TextOverflow.ellipsis,
+            Text(localized(b.label, b.hindi), maxLines: 1, overflow: TextOverflow.ellipsis,
                 style: Fonts.body(11.5, w: FontWeight.w700, color: AppColors.textSecondary)),
           ])),
         ])),
@@ -92,14 +92,14 @@ class _SkillAnalyticsScreenState extends State<SkillAnalyticsScreen> {
       if (strong.isNotEmpty || weakL.isNotEmpty) ...[
         const SizedBox(height: Sp.md),
         HubGrid(cols: 2, narrowCols: 1, gap: Sp.md, children: [
-          _letterList(tr('Strongest letters', 'सबसे मज़बूत अक्षर'), '💪', strong, i, SkillBand.excellent),
-          _letterList(tr('Weakest letters', 'सबसे कमज़ोर अक्षर'), '🎯', weakL, i, SkillBand.needsPractice),
+          _letterList(t('skillAnalytics.strongestLetters'), '💪', strong, i, SkillBand.excellent),
+          _letterList(t('skillAnalytics.weakestLetters'), '🎯', weakL, i, SkillBand.needsPractice),
         ]),
       ],
-      grid(tr('Vowels · स्वर', 'स्वर'), AppData.vowels),
-      grid(tr('Consonants · व्यंजन', 'व्यंजन'), AppData.consonants),
+      grid(t('skillAnalytics.vowels'), AppData.vowels),
+      grid(t('skillAnalytics.consonants'), AppData.consonants),
       const SizedBox(height: Sp.sm),
-      Text(tr('Tap a letter to assign practice for it.', 'अभ्यास देने के लिए किसी अक्षर को दबाएँ।'),
+      Text(t('skillAnalytics.tapALetterToAssign'),
           style: Fonts.body(12.5, w: FontWeight.w600, color: AppColors.textMuted)),
     ]);
   }
@@ -108,7 +108,7 @@ class _SkillAnalyticsScreenState extends State<SkillAnalyticsScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text('$emoji  $title', style: Fonts.display(16)),
           const SizedBox(height: Sp.sm),
-          if (ids.isEmpty) Text(tr('None yet', 'अभी कोई नहीं'), style: Fonts.body(13, color: AppColors.textMuted)),
+          if (ids.isEmpty) Text(t('skillAnalytics.noneYet'), style: Fonts.body(13, color: AppColors.textMuted)),
           for (final id in ids) ProgressRow(
             label: AppData.letterById(id)?.character ?? id, value: '${i.letterAccuracy(id)}%',
             fraction: (i.letterAccuracy(id) ?? 0) / 100, color: band.color,
@@ -138,7 +138,7 @@ class _SkillAnalyticsScreenState extends State<SkillAnalyticsScreen> {
             ])),
             const SizedBox(width: Sp.md),
             SizedBox(width: 120, child: Align(alignment: Alignment.centerRight, child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Text(p.$1 == null ? (p.$2 ? tr('Quiz passed', 'क्विज़ पास') : '—') : '${p.$1}%', style: Fonts.body(14, w: FontWeight.w800)),
+              Text(p.$1 == null ? (p.$2 ? t('skillAnalytics.quizPassed') : '—') : '${p.$1}%', style: Fonts.body(14, w: FontWeight.w800)),
               BandChip(band),
             ]))),
           ]),
@@ -152,14 +152,14 @@ class _SkillAnalyticsScreenState extends State<SkillAnalyticsScreen> {
     final reading = [...activitiesIn('reading'), ...activitiesIn('listening'), ...activitiesIn('quiz'), ...activitiesIn('speaking')];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       HubGrid(children: [
-        KpiTile(icon: Icons.menu_book_rounded, color: AppColors.success, value: '${i.readingScore}%', label: tr('Reading progress', 'पढ़ने की प्रगति')),
+        KpiTile(icon: Icons.menu_book_rounded, color: AppColors.success, value: '${i.readingScore}%', label: t('skillAnalytics.readingProgress')),
         KpiTile(icon: Icons.spellcheck_rounded, color: const Color(0xFF4FB2E6), value: ws == null ? '—' : '$ws%',
-            label: tr('Word recognition', 'शब्द पहचान'), note: tr('$wn words', '$wn शब्द')),
+            label: t('skillAnalytics.wordRecognition'), note: t('skillAnalytics.words', {'wn': wn})),
         KpiTile(icon: Icons.headphones_rounded, color: AppColors.secondary, value: '${i.v.counters['listens'] ?? 0}',
-            label: tr('Listening passes', 'सुनने के पास')),
-        KpiTile(icon: Icons.mic_rounded, color: AppColors.primary, value: '${i.v.counters['speaks'] ?? 0}', label: tr('Speaking passes', 'बोलने के पास')),
+            label: t('skillAnalytics.listeningPasses')),
+        KpiTile(icon: Icons.mic_rounded, color: AppColors.primary, value: '${i.v.counters['speaks'] ?? 0}', label: t('skillAnalytics.speakingPasses')),
       ]),
-      HubSection(tr('Activity levels', 'गतिविधि स्तर')),
+      HubSection(t('skillAnalytics.activityLevels')),
       ToyCard(child: Column(children: [
         for (final a in reading) Builder(builder: (_) {
           final done = i.v.activityProgress[a.id] ?? 0;

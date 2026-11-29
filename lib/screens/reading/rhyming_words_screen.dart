@@ -11,6 +11,7 @@ import '../../theme/palette.dart';
 import '../../widgets/common.dart';
 import '../../widgets/progress_bar.dart';
 import '../../widgets/quiz_common.dart';
+import '../../l10n.dart';
 
 const _rounds = 10;
 final _rng = Random();
@@ -73,9 +74,12 @@ class _RhymingWordsScreenState extends State<RhymingWordsScreen> {
         final st = score >= 9 ? 3 : score >= 7 ? 2 : score >= 5 ? 1 : 0;
         final store = context.read<AppStore>();
         store.addPoints(score * 11);
-        if (st > 0) store.addStars(st);
         final aId = widget.params['activityId'], lvl = widget.params['levelNumber'];
-        if (st > 0 && aId is String && lvl is int) store.completeActivityLevel(aId, lvl);
+        if (st > 0 && aId is String && lvl is int) {
+          store.completeActivityLevel(aId, lvl, stars: st);
+        } else if (st > 0) {
+          store.addStars(st);
+        }
       }
     });
   }
@@ -88,10 +92,10 @@ class _RhymingWordsScreenState extends State<RhymingWordsScreen> {
     if (complete) {
       return ScreenScaffold(child: Stack(children: [
         PlainQuizResult(
-          emoji: stars >= 2 ? '🎵' : '👂', title: 'Rhyming Complete!', stars: stars, scoreText: '$score / $_rounds correct',
-          message: stars == 3 ? 'Perfect rhymer! Excellent ear for Hindi!'
-              : stars == 2 ? 'Great job! You understand Hindi rhyming!'
-              : stars == 1 ? 'Good effort! Keep listening to rhymes!' : 'Practice more rhyming patterns!',
+          emoji: stars >= 2 ? '🎵' : '👂', title: t('rhymingWords.rhymingComplete'), stars: stars, scoreText: t('rhymingWords.correct', {'score': score, 'rounds': _rounds}),
+          message: stars == 3 ? t('rhymingWords.perfectRhymerExcellentEarFor')
+              : stars == 2 ? t('rhymingWords.greatJobYouUnderstandHindi')
+              : stars == 1 ? t('rhymingWords.goodEffortKeepListeningTo') : t('rhymingWords.practiceMoreRhymingPatterns'),
           onRetry: _restart, onDone: () => Navigator.of(context).maybePop(),
         ),
         Positioned.fill(child: Confetti(visible: confetti, onComplete: () => setState(() => confetti = false))),
@@ -99,7 +103,7 @@ class _RhymingWordsScreenState extends State<RhymingWordsScreen> {
     }
     final accents = [Palette.light.purple, Palette.light.green, Palette.light.sky, Palette.light.pink];
     return ScreenScaffold(child: Column(children: [
-      HeaderBar(title: 'Rhyming Words', subtitle: 'Round ${round + 1} of $_rounds',
+      HeaderBar(title: t('rhymingWords.rhymingWords'), subtitle: t('rhymingWords.roundOf', {'value': round + 1, 'rounds': _rounds}),
           onBack: () => Navigator.of(context).maybePop(), rightAction: PlainScore(score)),
       HsProgressBar(progress: (round + 1) / _rounds, height: 4),
       if (streak >= 2) Container(
@@ -109,11 +113,11 @@ class _RhymingWordsScreenState extends State<RhymingWordsScreen> {
             border: const Border(left: BorderSide(color: AppColors.starGold, width: 4))),
         child: Row(children: [
           const Icon(Icons.local_fire_department, size: 16, color: AppColors.starGold), const SizedBox(width: Sp.sm),
-          Text('$streak in a row!', style: Fonts.body(14, w: FontWeight.w700, color: AppColors.textPrimary)),
+          Text(t('common.inARow', {'streak': streak}), style: Fonts.body(14, w: FontWeight.w700, color: AppColors.textPrimary)),
         ]),
       ),
       Expanded(child: Center(child: SingleChildScrollView(padding: const EdgeInsets.symmetric(horizontal: Sp.md), child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Padding(padding: const EdgeInsets.only(bottom: Sp.lg), child: Text('Which word rhymes with this?',
+        Padding(padding: const EdgeInsets.only(bottom: Sp.lg), child: Text(t('rhymingWords.whichWordRhymesWithThis'),
             textAlign: TextAlign.center, style: Fonts.body(16, color: AppColors.textSecondary))),
         GestureDetector(
           onTap: () => _play(q.target),
@@ -126,7 +130,7 @@ class _RhymingWordsScreenState extends State<RhymingWordsScreen> {
               Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(playing == q.target ? Icons.volume_up : Icons.volume_off, size: 16, color: AppColors.primary),
                 const SizedBox(width: Sp.xs),
-                Opacity(opacity: 0.8, child: Text('Tap to hear', style: Fonts.body(12, w: FontWeight.w500, color: AppColors.textOnPrimary))),
+                Opacity(opacity: 0.8, child: Text(t('rhymingWords.tapToHear'), style: Fonts.body(12, w: FontWeight.w500, color: AppColors.textOnPrimary))),
               ]),
             ]),
           ),

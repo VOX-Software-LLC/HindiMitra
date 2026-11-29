@@ -10,6 +10,8 @@ import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 import 'common.dart';
 import 'icons.dart';
+import 'voice_speed_picker.dart';
+import '../l10n.dart';
 
 String _day(DateTime d) => d.toIso8601String().split('T').first;
 
@@ -65,11 +67,11 @@ class ProfileProgressSummary extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.watch<AppStore>();
     final acc = s.averageAccuracy;
-    return _Section(title: 'Progress', icon: Icons.insights, child: Row(children: [
-      _tile('${_levelsDone(s)}', 'Levels done', AppColors.primary),
-      _tile(acc == null ? '–' : '$acc%', 'Avg accuracy', AppColors.success),
-      _tile('${s.totalStars}', 'Total stars', AppColors.starGold),
-      _tile('${s.practiceStreakDays} 🔥', 'Day streak', AppColors.primaryDark),
+    return _Section(title: t('profileSections.progress'), icon: Icons.insights, child: Row(children: [
+      _tile('${_levelsDone(s)}', t('profileSections.levelsDone'), AppColors.primary),
+      _tile(acc == null ? '–' : '$acc%', t('profileSections.avgAccuracy'), AppColors.success),
+      _tile('${s.totalStars}', t('profileSections.totalStars'), AppColors.starGold),
+      _tile('${s.practiceStreakDays} 🔥', t('profileSections.dayStreak'), AppColors.primaryDark),
     ]));
   }
 }
@@ -81,9 +83,9 @@ class ProfileWeakLetters extends StatelessWidget {
   Widget build(BuildContext context) {
     final weak = weakLetters(context.watch<AppStore>());
     return _Section(
-      title: 'Letters to practise', icon: Icons.track_changes,
+      title: t('profileSections.lettersToPractise'), icon: Icons.track_changes,
       child: weak.isEmpty
-          ? Text('Write a few letters and your trickiest ones will show up here.',
+          ? Text(t('profileSections.writeAFewLettersAnd'),
               style: Fonts.body(14, color: AppColors.textSecondary))
           : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Wrap(spacing: Sp.sm, runSpacing: Sp.sm, children: [
@@ -98,10 +100,10 @@ class ProfileWeakLetters extends StatelessWidget {
                 ),
               ]),
               const SizedBox(height: Sp.md),
-              PillButton(label: 'Practise these', icon: Icons.edit, filled: true, onTap: () {
+              PillButton(label: t('profileSections.practiseThese'), icon: Icons.edit, filled: true, onTap: () {
                 final ids = [for (final (l, _) in weak) l.id];
                 openScreen(context, 'WritingCanvas', ids.length > 1
-                    ? {'letterIds': ids, 'levelName': 'Weak letters'}
+                    ? {'letterIds': ids, 'levelName': t('profileSections.weakLetters')}
                     : {'letterId': ids.first});
               }),
             ]),
@@ -112,7 +114,7 @@ class ProfileWeakLetters extends StatelessWidget {
 /// Minutes practised on each of the last 7 days.
 class ProfileWeeklyChart extends StatelessWidget {
   const ProfileWeeklyChart({super.key});
-  static const _wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  static List<String> get _wd => [t('profileSections.mon'), t('profileSections.tue'), t('profileSections.wed'), t('profileSections.thu'), t('profileSections.fri'), t('profileSections.sat'), t('profileSections.sun')];
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppStore>();
@@ -122,7 +124,7 @@ class ProfileWeeklyChart extends StatelessWidget {
     final peak = mins.fold<int>(0, (a, b) => a > b ? a : b);
     final total = mins.fold<int>(0, (a, b) => a + b);
     return _Section(
-      title: 'This week', icon: Icons.bar_chart,
+      title: t('profileSections.thisWeek'), icon: Icons.bar_chart,
       trailing: Text('$total min', style: Fonts.body(13, w: FontWeight.w800, color: AppColors.primaryDark)),
       child: SizedBox(height: 130, child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
         for (int i = 0; i < 7; i++) Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
@@ -153,9 +155,9 @@ class ProfileBadgeShowcase extends StatelessWidget {
     final s = context.watch<AppStore>();
     final pinned = [for (final id in s.pinnedBadges) badgeById(id)].whereType<BadgeDef>().where((d) => d.earned(s)).toList();
     return _Section(
-      title: 'Badge showcase', icon: Icons.workspace_premium,
+      title: t('profileSections.badgeShowcase'), icon: Icons.workspace_premium,
       trailing: GestureDetector(onTap: onOpenRewards,
-          child: Text('All badges ›', style: Fonts.body(13, w: FontWeight.w800, color: AppColors.primary))),
+          child: Text(t('profileSections.allBadges'), style: Fonts.body(13, w: FontWeight.w800, color: AppColors.primary))),
       child: Row(children: [
         for (int i = 0; i < 3; i++) Expanded(child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -175,7 +177,7 @@ class ProfileBadgeShowcase extends StatelessWidget {
                           border: Border.all(color: AppColors.border, width: 2)),
                       child: Icon(Icons.add, color: AppColors.textMuted)),
                   const SizedBox(height: Sp.xs),
-                  Text('Pin a badge', style: Fonts.body(12, w: FontWeight.w600, color: AppColors.textMuted)),
+                  Text(t('profileSections.pinABadge'), style: Fonts.body(12, w: FontWeight.w600, color: AppColors.textMuted)),
                 ])),
         )),
       ]),
@@ -211,16 +213,17 @@ class ProfileSettings extends StatelessWidget {
         );
     return _Section(title: 'Settings', icon: Icons.tune, child: Column(children: [
       Row(children: [
-        Expanded(child: Text('Sound', style: Fonts.body(15, w: FontWeight.w600))),
+        Expanded(child: Text(t('profileSections.sound'), style: Fonts.body(15, w: FontWeight.w600))),
         Switch(value: s.soundOn, activeThumbColor: AppColors.primary, onChanged: s.setSoundOn),
       ]),
-      seg('Voice', const [('female', 'Female'), ('male', 'Male')], s.voice, s.setVoice),
-      seg('Writing hand', const [('right', 'Right'), ('left', 'Left')], s.leftHanded ? 'left' : 'right',
+      seg(t('profileSections.voice'), [('female', t('profileSections.female')), ('male', t('profileSections.male'))], s.voice, s.setVoice),
+      const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: VoiceSpeedPicker(compact: true, previewText: 'नमस्ते, आप कैसे हैं?')),
+      seg(t('profileSections.writingHand'), [('right', t('profileSections.right')), ('left', t('profileSections.left'))], s.leftHanded ? 'left' : 'right',
           (v) => s.setLeftHanded(v == 'left')),
-      seg('Difficulty', const [('easy', 'Easy'), ('normal', 'Normal'), ('hard', 'Hard')], s.difficulty, s.setDifficulty),
-      seg('Writing mode', const [('guided', 'Guided'), ('independent', 'Independent')], s.writingMode, s.setWritingMode),
-      seg('Writing board', const [('copybook', 'Lines'), ('grid', 'Grid'), ('plain', 'Plain')], s.boardStyle, s.setBoardStyle),
-      seg('Result card', const [('detailed', 'Detailed'), ('compact', 'Compact')], s.resultStyle, s.setResultStyle),
+      seg(t('profileSections.difficulty'), [('easy', t('profileSections.easy')), ('normal', t('profileSections.normal')), ('hard', t('profileSections.hard'))], s.difficulty, s.setDifficulty),
+      seg(t('profileSections.writingMode'), [('guided', t('profileSections.guided')), ('independent', t('profileSections.independent'))], s.writingMode, s.setWritingMode),
+      seg(t('profileSections.writingBoard'), [('copybook', t('profileSections.lines')), ('grid', t('profileSections.grid')), ('plain', t('profileSections.plain'))], s.boardStyle, s.setBoardStyle),
+      seg(t('profileSections.resultCard'), [('detailed', t('profileSections.detailed')), ('compact', t('profileSections.compact'))], s.resultStyle, s.setResultStyle),
     ]));
   }
 }
@@ -234,16 +237,16 @@ String buildProgressReport(AppStore s) {
       .fold<int>(0, (a, b) => a + b);
   return [
     'HindiMitra — progress report for ${s.userName}',
-    'Date: ${_day(DateTime.now())}',
+    t('profileSections.date', {'value': _day(DateTime.now())}),
     '',
-    'Levels completed: ${_levelsDone(s)}',
-    'Letters practised: ${s.letterProgress.length} (mastered: ${s.masteredCount})',
-    'Average accuracy: ${acc == null ? 'not enough data yet' : '$acc%'}',
-    'Total stars: ${s.totalStars}',
-    'Practice streak: ${s.practiceStreakDays} day(s)',
-    'Practice this week: ${(week / 60).ceil()} min',
-    'Badges earned: ${badgeDefs.where((d) => d.earned(s)).length}/${badgeDefs.length}',
-    if (weak.isNotEmpty) 'Letters to practise: ${weak.map((w) => '${w.$1.character} (${w.$2}%)').join(', ')}',
+    t('profileSections.levelsCompleted', {'value': _levelsDone(s)}),
+    t('profileSections.lettersPractisedMastered', {'letterProgressCount': s.letterProgress.length, 'masteredCount': s.masteredCount}),
+    t('profileSections.averageAccuracy', {'value': acc == null ? t('profileSections.notEnoughDataYet') : '$acc%'}),
+    t('profileSections.totalStars2', {'totalStars': s.totalStars}),
+    t('profileSections.practiceStreakDayS', {'practiceStreakDays': s.practiceStreakDays}),
+    t('profileSections.practiceThisWeekMin', {'value': (week / 60).ceil()}),
+    t('profileSections.badgesEarned', {'value': badgeDefs.where((d) => d.earned(s)).length, 'badgeDefsCount': badgeDefs.length}),
+    if (weak.isNotEmpty) t('profileSections.lettersToPractise', {'letters': weak.map((w) => '${w.$1.character} (${w.$2}%)').join(', ')}),
   ].join('\n');
 }
 
@@ -253,31 +256,31 @@ class ProfileParentReport extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.read<AppStore>();
     return _Section(
-      title: 'Parent / teacher view', icon: Icons.family_restroom,
+      title: t('profileSections.parentTeacherView'), icon: Icons.family_restroom,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('Share a summary of progress with a parent or teacher.', style: Fonts.body(14, color: AppColors.textSecondary)),
+        Text(t('profileSections.shareASummaryOfProgress'), style: Fonts.body(14, color: AppColors.textSecondary)),
         const SizedBox(height: Sp.sm),
         Wrap(spacing: Sp.sm, runSpacing: Sp.sm, children: [
-          PillButton(label: 'Copy report', icon: Icons.copy, onTap: () async {
+          PillButton(label: t('profileSections.copyReport'), icon: Icons.copy, onTap: () async {
             await Clipboard.setData(ClipboardData(text: buildProgressReport(s)));
             if (context.mounted) {
-              ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('Report copied')));
+              ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(t('profileSections.reportCopied'))));
             }
           }),
-          PillButton(label: 'Email report', icon: Icons.mail_outline, onTap: () async {
+          PillButton(label: t('profileSections.emailReport'), icon: Icons.mail_outline, onTap: () async {
             final uri = Uri.parse('mailto:?subject=${Uri.encodeComponent('HindiMitra progress — ${s.userName}')}'
                 '&body=${Uri.encodeComponent(buildProgressReport(s))}');
             try {
               if (!await launchUrl(uri) && context.mounted) {
-                showInfoDialog(context, 'Email not available', 'Use "Copy report" and paste it into a message instead.');
+                showInfoDialog(context, t('profileSections.emailNotAvailable'), t('profileSections.useCopyReportAndPaste'));
               }
             } catch (_) {
               if (context.mounted) {
-                showInfoDialog(context, 'Email not available', 'Use "Copy report" and paste it into a message instead.');
+                showInfoDialog(context, t('profileSections.emailNotAvailable'), t('profileSections.useCopyReportAndPaste'));
               }
             }
           }),
-          PillButton(label: 'Dashboard', icon: Icons.dashboard_outlined, onTap: () => openScreen(context, 'ParentDashboard')),
+          PillButton(label: t('profileSections.dashboard'), icon: Icons.dashboard_outlined, onTap: () => openScreen(context, 'ParentDashboard')),
         ]),
       ]),
     );

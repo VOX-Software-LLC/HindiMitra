@@ -11,6 +11,7 @@ import '../../widgets/common.dart';
 import '../../widgets/draw_canvas.dart';
 import '../../widgets/stroke_guide.dart';
 import '../../util/num_ext.dart';
+import '../../l10n.dart';
 
 /// How two look-alike letters differ: a one-line rule to remember plus a
 /// feature-by-feature table (what letter A has vs what letter B has).
@@ -20,80 +21,80 @@ class _Diff {
   const _Diff(this.a, this.b, this.summary, this.rows);
 }
 
-const _diffs = <_Diff>[
+final _diffs = <_Diff>[
   _Diff('ख', 'र', 'ख has a closed round loop and a full standing line on the right. र has NO standing line — only a hook with a tail.', [
-    ('Standing line (खड़ी पाई)', 'Yes — full height, on the right', 'None'),
-    ('Loop', 'Closed round loop at the lower left', 'No loop — an open hook'),
-    ('Header line', 'Runs across the whole letter', 'Short — only over the hook'),
-    ('Ending', 'Loop joins the standing line in the middle', 'Tail sweeps down to the right'),
-    ('Sound', 'kha — खरगोश', 'ra — रथ'),
+    (t('letterComparison.standingLine'), t('letterComparison.yesFullHeightOnThe'), t('letterComparison.none')),
+    (t('letterComparison.loop'), t('letterComparison.closedRoundLoopAtThe'), t('letterComparison.noLoopAnOpenHook')),
+    (t('letterComparison.headerLine'), t('letterComparison.runsAcrossTheWholeLetter'), t('letterComparison.shortOnlyOverTheHook')),
+    (t('letterComparison.ending'), t('letterComparison.loopJoinsTheStandingLine'), t('letterComparison.tailSweepsDownToThe')),
+    (t('letterComparison.sound'), t('letterComparison.kha'), t('letterComparison.ra')),
   ]),
   _Diff('ब', 'प', 'ब is a closed box (header covers it) with a small slant inside. प is an open cup — no header over its left side.', [
-    ('Top', 'Closed — header covers the whole letter', 'Open at the top-left'),
-    ('Inside', 'Small slanted line at the bottom-left', 'Empty'),
-    ('Shape', 'Square box + standing line', 'U-shaped cup + standing line'),
-    ('Sound', 'ba — बतख', 'pa — पतंग'),
+    (t('letterComparison.top'), t('letterComparison.closedHeaderCoversTheWhole'), t('letterComparison.openAtTheTopLeft')),
+    (t('letterComparison.inside'), t('letterComparison.smallSlantedLineAtThe'), t('letterComparison.empty')),
+    (t('letterComparison.shape'), t('letterComparison.squareBoxStandingLine'), t('letterComparison.uShapedCupStandingLine')),
+    (t('letterComparison.sound'), t('letterComparison.ba'), t('letterComparison.pa')),
   ]),
   _Diff('ब', 'व', 'Both are a loop + standing line. ब has a small slanted line inside the loop; व is empty inside.', [
-    ('Inside the loop', 'Small slanted line', 'Empty'),
-    ('Loop shape', 'Squarer', 'Rounder'),
-    ('Sound', 'ba — बतख', 'va — वन'),
+    (t('letterComparison.insideTheLoop'), t('letterComparison.smallSlantedLine'), t('letterComparison.empty')),
+    (t('letterComparison.loopShape'), t('letterComparison.squarer'), t('letterComparison.rounder')),
+    (t('letterComparison.sound'), t('letterComparison.ba'), t('letterComparison.va')),
   ]),
   _Diff('म', 'भ', 'म has a full header line and a small knot at the bottom-left. भ has a gap in the header — its left part is an open curl.', [
-    ('Header line', 'Covers the whole letter', 'Only over the right standing line'),
-    ('Left part', 'Straight line with a small knot at the bottom', 'Curly hook, open at the top'),
-    ('Standing line', 'Yes, on the right', 'Yes, on the right'),
-    ('Sound', 'ma — मछली', 'bha — भालू'),
+    (t('letterComparison.headerLine'), t('letterComparison.coversTheWholeLetter'), t('letterComparison.onlyOverTheRightStanding')),
+    (t('letterComparison.leftPart'), t('letterComparison.straightLineWithASmall'), t('letterComparison.curlyHookOpenAtThe')),
+    (t('letterComparison.standingLine2'), t('letterComparison.yesOnTheRight'), t('letterComparison.yesOnTheRight')),
+    (t('letterComparison.sound'), t('letterComparison.ma'), t('letterComparison.bha')),
   ]),
   _Diff('ध', 'घ', 'घ has a full header line. ध has a break in the header with a small hook sticking up on the top-left.', [
-    ('Header line', 'Broken — none over the left part', 'Covers the whole letter'),
-    ('Top-left', 'Small hook sticking up', 'Flat, joined into the header'),
-    ('Left part', 'Loop that closes at the bottom', 'U-cup joined to the standing line'),
-    ('Sound', 'dha — धनुष', 'gha — घर'),
+    (t('letterComparison.headerLine'), t('letterComparison.brokenNoneOverTheLeft'), t('letterComparison.coversTheWholeLetter')),
+    ('Top-left', t('letterComparison.smallHookStickingUp'), t('letterComparison.flatJoinedIntoTheHeader')),
+    (t('letterComparison.leftPart'), t('letterComparison.loopThatClosesAtThe'), t('letterComparison.uCupJoinedToThe')),
+    (t('letterComparison.sound'), t('letterComparison.dha'), t('letterComparison.gha')),
   ]),
   _Diff('ध', 'य', 'ध has a closed loop on the left. य has an open curve with a slanted line inside and joins the stem low down.', [
-    ('Left part', 'Closed loop', 'Open curve with a slanted line'),
-    ('Top-left', 'Small hook above the loop', 'Nothing above'),
-    ('Joins the stem', 'In the middle', 'Near the bottom'),
-    ('Sound', 'dha — धनुष', 'ya — यान'),
+    (t('letterComparison.leftPart'), t('letterComparison.closedLoop'), t('letterComparison.openCurveWithASlanted')),
+    ('Top-left', t('letterComparison.smallHookAboveTheLoop'), t('letterComparison.nothingAbove')),
+    (t('letterComparison.joinsTheStem'), t('letterComparison.inTheMiddle'), t('letterComparison.nearTheBottom')),
+    (t('letterComparison.sound'), t('letterComparison.dha'), t('letterComparison.ya')),
   ]),
   _Diff('क', 'ख', 'क has its standing line in the MIDDLE with curls on both sides. ख has its standing line on the RIGHT with a loop on the left.', [
-    ('Standing line', 'In the middle', 'On the right'),
-    ('Curves', 'Loop on the left + curl on the right', 'Loop on the left only'),
-    ('Looks like', 'A plus sign with curls', 'र and व joined together'),
-    ('Sound', 'ka — कमल', 'kha — खरगोश'),
+    (t('letterComparison.standingLine2'), t('letterComparison.inTheMiddle'), t('letterComparison.onTheRight')),
+    (t('letterComparison.curves'), t('letterComparison.loopOnTheLeftCurl'), t('letterComparison.loopOnTheLeftOnly')),
+    (t('letterComparison.looksLike'), t('letterComparison.aPlusSignWithCurls'), t('letterComparison.andJoinedTogether')),
+    (t('letterComparison.sound'), t('letterComparison.ka'), t('letterComparison.kha')),
   ]),
   _Diff('ग', 'घ', 'ग is just a hanging line + standing line (open at the bottom). घ has a closed U-cup that touches the standing line.', [
-    ('Left part', 'A single hanging line', 'U-shaped cup'),
-    ('Bottom', 'Open — left part does not touch the stem', 'Closed — cup touches the stem'),
-    ('Sound', 'ga — गमला', 'gha — घर'),
+    (t('letterComparison.leftPart'), t('letterComparison.aSingleHangingLine'), t('letterComparison.uShapedCup')),
+    (t('letterComparison.bottom'), t('letterComparison.openLeftPartDoesNot'), t('letterComparison.closedCupTouchesTheStem')),
+    (t('letterComparison.sound'), t('letterComparison.ga'), t('letterComparison.gha')),
   ]),
   _Diff('च', 'छ', 'च has a standing line on the right. छ has NO standing line — it is two round bulges with a curl at the bottom.', [
-    ('Standing line', 'Yes, on the right', 'None'),
-    ('Main shape', 'Short bar going left, bending down', 'Two round bulges stacked'),
-    ('Size', 'Wide and short', 'Narrow and tall'),
-    ('Sound', 'cha — चम्मच', 'chha — छतरी'),
+    (t('letterComparison.standingLine2'), t('letterComparison.yesOnTheRight'), t('letterComparison.none')),
+    (t('letterComparison.mainShape'), t('letterComparison.shortBarGoingLeftBending'), t('letterComparison.twoRoundBulgesStacked')),
+    (t('letterComparison.size'), t('letterComparison.wideAndShort'), t('letterComparison.narrowAndTall')),
+    (t('letterComparison.sound'), t('letterComparison.cha'), t('letterComparison.chha')),
   ]),
   _Diff('ट', 'त', 'ट has NO standing line — one curve hanging from the header. त has a standing line on the right.', [
-    ('Standing line', 'None', 'Yes, on the right'),
-    ('Curve', 'Opens left, like a backwards C', 'Bar from the stem bending down-left'),
-    ('Sound', 'ṭa — tongue curled back (टमाटर)', 'ta — tongue on the teeth (तितली)'),
+    (t('letterComparison.standingLine2'), t('letterComparison.none'), t('letterComparison.yesOnTheRight')),
+    (t('letterComparison.curve'), t('letterComparison.opensLeftLikeABackwards'), t('letterComparison.barFromTheStemBending')),
+    (t('letterComparison.sound'), t('letterComparison.aTongueCurledBack'), t('letterComparison.taTongueOnTheTeeth')),
   ]),
   _Diff('ठ', 'थ', 'ठ is a round circle hanging from the header with no standing line. थ has a standing line with a loop on its left.', [
-    ('Standing line', 'None', 'Yes, on the right'),
-    ('Shape', 'One closed circle', 'Loop + slanted join to the stem'),
-    ('Sound', 'ṭha — ठठेरा', 'tha — थाली'),
+    (t('letterComparison.standingLine2'), t('letterComparison.none'), t('letterComparison.yesOnTheRight')),
+    (t('letterComparison.shape'), t('letterComparison.oneClosedCircle'), t('letterComparison.loopSlantedJoinToThe')),
+    (t('letterComparison.sound'), t('letterComparison.ha'), t('letterComparison.tha')),
   ]),
   _Diff('ड', 'द', 'ड has a small curl sticking out on the right. द has nothing on the right but a long tail curling right at the bottom.', [
-    ('Standing line', 'None', 'None'),
-    ('Right side', 'Small curl, like a dot', 'Nothing'),
-    ('Bottom', 'Short and rounded', 'Long tail curling to the right'),
-    ('Sound', 'ḍa — डमरू', 'da — दवात'),
+    (t('letterComparison.standingLine2'), t('letterComparison.none'), t('letterComparison.none')),
+    (t('letterComparison.rightSide'), t('letterComparison.smallCurlLikeADot'), t('letterComparison.nothing')),
+    (t('letterComparison.bottom'), t('letterComparison.shortAndRounded'), t('letterComparison.longTailCurlingToThe')),
+    (t('letterComparison.sound'), t('letterComparison.a'), t('letterComparison.da')),
   ]),
   _Diff('श', 'ष', 'ष has a slanted line cutting through its loop. श has no slant — its left part is a curl joined to the stem by a small bar.', [
-    ('Slanted line', 'None', 'Yes, crossing the loop'),
-    ('Left part', 'Curl with a small joining bar', 'Round loop'),
-    ('Sound', 'sha — शेर', 'ṣha — षट्कोण'),
+    (t('letterComparison.slantedLine'), t('letterComparison.none'), t('letterComparison.yesCrossingTheLoop')),
+    (t('letterComparison.leftPart'), t('letterComparison.curlWithASmallJoining'), t('letterComparison.roundLoop')),
+    (t('letterComparison.sound'), t('letterComparison.sha'), t('letterComparison.ha2')),
   ]),
 ];
 
@@ -209,12 +210,12 @@ class _LetterComparisonScreenState extends State<LetterComparisonScreen> {
     if (sessionComplete) {
       final st = accuracy >= 80 ? 3 : accuracy >= 60 ? 2 : accuracy >= 40 ? 1 : 0;
       return scaffold(Column(children: [
-        HeaderBar(title: 'Comparison Complete', onBack: () => Navigator.of(context).maybePop()),
+        HeaderBar(title: t('letterComparison.comparisonComplete'), onBack: () => Navigator.of(context).maybePop()),
         Expanded(child: SessionCompleteCard(
           emoji: accuracy >= 80 ? '🎉' : accuracy >= 60 ? '👏' : '🎯',
-          title: 'All Pairs Complete!', stars: st,
-          stats: [('$completed/${rounds.length}', 'Correct'), ('${accuracy.round()}%', 'Accuracy')],
-          message: accuracy >= 80 ? 'You can tell these look-alikes apart!' : 'Look again at the differences table, then retry.',
+          title: t('letterComparison.allPairsComplete'), stars: st,
+          stats: [('$completed/${rounds.length}', t('common.correct3')), ('${accuracy.round()}%', t('common.accuracy'))],
+          message: accuracy >= 80 ? t('letterComparison.youCanTellTheseLook') : t('letterComparison.lookAgainAtTheDifferences'),
           onRetry: _retry, onDone: () => Navigator.of(context).maybePop(),
         )),
       ]));
@@ -226,7 +227,7 @@ class _LetterComparisonScreenState extends State<LetterComparisonScreen> {
     final sel = selectedId == l1.id ? l1 : selectedId == l2.id ? l2 : null;
 
     return scaffold(Column(children: [
-      HeaderBar(title: 'Letter Comparison', subtitle: 'Pair ${pairIdx + 1}/${rounds.length}',
+      HeaderBar(title: t('letterComparison.letterComparison'), subtitle: t('letterComparison.pair', {'value': pairIdx + 1, 'roundsCount': rounds.length}),
           onBack: () => Navigator.of(context).maybePop()),
       Expanded(child: SingleChildScrollView(
         padding: const EdgeInsets.all(Sp.md),
@@ -236,7 +237,7 @@ class _LetterComparisonScreenState extends State<LetterComparisonScreen> {
           _differences(pair),
           const SizedBox(height: Sp.lg),
           if (!evaluated) ...[
-            Text('Now write one of them — tap to choose:', textAlign: TextAlign.center,
+            Text(t('letterComparison.nowWriteOneOfThem'), textAlign: TextAlign.center,
                 style: Fonts.body(16, w: FontWeight.w700, color: AppColors.textSecondary)),
             const SizedBox(height: Sp.sm),
             Row(children: [_choice(l1), const SizedBox(width: Sp.md), _choice(l2)]),
@@ -323,7 +324,7 @@ class _LetterComparisonScreenState extends State<LetterComparisonScreen> {
           boxShadow: toyShadow(active ? AppColors.successDark : AppColors.toyShadowColor, 4),
         ),
         child: Center(child: Text.rich(TextSpan(children: [
-          TextSpan(text: 'Write  ', style: Fonts.body(16, w: FontWeight.w800, color: active ? AppColors.textOnPrimary : AppColors.textSecondary)),
+          TextSpan(text: t('letterComparison.write'), style: Fonts.body(16, w: FontWeight.w800, color: active ? AppColors.textOnPrimary : AppColors.textSecondary)),
           TextSpan(text: l.character, style: Fonts.hindi(26, color: active ? AppColors.textOnPrimary : AppColors.textPrimary)),
         ]))),
       ),
@@ -339,13 +340,13 @@ class _LetterComparisonScreenState extends State<LetterComparisonScreen> {
           AnimatedBuilder(animation: draw, builder: (_, __) {
             final empty = draw.isEmpty;
             return Row(children: [
-              Expanded(child: ResultButton(label: showGuide ? 'Hide' : 'Hint', icon: Icons.lightbulb_outline, filled: false,
+              Expanded(child: ResultButton(label: showGuide ? t('letterComparison.hide') : t('letterComparison.hint'), icon: Icons.lightbulb_outline, filled: false,
                   onTap: () => setState(() => showGuide = !showGuide))),
               const SizedBox(width: Sp.sm),
-              Expanded(child: ResultButton(label: 'Clear', icon: Icons.delete_outline, filled: false, color: AppColors.error,
+              Expanded(child: ResultButton(label: t('common.clear'), icon: Icons.delete_outline, filled: false, color: AppColors.error,
                   onTap: empty ? null : draw.clear)),
               const SizedBox(width: Sp.sm),
-              Expanded(child: ResultButton(label: 'Check', icon: Icons.check, color: AppColors.success,
+              Expanded(child: ResultButton(label: t('common.check'), icon: Icons.check, color: AppColors.success,
                   onTap: empty ? null : () => _submit(sel, other))),
             ]);
           }),
@@ -361,14 +362,14 @@ class _LetterComparisonScreenState extends State<LetterComparisonScreen> {
         decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(Rad.xl),
             border: Border.all(color: good ? AppColors.success : AppColors.border, width: 2), boxShadow: toyShadow(AppColors.toyShadowColor, 4)),
         child: Column(children: [
-          Text(good ? 'Correct!' : 'Not quite', style: Fonts.display(22, color: good ? AppColors.success : AppColors.primaryDark)),
+          Text(good ? t('common.correct2') : t('letterComparison.notQuite'), style: Fonts.display(22, color: good ? AppColors.success : AppColors.primaryDark)),
           const SizedBox(height: Sp.xs),
           StarRating(stars: confusedWith != null ? (r.stars > 1 ? 1 : r.stars) : r.stars, size: 40),
-          Text('${r.accuracy}% match with ${sel?.character ?? ''}', style: Fonts.display(18, color: AppColors.primaryDark)),
+          Text(t('letterComparison.matchWith', {'accuracy': r.accuracy, 'letter': sel?.character ?? ''}), style: Fonts.display(18, color: AppColors.primaryDark)),
           if (confusedWith != null) Container(
             margin: const EdgeInsets.only(top: Sp.sm), padding: const EdgeInsets.all(Sp.sm),
             decoration: BoxDecoration(color: AppColors.error.withOpacity(0.08), borderRadius: BorderRadius.circular(Rad.md)),
-            child: Text('Careful — this looks more like $confusedWith than ${sel?.character}. Check the table above.',
+            child: Text(t('letterComparison.carefulThisLooksMoreLike', {'confusedWith': confusedWith, 'character': sel?.character}),
                 textAlign: TextAlign.center, style: Fonts.body(14, w: FontWeight.w700, color: AppColors.error)),
           ),
           const SizedBox(height: Sp.md),
@@ -377,10 +378,10 @@ class _LetterComparisonScreenState extends State<LetterComparisonScreen> {
       ),
       const SizedBox(height: Sp.md),
       Row(children: [
-        Expanded(child: ResultButton(label: 'Write again', icon: Icons.refresh, filled: false,
+        Expanded(child: ResultButton(label: t('letterComparison.writeAgain'), icon: Icons.refresh, filled: false,
             onTap: () => setState(() { evaluated = false; result = null; confusedWith = null; draw.locked = false; draw.clear(); }))),
         const SizedBox(width: Sp.sm),
-        Expanded(child: ResultButton(label: pairIdx < rounds.length - 1 ? 'Next Pair' : 'Finish', icon: Icons.arrow_forward, onTap: _next)),
+        Expanded(child: ResultButton(label: pairIdx < rounds.length - 1 ? t('letterComparison.nextPair') : t('common.finish'), icon: Icons.arrow_forward, onTap: _next)),
       ]),
     ]);
   }

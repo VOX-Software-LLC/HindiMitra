@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../l10n.dart';
 
 /// Single place where uncaught errors end up.
 ///
@@ -32,11 +33,11 @@ class CrashReporter {
       return true;
     };
     if (kReleaseMode) {
-      ErrorWidget.builder = (details) => const Material(
+      ErrorWidget.builder = (details) => Material(
             color: Color(0xFFFCF9EE),
             child: Center(child: Padding(
               padding: EdgeInsets.all(24),
-              child: Text('Oops! Something went wrong here.\nPlease go back and try again.',
+              child: Text(t('crashReporter.oopsSomethingWentWrongHere'),
                   textAlign: TextAlign.center, style: TextStyle(fontSize: 16, color: Color(0xFF5B4A2E))),
             )),
           );

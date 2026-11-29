@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../theme/palette.dart';
-import '../l10n.dart';
 import '../widgets/quiet_when_hidden.dart';
 import 'home_screen.dart';
 import 'learn_screen.dart';
 import 'practice_screen.dart';
 import 'test_screen.dart';
 import 'upcoming_screen.dart';
+import '../l10n.dart';
 
 /// Tabs: Home · Learn (Write + Read) · Practice · Test · Upcoming. Profile and
 /// Rewards open from the Home header. Bottom tabs on mobile, top pill nav on desktop (>=1024px).
@@ -38,11 +38,11 @@ class AppShellState extends State<AppShell> {
   }
 
   static List<(String, IconData, IconData)> get _items => [
-    (tr('Home', 'होम'), Icons.home_outlined, Icons.home_rounded),
-    (tr('Learn', 'सीखो'), Icons.school_outlined, Icons.school_rounded),
-    (tr('Practice', 'अभ्यास'), Icons.fitness_center_outlined, Icons.fitness_center_rounded),
-    (tr('Test', 'परीक्षा'), Icons.quiz_outlined, Icons.quiz_rounded),
-    (tr('Upcoming', 'जल्द'), Icons.rocket_launch_outlined, Icons.rocket_launch_rounded),
+    (t('appShell.home'), Icons.home_outlined, Icons.home_rounded),
+    (t('appShell.learn'), Icons.school_outlined, Icons.school_rounded),
+    (t('appShell.practice'), Icons.fitness_center_outlined, Icons.fitness_center_rounded),
+    (t('appShell.test'), Icons.quiz_outlined, Icons.quiz_rounded),
+    (t('appShell.upcoming'), Icons.rocket_launch_outlined, Icons.rocket_launch_rounded),
   ];
 
   final _keys = List.generate(5, (_) => GlobalKey<NavigatorState>());
@@ -162,7 +162,7 @@ class _TopNavState extends State<_TopNav> {
               child: const Text('🦜', style: TextStyle(fontSize: 22)),
             ),
             const SizedBox(width: 10),
-            Text('HindiMitra', style: Fonts.display(22)),
+            Text(t('common.hindimitra'), style: Fonts.display(22)),
             const Spacer(),
             for (int i = 0; i < AppShellState._items.length; i++)
               Padding(

@@ -11,6 +11,7 @@ import '../../theme/palette.dart';
 import '../../widgets/common.dart';
 import '../../widgets/draw_canvas.dart';
 import '../../util/num_ext.dart';
+import '../../l10n.dart';
 
 class RandomDrillScreen extends StatefulWidget {
   final Map<String, dynamic> params;
@@ -90,7 +91,7 @@ class _RandomDrillScreenState extends State<RandomDrillScreen> {
     Widget scaffold(Widget body) => Scaffold(backgroundColor: Colors.transparent, body: SafeArea(bottom: false, child: body));
     if (queue.isEmpty) {
       return scaffold(Column(children: [
-        HeaderBar(title: 'Random Drill', onBack: () => Navigator.of(context).maybePop()),
+        HeaderBar(title: t('randomDrill.randomDrill'), onBack: () => Navigator.of(context).maybePop()),
         Expanded(child: Center(child: CircularProgressIndicator(color: AppColors.primary))),
       ]));
     }
@@ -99,21 +100,21 @@ class _RandomDrillScreenState extends State<RandomDrillScreen> {
       final avg = (accSum / queue.length).round();
       final st = accuracy >= 80 ? 3 : accuracy >= 60 ? 2 : accuracy >= 40 ? 1 : 0;
       return scaffold(Column(children: [
-        HeaderBar(title: 'Drill Complete', onBack: () => Navigator.of(context).maybePop()),
+        HeaderBar(title: t('randomDrill.drillComplete'), onBack: () => Navigator.of(context).maybePop()),
         Expanded(child: SessionCompleteCard(
           emoji: accuracy >= 80 ? '🏆' : accuracy >= 60 ? '🎉' : accuracy >= 40 ? '👏' : '🎯',
-          title: 'Drill Complete!', stars: st,
-          stats: [('$correctCount/${queue.length}', 'Correct'), ('${accuracy.round()}%', 'Passed'), ('$avg%', 'Avg match')],
-          message: accuracy >= 80 ? 'Excellent work! You mastered this drill!'
-              : accuracy >= 60 ? 'Great effort! Keep practicing!' : 'Good try! Practice makes perfect.',
-          retryLabel: 'Drill Again', onRetry: _retry, onDone: () => Navigator.of(context).maybePop(),
+          title: t('randomDrill.drillComplete2'), stars: st,
+          stats: [('$correctCount/${queue.length}', t('common.correct3')), ('${accuracy.round()}%', t('randomDrill.passed')), ('$avg%', t('randomDrill.avgMatch'))],
+          message: accuracy >= 80 ? t('randomDrill.excellentWorkYouMasteredThis')
+              : accuracy >= 60 ? t('randomDrill.greatEffortKeepPracticing') : t('randomDrill.goodTryPracticeMakesPerfect'),
+          retryLabel: t('randomDrill.drillAgain'), onRetry: _retry, onDone: () => Navigator.of(context).maybePop(),
         )),
       ]));
     }
 
     final letter = AppData.letterById(queue[min(idx, queue.length - 1)]);
     return scaffold(Column(children: [
-      HeaderBar(title: 'Random Drill', subtitle: '${idx + 1}/${queue.length} letters',
+      HeaderBar(title: t('randomDrill.randomDrill'), subtitle: t('common.letters2', {'value': idx + 1, 'queueCount': queue.length}),
           onBack: () => Navigator.of(context).maybePop()),
       Container(
         padding: const EdgeInsets.all(Sp.md),
@@ -124,7 +125,7 @@ class _RandomDrillScreenState extends State<RandomDrillScreen> {
               backgroundColor: AppColors.border, color: AppColors.success)),
           const SizedBox(height: Sp.sm),
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            Text('✓ $correctCount correct', style: Fonts.body(12, w: FontWeight.w700, color: AppColors.textSecondary)),
+            Text(t('randomDrill.correct', {'correctCount': correctCount}), style: Fonts.body(12, w: FontWeight.w700, color: AppColors.textSecondary)),
             Text('${queue.length - idx - 1} remaining', style: Fonts.body(12, w: FontWeight.w700, color: AppColors.textSecondary)),
           ]),
         ]),
@@ -139,7 +140,7 @@ class _RandomDrillScreenState extends State<RandomDrillScreen> {
 
   Widget _drawing(HindiLetter? letter) => Column(children: [
         ToyCard(padding: const EdgeInsets.all(Sp.md), child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Text('Write:', style: Fonts.body(16, w: FontWeight.w700, color: AppColors.textSecondary)),
+          Text(t('randomDrill.write'), style: Fonts.body(16, w: FontWeight.w700, color: AppColors.textSecondary)),
           const SizedBox(width: Sp.md),
           Text(letter?.character ?? '', style: Fonts.hindi(64, color: AppColors.primary, height: 1.2)),
           const SizedBox(width: Sp.md),
@@ -151,12 +152,12 @@ class _RandomDrillScreenState extends State<RandomDrillScreen> {
         AnimatedBuilder(animation: draw, builder: (_, __) {
           final empty = draw.isEmpty;
           return Row(children: [
-            Expanded(child: ResultButton(label: 'Undo', icon: Icons.undo, filled: false, onTap: empty ? null : draw.undo)),
+            Expanded(child: ResultButton(label: t('common.undo'), icon: Icons.undo, filled: false, onTap: empty ? null : draw.undo)),
             const SizedBox(width: Sp.sm),
-            Expanded(child: ResultButton(label: 'Clear', icon: Icons.delete_outline, filled: false, color: AppColors.error,
+            Expanded(child: ResultButton(label: t('common.clear'), icon: Icons.delete_outline, filled: false, color: AppColors.error,
                 onTap: empty ? null : draw.clear)),
             const SizedBox(width: Sp.sm),
-            Expanded(child: ResultButton(label: 'Submit', icon: Icons.check_circle, color: AppColors.success,
+            Expanded(child: ResultButton(label: t('common.submit'), icon: Icons.check_circle, color: AppColors.success,
                 onTap: empty ? null : _submit)),
           ]);
         }),
@@ -176,14 +177,14 @@ class _RandomDrillScreenState extends State<RandomDrillScreen> {
             Text(letter?.character ?? '', style: Fonts.hindi(48, color: AppColors.primary, height: 1.2)),
             const SizedBox(width: Sp.md),
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(ok ? 'Correct!' : 'Not quite', style: Fonts.display(22, color: ok ? AppColors.success : AppColors.primaryDark)),
-              Text('${r.accuracy}% match', style: Fonts.body(15, w: FontWeight.w800, color: AppColors.textSecondary)),
+              Text(ok ? t('common.correct2') : t('randomDrill.notQuite'), style: Fonts.display(22, color: ok ? AppColors.success : AppColors.primaryDark)),
+              Text(t('randomDrill.match', {'accuracy': r.accuracy}), style: Fonts.body(15, w: FontWeight.w800, color: AppColors.textSecondary)),
             ]),
           ]),
           StarRating(stars: r.stars, size: 36),
           if (lookedLike != null) Padding(
             padding: const EdgeInsets.only(top: Sp.sm),
-            child: Text('Your writing looks more like $lookedLike', style: Fonts.body(14, w: FontWeight.w700, color: AppColors.error)),
+            child: Text(t('randomDrill.yourWritingLooksMoreLike', {'lookedLike': lookedLike}), style: Fonts.body(14, w: FontWeight.w700, color: AppColors.error)),
           ),
           const SizedBox(height: Sp.md),
           if (r.accuracy < kTipsThreshold) Padding(
@@ -198,7 +199,7 @@ class _RandomDrillScreenState extends State<RandomDrillScreen> {
         ]),
       ),
       const SizedBox(height: Sp.lg),
-      ResultButton(label: idx < queue.length - 1 ? 'Next Letter' : 'Finish Drill', icon: Icons.arrow_forward, onTap: _next),
+      ResultButton(label: idx < queue.length - 1 ? t('randomDrill.nextLetter') : t('randomDrill.finishDrill'), icon: Icons.arrow_forward, onTap: _next),
     ]);
   }
 }

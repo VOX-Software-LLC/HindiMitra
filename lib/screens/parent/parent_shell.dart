@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../widgets/quiet_when_hidden.dart';
 import 'package:provider/provider.dart';
-import '../../l10n.dart';
 import '../../store/app_store.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/palette.dart';
@@ -11,6 +10,7 @@ import 'dashboard_tab.dart';
 import 'hub_widgets.dart';
 import 'parent_settings_tab.dart';
 import 'reports_tab.dart';
+import '../../l10n.dart';
 
 /// The Parent Hub (opened after the parent's PIN): its own tab bar of Home,
 /// Children, Assignments, Reports and Settings, above the child's app.
@@ -46,11 +46,11 @@ class ParentShellState extends State<ParentShell> {
   void goTo(int i) => setState(() { index = i; _visited.add(i); });
 
   static List<(String, IconData, IconData)> get _items => [
-        (tr('Home', 'होम'), Icons.space_dashboard_outlined, Icons.space_dashboard_rounded),
-        (tr('Children', 'बच्चे'), Icons.people_outline_rounded, Icons.people_rounded),
-        (tr('Assignments', 'काम'), Icons.assignment_outlined, Icons.assignment_rounded),
-        (tr('Reports', 'रिपोर्ट'), Icons.insights_outlined, Icons.insights_rounded),
-        (tr('Settings', 'सेटिंग्स'), Icons.settings_outlined, Icons.settings_rounded),
+        (t('parentShell.home'), Icons.space_dashboard_outlined, Icons.space_dashboard_rounded),
+        (t('parentShell.children'), Icons.people_outline_rounded, Icons.people_rounded),
+        (t('parentShell.assignments'), Icons.assignment_outlined, Icons.assignment_rounded),
+        (t('parentShell.reports'), Icons.insights_outlined, Icons.insights_rounded),
+        (t('common.settings'), Icons.settings_outlined, Icons.settings_rounded),
       ];
 
   @override
@@ -144,7 +144,7 @@ class _TopNav extends StatelessWidget {
                   boxShadow: toyShadow(shade(AppColors.success), 3)),
               child: const Icon(Icons.shield_rounded, color: Colors.white, size: 22)),
           const SizedBox(width: 10),
-          Text(tr('Parent Hub', 'अभिभावक केंद्र'), style: Fonts.display(22)),
+          Text(t('common.parentHub'), style: Fonts.display(22)),
           const Spacer(),
           for (int i = 0; i < items.length; i++) Padding(
             padding: const EdgeInsets.only(left: 6),
@@ -168,7 +168,7 @@ class _TopNav extends StatelessWidget {
             )),
           ),
           const SizedBox(width: Sp.md),
-          Tooltip(message: tr('Lock and return to the app', 'लॉक करके ऐप पर लौटें'), child: IconButton(
+          Tooltip(message: t('parentShell.lockAndReturnToThe'), child: IconButton(
               onPressed: () => lockParentHub(context),
               icon: Icon(Icons.lock_rounded, color: AppColors.textSecondary))),
         ]),

@@ -4,8 +4,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/accounts.dart';
 import '../data/models.dart' show unlockAll;
 import '../data/parent_hub.dart' show categoryOfActivity, categoryCounter;
-import '../l10n.dart';
 import '../theme/themes.dart';
+import '../l10n.dart';
 
 class LetterProgress {
   String letterId;
@@ -73,7 +73,7 @@ class AppStore extends ChangeNotifier {
   /// Who used the app last (a learner or parent id), shown first on the chooser.
   String lastUserId = '';
   String activeStudentId = '';
-  String userName = 'Student';
+  String userName = t('common.student');
   int userLevel = 1, totalStars = 0, totalPoints = 0, currentStreak = 0, longestStreak = 0;
   String? lastActiveDate;
   Map<String, LetterProgress> letterProgress = {};
@@ -83,6 +83,8 @@ class AppStore extends ChangeNotifier {
   List<String> practicedDates = [];
   int dailyGoal = 3, todayPracticeCount = 0;
   Map<String, int> activityProgress = {};
+  /// Best stars (1-3) earned per activity level, keyed '<activityId>#<level>'.
+  Map<String, int> activityLevelStars = {};
   String themePref = 'system'; // legacy: system | light | dark
   String themeId = 'sunny'; // one of AppThemes.all
   String hindiName = ''; // the user's name in Devanagari, as they corrected it ('' = automatic)
@@ -174,7 +176,7 @@ class AppStore extends ChangeNotifier {
   /// their defaults, so a new learner starts clean).
   void _apply(Map<String, dynamic> j) {
     try {
-      userName = j['userName'] ?? 'Student';
+      userName = j['userName'] ?? t('common.student');
       userLevel = j['userLevel'] ?? 1;
       totalStars = j['totalStars'] ?? 0;
       totalPoints = j['totalPoints'] ?? 0;
@@ -191,6 +193,7 @@ class AppStore extends ChangeNotifier {
       dailyGoal = j['dailyGoal'] ?? 3;
       todayPracticeCount = j['todayPracticeCount'] ?? 0;
       activityProgress = Map<String, int>.from(j['activityProgress'] ?? {});
+      activityLevelStars = Map<String, int>.from(j['activityLevelStars'] ?? {});
       themePref = j['themePref'] ?? 'system';
       themeId = j['themeId'] ?? (themePref == 'dark' ? 'night' : 'sunny');
       hindiName = j['hindiName'] ?? '';
@@ -226,6 +229,7 @@ class AppStore extends ChangeNotifier {
         'onboardingComplete': onboardingComplete, 'ageGroup': ageGroup,
         'userRole': userRole, 'practicedDates': practicedDates, 'dailyGoal': dailyGoal,
         'todayPracticeCount': todayPracticeCount, 'activityProgress': activityProgress,
+        'activityLevelStars': activityLevelStars,
         'themePref': themePref, 'themeId': themeId, 'hindiName': hindiName, 'notifyFeatures': notifyFeatures,
         'letterAccSum': letterAccSum, 'letterAccCount': letterAccCount,
         'levelBestAccuracy': levelBestAccuracy, 'practiceSeconds': practiceSeconds,
@@ -380,8 +384,9 @@ class AppStore extends ChangeNotifier {
   }
 
   /// A passed level. Every pass counts towards homework, challenges and the
-  /// Parent Hub; only a new best level adds stars.
-  void completeActivityLevel(String activityId, int level) {
+  /// Parent Hub. [stars] (1-3) is what this play earned; the level keeps its
+  /// best, and only stars above that best are added to the total.
+  void completeActivityLevel(String activityId, int level, {int? stars}) {
     final cat = categoryOfActivity(activityId);
     _log('n');
     _log('lv');
@@ -393,9 +398,15 @@ class AppStore extends ChangeNotifier {
     if (!practicedDates.contains(today)) practicedDates.add(today);
     _homeworkEvent(activityId: activityId, level: level);
     final cur = activityProgress[activityId] ?? 0;
-    if (level > cur) {
-      activityProgress[activityId] = level;
-      totalStars += 3;
+    if (level > cur) activityProgress[activityId] = level;
+    final starKey = '$activityId#$level';
+    final earned = (stars ?? 3).clamp(1, 3);
+    final best = activityLevelStars[starKey] ?? (level <= cur ? 3 : 0);
+    if (earned > best) {
+      totalStars += earned - best;
+      activityLevelStars[starKey] = earned;
+    } else {
+      activityLevelStars.putIfAbsent(starKey, () => best);
     }
     _save();
   }
@@ -505,10 +516,10 @@ class AppStore extends ChangeNotifier {
   }
 
   void resetAll() {
-    userName = 'Student'; userLevel = 1; totalStars = 0; totalPoints = 0;
+    userName = t('common.student'); userLevel = 1; totalStars = 0; totalPoints = 0;
     currentStreak = 0; longestStreak = 0; lastActiveDate = null;
     letterProgress = {}; selectedLetterId = null; practicedDates = [];
-    todayPracticeCount = 0; activityProgress = {}; onboardingComplete = false;
+    todayPracticeCount = 0; activityProgress = {}; activityLevelStars = {}; onboardingComplete = false;
     letterAccSum = {}; letterAccCount = {}; levelBestAccuracy = {}; wordSkill = {}; wordReps = {}; practiceSeconds = {}; pinnedBadges = []; seenBadges = [];
     counters = {}; dailyLog = {};
     _save();
@@ -626,7 +637,7 @@ class AppStore extends ChangeNotifier {
       final g = e.value is Map ? Map<String, dynamic>.from(e.value) : <String, dynamic>{};
       final p = parentById(e.key);
       if (p == null) {
-        parents = [...parents, ParentAccount(id: e.key, name: g['name'] ?? 'Parent', relationship: g['relationship'] ?? 'Parent',
+        parents = [...parents, ParentAccount(id: e.key, name: g['name'] ?? t('common.parent'), relationship: g['relationship'] ?? t('common.parent'),
             phone: g['phone'] ?? '', email: g['email'] ?? '')];
         changed = true;
       } else if (p.contactOnly && (p.name != g['name'] || p.phone != g['phone'] || p.email != g['email'])) {
@@ -802,7 +813,7 @@ class AppStore extends ChangeNotifier {
 
   // ── Parents ───────────────────────────────────────────────────────────
 
-  ParentAccount createParent({required String name, required String pin, String relationship = 'Parent',
+  ParentAccount createParent({required String name, required String pin, String? relationship,
       String phone = '', String email = ''}) {
     final pa = ParentAccount(id: AccountIds.generate(AccountIds.parent, taken: _takenIds), name: name.trim(),
         relationship: relationship, phone: phone.trim(), email: email.trim());
@@ -878,7 +889,7 @@ class AppStore extends ChangeNotifier {
   /// Adds a parent who already has a cloud account (signing in on a new
   /// device): they keep their Parent ID and set a PIN for this device.
   ParentAccount restoreParent({required String id, required String uid, required String name, required String pin,
-      String relationship = 'Parent', String phone = '', String email = ''}) {
+      String? relationship, String phone = '', String email = ''}) {
     final pa = parentById(id) ?? ParentAccount(id: id, name: name, relationship: relationship, phone: phone, email: email);
     pa.setPin(pin);
     pa.cloudUid = uid;

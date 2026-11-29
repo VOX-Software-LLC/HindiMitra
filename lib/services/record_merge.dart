@@ -30,7 +30,7 @@ Map<String, dynamic> mergeRecords(Map<String, dynamic> local, Map<String, dynami
     final a = m(local[k]), b = m(remote[k]);
     return {for (final key in {...a.keys, ...b.keys}) key: max(i(a[key]), i(b[key]))};
   }
-  for (final k in ['activityProgress', 'levelBestAccuracy', 'practiceSeconds', 'wordReps', 'counters']) {
+  for (final k in ['activityProgress', 'activityLevelStars', 'levelBestAccuracy', 'practiceSeconds', 'wordReps', 'counters']) {
     if (local.containsKey(k) || remote.containsKey(k)) out[k] = maxMap(k);
   }
   // Parent Hub day log: per day, the larger of each figure.

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../data/accounts.dart';
-import '../../l10n.dart';
 import '../../routes.dart';
 import '../../store/app_store.dart';
 import '../../theme/app_theme.dart';
@@ -13,6 +12,7 @@ import 'account_widgets.dart';
 import 'code_pad.dart';
 import 'homework_sheet.dart';
 import '../../data/parent_hub.dart';
+import '../../l10n.dart';
 
 /// "Important information" of a learner's account: their Student ID, their
 /// details and the linked parents' IDs and contacts. Editing needs a
@@ -50,37 +50,36 @@ class ImportantInfoCard extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Icon(Icons.badge_rounded, color: AppColors.primary), const SizedBox(width: Sp.sm),
-          Expanded(child: Text(tr('Important information', 'ज़रूरी जानकारी'), style: Fonts.display(18))),
+          Expanded(child: Text(t('importantInfo.importantInformation'), style: Fonts.display(18))),
           SoftPill(icon: unlocked || s.parents.isEmpty ? Icons.edit_rounded : Icons.lock_rounded,
-              label: tr('Edit', 'बदलें'), onTap: edit),
+              label: t('common.edit'), onTap: edit),
         ]),
         const SizedBox(height: Sp.sm),
-        InfoRow(icon: Icons.fingerprint_rounded, label: tr('Student ID', 'Student ID'), trailing: IdChip(st.id)),
-        InfoRow(icon: Icons.person_rounded, label: tr('Name', 'नाम'), value: st.name),
-        if (isActive || unlocked) InfoRow(icon: Icons.key_rounded, label: tr('Login code', 'लॉगिन कोड'),
+        InfoRow(icon: Icons.fingerprint_rounded, label: t('importantInfo.studentId'), trailing: IdChip(st.id)),
+        InfoRow(icon: Icons.person_rounded, label: t('importantInfo.name'), value: st.name),
+        if (isActive || unlocked) InfoRow(icon: Icons.key_rounded, label: t('importantInfo.loginCode'),
             trailing: StudentCodeChip(code: st.loginCode)),
-        if (isActive) InfoRow(icon: Icons.translate_rounded, label: tr('Name in Hindi', 'हिंदी में नाम'), value: hindiNameOf(s)),
-        InfoRow(icon: Icons.cake_rounded, label: tr('Date of birth', 'जन्म तिथि'), value: shortDate(st.dateOfBirth)),
-        InfoRow(icon: Icons.school_rounded, label: tr('Class / grade', 'कक्षा'), value: st.grade),
-        InfoRow(icon: Icons.account_balance_rounded, label: tr('School', 'स्कूल'), value: st.school),
-        InfoRow(icon: Icons.location_city_rounded, label: tr('City', 'शहर'), value: st.city),
-        InfoRow(icon: Icons.emergency_rounded, label: tr('Emergency contact', 'आपातकालीन संपर्क'), value: st.emergencyContact),
-        InfoRow(icon: Icons.event_rounded, label: tr('Member since', 'सदस्य कब से'), value: shortDate(st.createdAt)),
-        if (isActive && st.paired) InfoRow(icon: Icons.sync_rounded, label: tr('Cloud', 'क्लाउड'),
-            value: tr('Paired: syncs with your parent', 'जुड़ा है: अभिभावक के साथ सिंक')),
-        if (st.notes.isNotEmpty) InfoRow(icon: Icons.sticky_note_2_rounded, label: tr('Notes', 'नोट'), value: st.notes),
+        if (isActive) InfoRow(icon: Icons.translate_rounded, label: t('importantInfo.nameInHindi'), value: hindiNameOf(s)),
+        InfoRow(icon: Icons.cake_rounded, label: t('importantInfo.dateOfBirth'), value: shortDate(st.dateOfBirth)),
+        InfoRow(icon: Icons.school_rounded, label: t('importantInfo.classGrade'), value: st.grade),
+        InfoRow(icon: Icons.account_balance_rounded, label: t('importantInfo.school'), value: st.school),
+        InfoRow(icon: Icons.location_city_rounded, label: t('importantInfo.city'), value: st.city),
+        InfoRow(icon: Icons.emergency_rounded, label: t('importantInfo.emergencyContact'), value: st.emergencyContact),
+        InfoRow(icon: Icons.event_rounded, label: t('importantInfo.memberSince'), value: shortDate(st.createdAt)),
+        if (isActive && st.paired) InfoRow(icon: Icons.sync_rounded, label: t('common.cloud'),
+            value: t('importantInfo.pairedSyncsWithYourParent')),
+        if (st.notes.isNotEmpty) InfoRow(icon: Icons.sticky_note_2_rounded, label: t('importantInfo.notes'), value: st.notes),
         Divider(color: AppColors.border, height: Sp.lg),
-        Text(tr('Parents / guardians', 'अभिभावक'), style: Fonts.body(14, w: FontWeight.w800, color: AppColors.textSecondary)),
+        Text(t('importantInfo.parentsGuardians'), style: Fonts.body(14, w: FontWeight.w800, color: AppColors.textSecondary)),
         const SizedBox(height: Sp.xs),
         if (guardians.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: Sp.sm),
             child: Row(children: [
-              Expanded(child: Text(tr('No parent linked yet. A parent can track progress and set homework.',
-                      'अभी कोई अभिभावक जुड़ा नहीं है। अभिभावक प्रगति देख सकते हैं और होमवर्क दे सकते हैं।'),
+              Expanded(child: Text(t('importantInfo.noParentLinkedYetA'),
                   style: Fonts.body(13, color: AppColors.textSecondary))),
               const SizedBox(width: Sp.sm),
-              SoftPill(icon: Icons.link_rounded, label: tr('Link parent', 'अभिभावक जोड़ें'), onTap: linkParent),
+              SoftPill(icon: Icons.link_rounded, label: t('importantInfo.linkParent'), onTap: linkParent),
             ]),
           ),
         for (final (i, p) in guardians.indexed) Container(
@@ -91,11 +90,11 @@ class ImportantInfoCard extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
               Expanded(child: Text('${p.name} · ${p.relationship}', style: Fonts.body(15, w: FontWeight.w800))),
-              if (i == 0) SoftPill(label: tr('Primary', 'मुख्य'), color: AppColors.success),
+              if (i == 0) SoftPill(label: t('importantInfo.primary'), color: AppColors.success),
             ]),
-            InfoRow(icon: Icons.fingerprint_rounded, label: tr('Parent ID', 'Parent ID'), trailing: IdChip(p.id, color: AppColors.success)),
-            if (p.phone.isNotEmpty) InfoRow(icon: Icons.phone_rounded, label: tr('Phone', 'फ़ोन'), value: p.phone),
-            if (p.email.isNotEmpty) InfoRow(icon: Icons.mail_rounded, label: tr('Email', 'ईमेल'), value: p.email),
+            InfoRow(icon: Icons.fingerprint_rounded, label: t('importantInfo.parentId'), trailing: IdChip(p.id, color: AppColors.success)),
+            if (p.phone.isNotEmpty) InfoRow(icon: Icons.phone_rounded, label: t('importantInfo.phone'), value: p.phone),
+            if (p.email.isNotEmpty) InfoRow(icon: Icons.mail_rounded, label: t('importantInfo.email'), value: p.email),
           ]),
         ),
       ]),
@@ -122,12 +121,12 @@ Future<void> showStudentInfoEditor(BuildContext context, String studentId) {
         child: SingleChildScrollView(padding: const EdgeInsets.all(Sp.lg), child: Center(child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 520),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(tr('Edit important information', 'ज़रूरी जानकारी बदलें'), style: Fonts.display(20)),
+            Text(t('importantInfo.editImportantInformation'), style: Fonts.display(20)),
             Text(st.id, style: TextStyle(fontFamily: 'monospace', fontSize: 13, color: AppColors.textSecondary)),
             const SizedBox(height: Sp.md),
-            AccountField(controller: name, label: tr('Name', 'नाम'), maxLength: 30),
+            AccountField(controller: name, label: t('importantInfo.name'), maxLength: 30),
             Padding(padding: const EdgeInsets.only(bottom: Sp.xs),
-                child: Text(tr('Date of birth', 'जन्म तिथि'), style: Fonts.body(13, w: FontWeight.w700, color: AppColors.textSecondary))),
+                child: Text(t('importantInfo.dateOfBirth'), style: Fonts.body(13, w: FontWeight.w700, color: AppColors.textSecondary))),
             Pressable(
               onTap: () async {
                 final now = DateTime.now();
@@ -139,19 +138,19 @@ Future<void> showStudentInfoEditor(BuildContext context, String studentId) {
                 margin: const EdgeInsets.only(bottom: Sp.md), padding: const EdgeInsets.all(Sp.md),
                 decoration: BoxDecoration(borderRadius: BorderRadius.circular(Rad.lg), border: Border.all(color: AppColors.border, width: 1.5)),
                 child: Row(children: [
-                  Expanded(child: Text(dob.isEmpty ? tr('Choose a date', 'तारीख चुनें') : shortDate(dob),
+                  Expanded(child: Text(dob.isEmpty ? t('importantInfo.chooseADate') : shortDate(dob),
                       style: Fonts.body(16, color: dob.isEmpty ? AppColors.textMuted : AppColors.textPrimary))),
                   Icon(Icons.calendar_month_rounded, color: AppColors.primary),
                 ]),
               ),
             ),
-            AccountField(controller: grade, label: tr('Class / grade', 'कक्षा'), hint: tr('e.g. Class 3', 'जैसे कक्षा 3'), maxLength: 20),
-            AccountField(controller: school, label: tr('School', 'स्कूल'), maxLength: 60),
-            AccountField(controller: city, label: tr('City', 'शहर'), maxLength: 40),
-            AccountField(controller: emergency, label: tr('Emergency contact', 'आपातकालीन संपर्क'),
-                hint: tr('Name and phone', 'नाम और फ़ोन'), maxLength: 60),
-            AccountField(controller: notes, label: tr('Notes (allergies, needs…)', 'नोट (एलर्जी, ज़रूरतें…)'), maxLines: 3, maxLength: 200),
-            ResultButton(label: tr('Save', 'सेव करें'), icon: Icons.check_rounded, onTap: () {
+            AccountField(controller: grade, label: t('importantInfo.classGrade'), hint: t('importantInfo.eGClass3'), maxLength: 20),
+            AccountField(controller: school, label: t('importantInfo.school'), maxLength: 60),
+            AccountField(controller: city, label: t('importantInfo.city'), maxLength: 40),
+            AccountField(controller: emergency, label: t('importantInfo.emergencyContact'),
+                hint: t('importantInfo.nameAndPhone'), maxLength: 60),
+            AccountField(controller: notes, label: t('importantInfo.notesAllergiesNeeds'), maxLines: 3, maxLength: 200),
+            ResultButton(label: t('common.save'), icon: Icons.check_rounded, onTap: () {
               final store = context.read<AppStore>();
               if (name.text.trim().isNotEmpty && name.text.trim() != st.name) {
                 if (st.id == store.activeStudentId) {
@@ -193,8 +192,8 @@ class HomeworkCard extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
             const Text('📚', style: TextStyle(fontSize: 22)), const SizedBox(width: Sp.sm),
-            Expanded(child: Text(tr('Homework', 'होमवर्क'), style: Fonts.display(20))),
-            if (open.isNotEmpty) SoftPill(label: tr('${open.length} to do', '${open.length} बाकी')),
+            Expanded(child: Text(t('common.homework'), style: Fonts.display(20))),
+            if (open.isNotEmpty) SoftPill(label: t('importantInfo.toDo', {'openCount': open.length})),
           ]),
           const SizedBox(height: Sp.sm),
           for (final h in open.take(3)) HomeworkTile(h, onGo: () => openHomework(context, h)),
@@ -223,7 +222,7 @@ class _ChildChallengeCard extends StatelessWidget {
         Row(children: [
           Text(c.done ? '🏆' : kind.emoji, style: const TextStyle(fontSize: 24)), const SizedBox(width: Sp.sm),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(c.done ? tr('Challenge won!', 'चुनौती जीती!') : tr('Challenge', 'चुनौती'),
+            Text(c.done ? t('importantInfo.challengeWon') : t('importantInfo.challenge'),
                 style: Fonts.body(12, w: FontWeight.w800, color: tone)),
             Text(c.title, style: Fonts.display(18, height: 1.15)),
           ])),
@@ -236,7 +235,7 @@ class _ChildChallengeCard extends StatelessWidget {
         ClipRRect(borderRadius: BorderRadius.circular(9999),
             child: LinearProgressIndicator(value: c.fraction, minHeight: 8, color: tone, backgroundColor: tone.withOpacity(0.12))),
         const SizedBox(height: 4),
-        Text('${c.progress}/${c.target} ${kind.unit}${c.deadline != null && !c.done ? '  ·  ${tr('ends', 'अंतिम')} ${shortDate(c.deadline)}' : ''}',
+        Text('${c.progress}/${c.target} ${kind.unit}${c.deadline != null && !c.done ? '  ·  ${t('importantInfo.ends')} ${shortDate(c.deadline)}' : ''}',
             style: Fonts.body(12, w: FontWeight.w600, color: AppColors.textSecondary)),
       ]),
     );
@@ -273,7 +272,7 @@ class HomeworkTile extends StatelessWidget {
           const SizedBox(width: Sp.sm),
           Expanded(child: Text(h.title, style: Fonts.body(15, w: FontWeight.w800)
               .copyWith(decoration: h.done ? TextDecoration.lineThrough : null))),
-          if (onGo != null && !h.done) SoftPill(icon: Icons.play_arrow_rounded, label: tr('Start', 'शुरू'), onTap: onGo),
+          if (onGo != null && !h.done) SoftPill(icon: Icons.play_arrow_rounded, label: t('importantInfo.start'), onTap: onGo),
           if (onDelete != null) Pressable(onTap: onDelete,
               child: Padding(padding: const EdgeInsets.only(left: Sp.xs), child: Icon(Icons.delete_outline_rounded, size: 20, color: AppColors.textMuted))),
         ]),
@@ -285,9 +284,9 @@ class HomeworkTile extends StatelessWidget {
         const SizedBox(height: 4),
         Text([
           '${h.progress.clamp(0, h.goal)}/${h.goal}',
-          if (h.done) tr('Done ${shortDate(h.completedAt)}', '${shortDate(h.completedAt)} को पूरा')
-          else if (h.dueDate != null) (h.overdue ? tr('Overdue · was due ', 'देर हो गई · ') : tr('Due ', 'अंतिम तिथि ')) + shortDate(h.dueDate),
-          if (by != null) tr('from ${by.name}', '${by.name} से'),
+          if (h.done) t('importantInfo.done', {'value': shortDate(h.completedAt)})
+          else if (h.dueDate != null) (h.overdue ? t('importantInfo.overdueWasDue') : t('importantInfo.due')) + shortDate(h.dueDate),
+          if (by != null) t('importantInfo.from', {'name': by.name}),
         ].join('  ·  '), style: Fonts.body(12, w: FontWeight.w600, color: AppColors.textSecondary)),
         if (cheer != null) Container(
           margin: const EdgeInsets.only(top: 6),

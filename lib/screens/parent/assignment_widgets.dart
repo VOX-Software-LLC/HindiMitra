@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../data/accounts.dart';
 import '../../data/parent_hub.dart';
-import '../../l10n.dart';
 import '../../store/app_store.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/palette.dart';
@@ -11,6 +10,7 @@ import '../accounts/account_widgets.dart';
 import 'assign_activity_screen.dart';
 import 'assignment_detail_screen.dart';
 import 'hub_widgets.dart';
+import '../../l10n.dart';
 
 /// An assignment in a list: what, for whom, status, attempts, accuracy,
 /// time and deadline, with a menu of actions.
@@ -57,7 +57,7 @@ class AssignmentCard extends StatelessWidget {
             value: h.fraction, minHeight: 8, color: status.color, backgroundColor: AppColors.muted)),
         const SizedBox(height: 6),
         Wrap(spacing: Sp.md, runSpacing: 4, children: [
-          fact(Icons.repeat_rounded, tr('${h.progress.clamp(0, h.goal)}/${h.goal} attempts', '${h.progress.clamp(0, h.goal)}/${h.goal} प्रयास')),
+          fact(Icons.repeat_rounded, t('assignmentWidgets.attempts', {'value': h.progress.clamp(0, h.goal), 'goal': h.goal})),
           if (h.accuracy != null) fact(Icons.track_changes_rounded, '${h.accuracy}%'),
           if (h.secondsSpent > 0) fact(Icons.timer_outlined, formatDuration(h.secondsSpent)),
           fact(Icons.event_rounded, dueLabel(h)),
@@ -80,7 +80,7 @@ class AssignmentMenu extends StatelessWidget {
           Text(t, style: Fonts.body(14, w: FontWeight.w700, color: c)),
         ]);
     return PopupMenuButton<String>(
-      tooltip: tr('Actions', 'विकल्प'),
+      tooltip: t('assignmentWidgets.actions'),
       icon: Icon(Icons.more_vert_rounded, color: AppColors.textSecondary),
       color: AppColors.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Rad.lg)),
@@ -91,19 +91,19 @@ class AssignmentMenu extends StatelessWidget {
         _ => deleteAssignment(context, h, onDeleted: onDeleted),
       },
       itemBuilder: (_) => [
-        if (!h.done) PopupMenuItem(value: 'edit', child: item(Icons.edit_rounded, tr('Edit', 'बदलें'))),
-        if (!h.done) PopupMenuItem(value: 'extend', child: item(Icons.more_time_rounded, tr('Extend deadline', 'तिथि बढ़ाएँ'))),
-        PopupMenuItem(value: 'reassign', child: item(Icons.replay_rounded, tr('Reassign', 'फिर से दें'))),
-        PopupMenuItem(value: 'delete', child: item(Icons.delete_outline_rounded, tr('Delete', 'मिटाएँ'), c: AppColors.error)),
+        if (!h.done) PopupMenuItem(value: 'edit', child: item(Icons.edit_rounded, t('common.edit'))),
+        if (!h.done) PopupMenuItem(value: 'extend', child: item(Icons.more_time_rounded, t('assignmentWidgets.extendDeadline'))),
+        PopupMenuItem(value: 'reassign', child: item(Icons.replay_rounded, t('assignmentWidgets.reassign'))),
+        PopupMenuItem(value: 'delete', child: item(Icons.delete_outline_rounded, t('common.delete'), c: AppColors.error)),
       ],
     );
   }
 }
 
 Future<void> deleteAssignment(BuildContext context, Homework h, {VoidCallback? onDeleted}) async {
-  final ok = await confirmDialog(context, title: tr('Delete this assignment?', 'यह काम मिटाएँ?'),
-      message: tr('“${h.title}” and its attempts will be removed.', '“${h.title}” और उसके प्रयास हट जाएँगे।'),
-      confirmLabel: tr('Delete', 'मिटाएँ'), cancelLabel: tr('Cancel', 'रद्द करें'), destructive: true);
+  final ok = await confirmDialog(context, title: t('assignmentWidgets.deleteThisAssignment'),
+      message: t('assignmentWidgets.andItsAttemptsWillBe', {'title': h.title}),
+      confirmLabel: t('common.delete'), cancelLabel: t('common.cancel'), destructive: true);
   if (!ok || !context.mounted) return;
   context.read<AppStore>().removeHomework(h.id);
   onDeleted?.call();
@@ -125,17 +125,17 @@ Future<void> _sheet(BuildContext context, String title, Widget Function(BuildCon
       )),
     );
 
-Future<void> showExtendDeadline(BuildContext context, Homework h) => _sheet(context, tr('Extend deadline', 'तिथि बढ़ाएँ'), (ctx, set) =>
+Future<void> showExtendDeadline(BuildContext context, Homework h) => _sheet(context, t('assignmentWidgets.extendDeadline'), (ctx, set) =>
     Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text('${h.title} · ${dueLabel(h)}', style: Fonts.body(14, color: AppColors.textSecondary)),
       const SizedBox(height: Sp.md),
       for (final d in [1, 2, 3, 7]) Padding(
         padding: const EdgeInsets.only(bottom: Sp.sm),
-        child: ResultButton(label: tr('+$d day${d == 1 ? '' : 's'}', '+$d दिन'), icon: Icons.more_time_rounded, filled: d == 3,
+        child: ResultButton(label: tn('assignmentWidgets.plusDays', d), icon: Icons.more_time_rounded, filled: d == 3,
             onTap: () {
               ctx.read<AppStore>().extendHomework(h.id, d);
               Navigator.of(ctx).pop();
-              ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(tr('Deadline extended', 'तिथि बढ़ा दी'))));
+              ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(t('assignmentWidgets.deadlineExtended'))));
             }),
       ),
     ]));
@@ -145,17 +145,17 @@ Future<void> showEditAssignment(BuildContext context, Homework h) {
   var goal = h.goal;
   var difficulty = h.difficulty;
   String? due = h.dueDate;
-  return _sheet(context, tr('Edit assignment', 'काम बदलें'), (ctx, set) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+  return _sheet(context, t('assignmentWidgets.editAssignment'), (ctx, set) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
     Text(h.title, style: Fonts.body(14, color: AppColors.textSecondary)),
-    fieldLabel(tr('Attempts', 'प्रयास')),
+    fieldLabel(t('common.attempts')),
     AttemptStepper(value: goal, min: h.progress.clamp(1, 99), onChanged: (v) => set(() => goal = v)),
-    fieldLabel(tr('Difficulty', 'कठिनाई')),
+    fieldLabel(t('assignmentWidgets.difficulty')),
     DifficultyPicker(value: difficulty, onChanged: (v) => set(() => difficulty = v)),
-    fieldLabel(tr('Deadline', 'अंतिम तिथि')),
+    fieldLabel(t('assignmentWidgets.deadline')),
     DeadlinePicker(value: due, onChanged: (v) => set(() => due = v)),
     const SizedBox(height: Sp.md),
-    AccountField(controller: note, label: tr('Message for your child', 'बच्चे के लिए संदेश'), maxLength: 120),
-    ResultButton(label: tr('Save changes', 'बदलाव सेव करें'), icon: Icons.check_rounded, onTap: () {
+    AccountField(controller: note, label: t('assignmentWidgets.messageForYourChild'), maxLength: 120),
+    ResultButton(label: t('assignmentWidgets.saveChanges'), icon: Icons.check_rounded, onTap: () {
       ctx.read<AppStore>().updateHomework(h.id, note: note.text, goal: goal, difficulty: difficulty, dueDate: due, clearDue: due == null);
       Navigator.of(ctx).pop();
     }),
@@ -168,23 +168,23 @@ Future<void> showReassign(BuildContext context, Homework h) {
   final kids = hubChildren(s, scope.parentId);
   var to = h.studentId;
   int? dueDays = 3;
-  return _sheet(context, tr('Reassign', 'फिर से दें'), (ctx, set) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-    Text(tr('A fresh copy of “${h.title}”, with no attempts yet.', '“${h.title}” की नई प्रति, बिना किसी प्रयास के।'),
+  return _sheet(context, t('assignmentWidgets.reassign'), (ctx, set) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    Text(t('assignmentWidgets.aFreshCopyOfWith', {'title': h.title}),
         style: Fonts.body(14, color: AppColors.textSecondary)),
-    fieldLabel(tr('For', 'किसके लिए')),
+    fieldLabel(t('common.for')),
     Wrap(spacing: Sp.xs, runSpacing: Sp.xs, children: [for (final k in kids) HubChip(k.name, selected: to == k.id, onTap: () => set(() => to = k.id))]),
-    fieldLabel(tr('Due', 'अंतिम तिथि')),
+    fieldLabel(t('assignmentWidgets.due')),
     Wrap(spacing: Sp.xs, runSpacing: Sp.xs, children: [
-      for (final d in <(String, int?)>[(tr('Tomorrow', 'कल'), 1), (tr('In 3 days', '3 दिन में'), 3),
-          (tr('In a week', 'एक हफ़्ते में'), 7), (tr('No date', 'कोई तिथि नहीं'), null)])
+      for (final d in <(String, int?)>[(t('common.tomorrow'), 1), (t('assignmentWidgets.in3Days'), 3),
+          (t('assignmentWidgets.inAWeek'), 7), (t('common.noDate'), null)])
         HubChip(d.$1, selected: dueDays == d.$2, onTap: () => set(() => dueDays = d.$2)),
     ]),
     const SizedBox(height: Sp.lg),
-    ResultButton(label: tr('Assign again', 'फिर से दें'), icon: Icons.send_rounded, onTap: () {
+    ResultButton(label: t('assignmentWidgets.assignAgain'), icon: Icons.send_rounded, onTap: () {
       s.reassignHomework(h.id, studentId: to, parentId: scope.parentId, dueDays: dueDays);
       Navigator.of(ctx).pop();
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(
-          tr('Assigned to ${s.studentById(to)?.name}', '${s.studentById(to)?.name} को दिया गया'))));
+          t('assignmentWidgets.assignedTo', {'value': s.studentById(to)?.name}))));
     }),
   ]));
 }
@@ -210,7 +210,7 @@ class WeakAreaTile extends StatelessWidget {
           Text(w.title, style: Fonts.body(15, w: FontWeight.w800)),
           Text(w.reason, style: Fonts.body(12.5, w: FontWeight.w600, color: AppColors.textSecondary)),
         ])),
-        SoftPill(icon: Icons.add_task_rounded, label: tr('Assign', 'काम दें'), onTap: () => pushHub(context, AssignActivityScreen(
+        SoftPill(icon: Icons.add_task_rounded, label: t('common.assign'), onTap: () => pushHub(context, AssignActivityScreen(
             childId: childId, category: w.category, letterId: w.letterId, activityId: w.activityId))),
       ]),
     );

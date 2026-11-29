@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import '../l10n.dart';
 import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 import 'reading/reading_menu_screen.dart';
 import 'writing/writing_menu_screen.dart';
+import '../l10n.dart';
 
 /// Learn tab: the Write and Read courses side by side behind a toggle.
 class LearnScreen extends StatefulWidget {
@@ -34,8 +34,8 @@ class _LearnScreenState extends State<LearnScreen> {
                   decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(9999),
                       border: Border.all(color: AppColors.border), boxShadow: toyShadow(AppColors.toyShadowColor, 3)),
                   child: Row(children: [
-                    _seg(0, seg, '✍️', tr('Write', 'लिखो')),
-                    _seg(1, seg, '📖', tr('Read', 'पढ़ो')),
+                    _seg(0, seg, '✍️', t('learn.write')),
+                    _seg(1, seg, '📖', t('learn.read')),
                   ]),
                 ),
               )),

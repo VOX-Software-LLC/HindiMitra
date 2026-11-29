@@ -4,6 +4,7 @@ import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 import '../theme/themes.dart';
 import '../widgets/toy_button.dart';
+import '../l10n.dart';
 
 const _saffron = Color(0xFFFF9933);
 const _green = Color(0xFF138808);
@@ -21,7 +22,7 @@ const _orbit = [
 ];
 
 /// Opening screen shown on every launch: the turning Ashoka Chakra, the
-/// HindiMitra wordmark, "Made in India" and "Developed by VoxCRE". First-time
+/// HindiMitra wordmark, "Made in India" and "Developed by Vox Software LLC". First-time
 /// users tap to begin; returning users are taken on automatically after a
 /// moment (tap anywhere to skip).
 class IntroScreen extends StatefulWidget {
@@ -79,8 +80,8 @@ class _IntroScreenState extends State<IntroScreen> with TickerProviderStateMixin
                 _fadeIn(0.0, _HeroVisual(spin: _spin, size: tall ? 260 : 200)),
                 const SizedBox(height: Sp.md),
                 _fadeIn(0.15, Column(children: [
-                  Text('हिन्दी मित्र', textAlign: TextAlign.center, style: Fonts.hindi(48, color: _navy, height: 1.3)),
-                  Text('HindiMitra', style: Fonts.display(20, color: _navy.withOpacity(0.7)).copyWith(letterSpacing: 1.5)),
+                  Text(t('intro.hindiiMitra'), textAlign: TextAlign.center, style: Fonts.hindi(48, color: _navy, height: 1.3)),
+                  Text(t('common.hindimitra'), style: Fonts.display(20, color: _navy.withOpacity(0.7)).copyWith(letterSpacing: 1.5)),
                 ])),
                 const SizedBox(height: Sp.lg),
                 _fadeIn(0.3, const _MadeInIndia()),
@@ -91,7 +92,7 @@ class _IntroScreenState extends State<IntroScreen> with TickerProviderStateMixin
               child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 440), child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  ToyButton(label: 'शुरू करें · Get started', fullWidth: true, size: ToySize.lg, onPressed: _go,
+                  ToyButton(label: t('intro.getStarted'), fullWidth: true, size: ToySize.lg, onPressed: _go,
                       trailing: const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 20)),
                   if (widget.autoContinue) ...[
                     const SizedBox(height: Sp.sm),
@@ -158,8 +159,8 @@ class _MadeInIndia extends StatelessWidget {
           const SizedBox(width: 30, height: 20, child: CustomPaint(painter: _FlagPainter())),
           const SizedBox(width: 12),
           Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text('Made in India', style: Fonts.display(17, color: _navy, height: 1.1)),
-            Text('भारत में बना', style: Fonts.hindi(13, color: _muted, height: 1.3)),
+            Text(t('intro.madeInIndia'), style: Fonts.display(17, color: _navy, height: 1.1)),
+            Text(t('intro.bhaarataMenBanaa'), style: Fonts.hindi(13, color: _muted, height: 1.3)),
           ]),
         ]),
       );
@@ -172,8 +173,8 @@ class _DevelopedBy extends StatelessWidget {
         Container(width: 24, height: 1, color: _line),
         const SizedBox(width: 10),
         Flexible(child: Text.rich(TextSpan(children: [
-          TextSpan(text: 'Developed by ', style: Fonts.body(13, w: FontWeight.w600, color: _muted)),
-          TextSpan(text: 'VoxCRE', style: Fonts.display(15, color: _navy).copyWith(letterSpacing: 0.6)),
+          TextSpan(text: t('intro.developedBy'), style: Fonts.body(13, w: FontWeight.w600, color: _muted)),
+          TextSpan(text: t('intro.voxcre'), style: Fonts.display(15, color: _navy).copyWith(letterSpacing: 0.6)),
         ]), textAlign: TextAlign.center)),
         const SizedBox(width: 10),
         Container(width: 24, height: 1, color: _line),

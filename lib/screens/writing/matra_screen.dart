@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import '../../data/models.dart';
+import '../../data/reading_data.dart';
+import '../../data/word_bank.dart';
 import '../../services/speech_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/palette.dart';
 import '../../widgets/common.dart';
 import '../matra/matra_text.dart';
+import '../../l10n.dart';
 
 class MatraScreen extends StatefulWidget {
   final Map<String, dynamic> params;
@@ -19,7 +22,7 @@ class _MatraScreenState extends State<MatraScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final combos = AppData.combinationsFor(selected.id);
+    final combos = _realCombos(selected);
     final examples = AppData.matraExamples[selected.id] ?? [];
     Widget label(String t) => Padding(
         padding: const EdgeInsets.only(top: Sp.lg, bottom: Sp.sm), child: Text(t, style: Fonts.display(18)));
@@ -28,11 +31,11 @@ class _MatraScreenState extends State<MatraScreen> {
       body: SafeArea(
         bottom: false,
         child: Column(children: [
-          HeaderBar(title: 'Matra Practice', subtitle: 'मात्रा अभ्यास', onBack: () => Navigator.of(context).maybePop()),
+          HeaderBar(title: t('matra.matraPractice'), subtitle: t('matra.maatraaAbhyaasa'), onBack: () => Navigator.of(context).maybePop()),
           Expanded(child: screenScroll(
             padding: const EdgeInsets.all(Sp.md),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              label('Select a Matra'),
+              label(t('matra.selectAMatra')),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.only(top: Sp.xs, bottom: Sp.md),
@@ -70,7 +73,7 @@ class _MatraScreenState extends State<MatraScreen> {
                           child: Row(mainAxisSize: MainAxisSize.min, children: [
                             Icon(Icons.volume_up, size: 18, color: AppColors.primary),
                             const SizedBox(width: Sp.xs),
-                            Text('Listen', style: Fonts.body(12, w: FontWeight.w800, color: AppColors.primary)),
+                            Text(t('matra.listen'), style: Fonts.body(12, w: FontWeight.w800, color: AppColors.primary)),
                           ]),
                         ),
                       ),
@@ -87,10 +90,10 @@ class _MatraScreenState extends State<MatraScreen> {
                       style: Fonts.body(14, w: FontWeight.w500, color: AppColors.textSecondary)),
                 ])),
               ),
-              label('Consonant + ${selected.symbol}'),
+              label(t('matra.consonant', {'symbol': selected.symbol})),
               Wrap(spacing: Sp.sm, runSpacing: Sp.sm + 4, children: [for (final c in combos) _combo(c)]),
               if (examples.isNotEmpty) ...[
-                label('Example Words'),
+                label(t('matra.exampleWords')),
                 for (final ex in examples)
                   GestureDetector(
                     onTap: () => speakHindi(ex['word']!, rate: 0.7),
@@ -139,27 +142,79 @@ class _MatraScreenState extends State<MatraScreen> {
     );
   }
 
-  Widget _combo(MatraCombination c) => GestureDetector(
-        onTap: () => speakHindi(c.combined, rate: 0.6),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: Sp.sm, horizontal: Sp.md),
-          decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(Rad.xl),
-              border: Border.all(color: AppColors.border), boxShadow: toyShadow(AppColors.toyShadowColor, 4)),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Text(c.consonant, style: Fonts.hindi(22)),
-            const SizedBox(width: 4),
-            Text('+', style: Fonts.body(12, w: FontWeight.w700, color: AppColors.textSecondary)),
-            const SizedBox(width: 4),
-            Text(c.matra, style: Fonts.hindi(22, color: AppColors.primaryDark)),
-            const SizedBox(width: 4),
-            Text('=', style: Fonts.body(12, w: FontWeight.w700, color: AppColors.textSecondary)),
-            const SizedBox(width: 4),
-            Text(c.combined, style: Fonts.hindi(24, color: AppColors.primaryDark)),
+  /// Up to 10 consonant + matra syllables that appear in real words (from
+  /// every consonant, common ones first), topped up with the usual set.
+  static List<MatraCombination> _realCombos(Matra m) {
+    final out = <MatraCombination>[];
+    for (final l in AppData.consonants) {
+      if (out.length >= 10) break;
+      final syl = l.character + m.symbol;
+      if (_wordWith(syl) == null) continue;
+      final rom = l.romanized.endsWith('a') ? l.romanized.substring(0, l.romanized.length - 1) : l.romanized;
+      out.add(MatraCombination('${m.id}-${l.id}', l.character, m.symbol, syl, rom + m.romanized));
+    }
+    for (final c in AppData.combinationsFor(m.id)) {
+      if (out.length >= 10) break;
+      if (!out.any((o) => o.combined == c.combined)) out.add(c);
+    }
+    return out;
+  }
+
+  /// Real words the app already teaches, to show each syllable inside a word.
+  static final List<(String, String)> _realWords = [
+    for (final w in practiceWords) (w.word, w.meaning),
+    for (final list in AppData.matraExamples.values) for (final e in list) (e['word']!, e['meaning']!),
+    for (final c in vocabCategoriesData) for (final w in (c as Map)['words'] as List) ('${w['hindi']}', '${w['english']}'),
+    for (final w in wordSpeedData) ('${(w as Map)['hindi']}', '${w['english']}'),
+    for (final l in AppData.allLetters) (l.exampleWord, l.exampleMeaning),
+  ];
+
+  /// A real word containing [syllable] as a whole block (not followed by
+  /// another sign that would change it), or null.
+  static (String, String)? _wordWith(String syllable) {
+    const marks = 'ािीुूृेैोौंँः़्';
+    for (final w in _realWords) {
+      final i = w.$1.indexOf(syllable);
+      if (i < 0) continue;
+      final after = i + syllable.length;
+      if (after < w.$1.length && marks.contains(w.$1[after])) continue;
+      return w;
+    }
+    return null;
+  }
+
+  Widget _combo(MatraCombination c) {
+    final real = _wordWith(c.combined);
+    // Every Devanagari glyph at one size on one baseline, so their header
+    // lines (शिरोरेखा) line up.
+    final h = Fonts.hindi(24, height: 1.4);
+    return GestureDetector(
+      onTap: () => speakHindi(real?.$1 ?? c.combined, rate: 0.6),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: Sp.sm, horizontal: Sp.md),
+        decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(Rad.xl),
+            border: Border.all(color: AppColors.border), boxShadow: toyShadow(AppColors.toyShadowColor, 4)),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic, children: [
+            Text(c.consonant, style: h),
+            Text('  +  ', style: Fonts.body(12, w: FontWeight.w700, color: AppColors.textSecondary)),
+            Text(c.matra, style: h.copyWith(color: AppColors.primaryDark)),
+            Text('  =  ', style: Fonts.body(12, w: FontWeight.w700, color: AppColors.textSecondary)),
+            Text(c.combined, style: h.copyWith(color: AppColors.primaryDark)),
             const SizedBox(width: 6),
             Text(c.romanized, style: Fonts.body(12, w: FontWeight.w600, color: AppColors.textSecondary)),
+          ]),
+          if (real != null) Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic, children: [
+            Text(real.$1, style: Fonts.hindi(20, color: AppColors.textPrimary, height: 1.4)),
+            const SizedBox(width: 6),
+            Text(real.$2, style: Fonts.body(12, w: FontWeight.w700, color: AppColors.textSecondary)),
             const SizedBox(width: 4),
             Icon(Icons.volume_down, size: 14, color: AppColors.textSecondary),
           ]),
-        ),
-      );
+        ]),
+      ),
+    );
+  }
 }
