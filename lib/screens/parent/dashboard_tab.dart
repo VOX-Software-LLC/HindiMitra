@@ -128,7 +128,7 @@ class DashboardTab extends StatelessWidget {
         HubSection(t('dashboardTab.recentAchievements'), action: SoftPill(label: t('dashboardTab.all'),
             icon: Icons.chevron_right_rounded, onTap: () => pushHub(context, const AchievementsScreen()))),
         Builder(builder: (_) {
-          final ev = achievementEvents(i).take(4).toList();
+          final ev = achievementEvents(i).take(3).toList();
           if (ev.isEmpty) {
             return EmptyState(emoji: '🌱', title: t('dashboardTab.firstWinsAreComing'),
                 message: t('dashboardTab.achievementsAppearHereAsLearns', {'name': i.student.name}));

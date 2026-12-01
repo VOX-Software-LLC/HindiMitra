@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../store/app_store.dart';
 import 'accounts.dart';
+import 'day_keys.dart';
 import 'models.dart';
 import '../l10n.dart';
 
@@ -15,7 +16,8 @@ class HubCategory {
   const HubCategory(this.id, this.label, this.hindi, this.emoji, this.blurb, this.icon, this.color);
 }
 
-final hubCategories = [
+/// Built on each use so labels follow the current app language.
+List<HubCategory> get hubCategories => [
   HubCategory('writing', t('parentHub.writing'), t('parentHub.likhanaa'), '✍️', t('parentHub.lettersWordsAndDrills'), Icons.edit_rounded, Color(0xFFFF7043)),
   HubCategory('reading', t('parentHub.reading'), t('parentHub.padhnaa'), '📖', t('parentHub.wordsStoriesAndSentences'), Icons.menu_book_rounded, Color(0xFF4EC58A)),
   HubCategory('matras', t('parentHub.matras'), t('parentHub.maatraa'), '🔤', t('parentHub.vowelSignsOnLetters'), Icons.text_fields_rounded, Color(0xFF6E4EDF)),
@@ -57,7 +59,7 @@ SkillBand bandOf(int? accuracy) => accuracy == null ? SkillBand.notStarted
     : accuracy >= 85 ? SkillBand.excellent : accuracy >= 65 ? SkillBand.good : SkillBand.needsPractice;
 
 extension SkillBandUi on SkillBand {
-  String get label => ['Excellent', t('parentHub.good'), t('parentHub.needsPractice'), t('parentHub.notStarted')][index];
+  String get label => [t('parentHub.excellent'), t('parentHub.good'), t('parentHub.needsPractice'), t('parentHub.notStarted')][index];
   String get hindi => ['बहुत बढ़िया', t('parentHub.achchhaa'), t('parentHub.abhyaasaChaahie'), t('parentHub.shuruuNahiin')][index];
   Color get color => const [Color(0xFF2E9163), Color(0xFF4FB2E6), Color(0xFFE8452F), Color(0xFFA89A82)][index];
   IconData get icon => const [Icons.workspace_premium_rounded, Icons.thumb_up_alt_rounded,
@@ -71,7 +73,8 @@ class ChallengeKind {
   const ChallengeKind(this.id, this.label, this.emoji, this.metric, this.unit, this.targets);
 }
 
-final challengeKinds = [
+/// Built on each use so labels follow the current app language.
+List<ChallengeKind> get challengeKinds => [
   ChallengeKind('writing', t('parentHub.writing'), '✍️', 'writes', t('parentHub.gradedWrites'), [10, 25, 50, 100]),
   ChallengeKind('reading', t('parentHub.reading'), '📖', 'reads', t('parentHub.readingLevelsPassed'), [3, 5, 10, 20]),
   ChallengeKind('speaking', t('parentHub.speaking'), '🎤', 'speaks', t('parentHub.speakingRoundsPassed'), [3, 5, 10]),
@@ -106,7 +109,7 @@ class WeakArea {
   const WeakArea(this.title, this.reason, this.category, {this.letterId, this.activityId});
 }
 
-String dayKey(DateTime d) => d.toUtc().toIso8601String().split('T').first;
+String dayKey(DateTime d) => dayKeyOf(d);
 
 /// Everything the Parent Hub shows about one child.
 class ChildInsights {
@@ -294,7 +297,7 @@ class ChildInsights {
         if (e.key.startsWith('c:')) cats[e.key.substring(2)] = (cats[e.key.substring(2)] ?? 0) + e.value;
       }
     }
-    bool inSet(String? iso) => iso != null && set.contains(iso.split('T').first);
+    bool inSet(String? iso) => set.contains(dayKeyOfIso(iso));
     return PeriodStat(
       practices: n, seconds: sec, levels: lv, activeDays: active, days: span,
       accuracy: wn == 0 ? null : (ws / wn).round(), byCategory: cats,
@@ -307,14 +310,14 @@ class ChildInsights {
 /// "12 min" / "1 h 5 min" from seconds.
 String formatDuration(int seconds) {
   final m = (seconds / 60).round();
-  if (m < 60) return '$m min';
+  if (m < 60) return t('parentHub.minutes', {'value': m});
   return t('parentHub.hMin', {'value': m ~/ 60, 'value2': m % 60});
 }
 
 /// "+12%" / "−3%" / "same": change from [before] to [now].
 String changeLabel(num now, num before, {bool percent = false}) {
   final d = now - before;
-  if (d == 0) return 'same';
-  final v = percent ? '${d.abs().round()} pts' : '${d.abs().round()}';
+  if (d == 0) return t('parentHub.same');
+  final v = percent ? t('parentHub.points', {'value': d.abs().round()}) : '${d.abs().round()}';
   return d > 0 ? '+$v' : '−$v';
 }

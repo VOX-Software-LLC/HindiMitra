@@ -118,7 +118,7 @@ class ProfileWeeklyChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppStore>();
-    final today = DateTime.now().toUtc();
+    final today = DateTime.now();
     final days = [for (int i = 6; i >= 0; i--) today.subtract(Duration(days: i))];
     final mins = [for (final d in days) ((s.practiceSeconds[_day(d)] ?? 0) / 60).ceil()];
     final peak = mins.fold<int>(0, (a, b) => a > b ? a : b);
@@ -232,7 +232,7 @@ class ProfileSettings extends StatelessWidget {
 String buildProgressReport(AppStore s) {
   final acc = s.averageAccuracy;
   final weak = weakLetters(s);
-  final today = DateTime.now().toUtc();
+  final today = DateTime.now();
   final week = [for (int i = 0; i < 7; i++) s.practiceSeconds[_day(today.subtract(Duration(days: i)))] ?? 0]
       .fold<int>(0, (a, b) => a + b);
   return [

@@ -9,7 +9,6 @@ import '../accounts/account_widgets.dart';
 import 'achievements_screen.dart';
 import 'assign_activity_screen.dart';
 import 'children_tab.dart';
-import 'dashboard_tab.dart';
 import 'hub_widgets.dart';
 import 'skill_analytics_screen.dart';
 import '../../l10n.dart';
@@ -23,8 +22,6 @@ class ChildAnalyticsScreen extends StatefulWidget {
 }
 
 class _ChildAnalyticsScreenState extends State<ChildAnalyticsScreen> {
-  int range = 0; // 0 = last 7 days, 1 = last 4 weeks
-
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppStore>();
@@ -33,22 +30,6 @@ class _ChildAnalyticsScreenState extends State<ChildAnalyticsScreen> {
     if (i == null) return HubPage(title: t('common.progress'), body: const SizedBox.shrink());
     final kids = hubChildren(s, scope.parentId);
     final (ws, wn) = i.wordSkill;
-
-    // Daily (7 days) or weekly (4 weeks) activity.
-    final List<double> bars;
-    final List<String> labels;
-    final List<int?> acc;
-    if (range == 0) {
-      final days = i.lastDays(7);
-      bars = [for (final d in days) d.seconds / 60];
-      labels = [for (final d in days) weekdayLabel(d.date)];
-      acc = [for (final d in days) d.accuracy];
-    } else {
-      final weeks = [for (int w = 3; w >= 0; w--) i.period(7, offset: w * 7)];
-      bars = [for (final w in weeks) w.seconds / 60];
-      labels = [for (int w = 3; w >= 0; w--) w == 0 ? t('childAnalytics.thisWk') : t('childAnalytics.wkAgo', {'w': w})];
-      acc = [for (final w in weeks) w.accuracy];
-    }
 
     return HubPage(
       title: t('childAnalytics.sProgress', {'name': i.student.name}), subtitle: t('childAnalytics.learningOverview'),
@@ -91,19 +72,25 @@ class _ChildAnalyticsScreenState extends State<ChildAnalyticsScreen> {
           KpiTile(icon: Icons.calendar_month_rounded, color: AppColors.primary, value: '${i.v.practicedDates.length}',
               label: t('childAnalytics.daysPractised'), note: t('childAnalytics.streak', {'streak': i.streak})),
         ]),
-        HubSection(t('childAnalytics.activity'), action: SizedBox(width: 190, child: HubSegmented(
-            options: [t('childAnalytics.daily'), t('childAnalytics.weekly')], selected: range, onChanged: (v) => setState(() => range = v)))),
-        ChartCard(
-          title: t('childAnalytics.practiceTime'),
-          caption: range == 0 ? t('childAnalytics.minutesEachDayLast7')
-              : t('childAnalytics.minutesEachWeekLast4'),
-          child: HubBarChart(values: bars, labels: labels, format: (v) => t('childAnalytics.min', {'value': v.round()})),
-        ),
-        const SizedBox(height: Sp.md),
-        ChartCard(
-          title: t('common.writingAccuracy'),
-          caption: t('childAnalytics.averageScoreOfGradedWrites'),
-          child: HubLineChart(values: acc, labels: labels, color: const Color(0xFFFF7043)),
+        // Practice-time and accuracy charts live in the Reports tab (merged
+        // from here so parents find them in one place).
+        HubSection(t('childAnalytics.activity')),
+        ToyCard(
+          onTap: () {
+            Navigator.of(context).maybePop();
+            scope.goToTab?.call(3);
+          },
+          color: AppColors.primary.withOpacity(0.07), borderColor: AppColors.primary.withOpacity(0.35),
+          child: Row(children: [
+            const Text('📊', style: TextStyle(fontSize: 28)),
+            const SizedBox(width: Sp.sm + 2),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(t('childAnalytics.chartsInReports'), style: Fonts.display(16)),
+              Text(t('childAnalytics.chartsInReportsNote'), maxLines: 2, overflow: TextOverflow.ellipsis,
+                  style: Fonts.body(13, w: FontWeight.w600, color: AppColors.textSecondary)),
+            ])),
+            Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
+          ]),
         ),
         HubSection(t('common.skills'), action: SoftPill(label: t('childAnalytics.detailed'), icon: Icons.chevron_right_rounded,
             onTap: () => pushHub(context, const SkillAnalyticsScreen()))),
@@ -117,7 +104,7 @@ class _ChildAnalyticsScreenState extends State<ChildAnalyticsScreen> {
         HubSection(t('childAnalytics.achievementHistory'), action: SoftPill(label: t('childAnalytics.all'),
             icon: Icons.chevron_right_rounded, onTap: () => pushHub(context, const AchievementsScreen()))),
         Builder(builder: (_) {
-          final ev = achievementEvents(i).take(6).toList();
+          final ev = achievementEvents(i).take(3).toList();
           if (ev.isEmpty) {
             return EmptyState(emoji: '🌱', title: t('childAnalytics.noAchievementsYet'),
                 message: t('childAnalytics.setASmallFirstTask', {'name': i.student.name}),
