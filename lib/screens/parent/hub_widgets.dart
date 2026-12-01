@@ -16,8 +16,11 @@ import '../../l10n.dart';
 /// hub is looking at (kept in step across every tab and pushed screen).
 class ParentHubScope extends InheritedNotifier<ValueNotifier<String>> {
   final String parentId;
+  /// Switches the hub's tab bar (0 Home … 3 Reports, 4 Settings); also
+  /// works from pages pushed above the hub.
+  final ValueChanged<int>? goToTab;
   const ParentHubScope({super.key, required this.parentId, required ValueNotifier<String> selected,
-      required super.child}) : super(notifier: selected);
+      this.goToTab, required super.child}) : super(notifier: selected);
   ValueNotifier<String> get selected => notifier!;
 
   static ParentHubScope of(BuildContext c) => c.dependOnInheritedWidgetOfExactType<ParentHubScope>()!;
@@ -33,7 +36,7 @@ void lockParentHub(BuildContext context) {
 Future<T?> pushHub<T>(BuildContext context, Widget screen) {
   final scope = ParentHubScope.of(context);
   return Navigator.of(context, rootNavigator: true).push<T>(MaterialPageRoute(
-      builder: (_) => ParentHubScope(parentId: scope.parentId, selected: scope.selected, child: screen)));
+      builder: (_) => ParentHubScope(parentId: scope.parentId, selected: scope.selected, goToTab: scope.goToTab, child: screen)));
 }
 
 /// Children the open hub can see: the parent's linked children, or every

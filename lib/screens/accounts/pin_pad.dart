@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:math';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../data/accounts.dart';
 import '../../routes.dart';
@@ -168,13 +170,12 @@ class _VerifyPinState extends State<_VerifyPin> {
 }
 
 /// A forgotten PIN is reset by signing in to the parent's cloud account
-/// again. Without one it cannot be recovered on this device, by design:
-/// otherwise a child could reset it too.
+/// again. Without one (or while the cloud is not set up), a grown-up check
+/// that young children can't answer guards the reset instead.
 Future<void> _forgotPin(BuildContext context, ParentAccount p) async {
   final canCloud = Cloud.ready && p.cloudUid.isNotEmpty;
   if (!canCloud) {
-    await showInfoDialog(context, t('pinPad.forgotPin2'),
-        t('pinPad.forYourChildSSafety'));
+    await _offlinePinReset(context, p);
     return;
   }
   final go = await confirmDialog(context, title: t('pinPad.resetYourPin'),
@@ -192,6 +193,94 @@ Future<void> _forgotPin(BuildContext context, ParentAccount p) async {
   if (pin == null || !context.mounted) return;
   context.read<AppStore>().updateParent(p.id, pin: pin);
   ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(t('pinPad.pinChangedEnterItTo'))));
+}
+
+/// Resets a forgotten PIN on this device without the cloud: the parent
+/// answers a grown-up question (a 2-digit multiplication), then picks a new
+/// PIN. Children's progress is not touched. Three wrong answers end it.
+Future<void> _offlinePinReset(BuildContext context, ParentAccount p) async {
+  final go = await confirmDialog(context, title: t('pinPad.resetYourPin'),
+      message: t('pinPad.offlineResetIntro'),
+      confirmLabel: t('pinPad.continue'), cancelLabel: t('common.cancel'));
+  if (!go || !context.mounted) return;
+  final passed = await showDialog<bool>(context: context, barrierDismissible: false,
+      builder: (_) => const _GrownUpCheck());
+  if (passed != true || !context.mounted) return;
+  final pin = await createPin(context, title: t('pinPad.chooseANewPin'), parentId: p.id);
+  if (pin == null || !context.mounted) return;
+  context.read<AppStore>().updateParent(p.id, pin: pin);
+  ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(t('pinPad.pinChangedEnterItTo'))));
+}
+
+/// "What is 17 × 23?": pops true when answered right, false after three
+/// wrong answers or Cancel. Each wrong answer asks a new question.
+class _GrownUpCheck extends StatefulWidget {
+  const _GrownUpCheck();
+  @override
+  State<_GrownUpCheck> createState() => _GrownUpCheckState();
+}
+
+class _GrownUpCheckState extends State<_GrownUpCheck> {
+  static const _tries = 3;
+  final _answer = TextEditingController();
+  final _rnd = Random.secure();
+  late int a, b;
+  int wrong = 0;
+  String? error;
+
+  @override
+  void initState() {
+    super.initState();
+    _next();
+  }
+
+  void _next() {
+    a = 12 + _rnd.nextInt(18);
+    b = 13 + _rnd.nextInt(17);
+    _answer.clear();
+  }
+
+  @override
+  void dispose() {
+    _answer.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (int.tryParse(_answer.text.trim()) == a * b) {
+      Navigator.of(context).pop(true);
+      return;
+    }
+    wrong++;
+    if (wrong >= _tries) {
+      Navigator.of(context).pop(false);
+      return;
+    }
+    setState(() {
+      error = tn('pinPad.grownUpWrong', _tries - wrong);
+      _next();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Rad.xl)),
+        title: Text(t('pinPad.grownUpCheck'), style: Fonts.display(20)),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(t('pinPad.grownUpQuestion', {'a': a, 'b': b}), style: Fonts.body(15, color: AppColors.textSecondary)),
+          const SizedBox(height: Sp.md),
+          AccountField(controller: _answer, label: t('pinPad.answer'), keyboard: TextInputType.number, maxLength: 4,
+              formatters: [FilteringTextInputFormatter.digitsOnly], onSubmitted: (_) => _submit()),
+          if (error != null) Text(error!, style: Fonts.body(13, w: FontWeight.w700, color: AppColors.error)),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(false),
+              child: Text(t('common.cancel'), style: Fonts.body(15, w: FontWeight.w800, color: AppColors.primary))),
+          TextButton(onPressed: _submit,
+              child: Text(t('pinPad.check'), style: Fonts.body(15, w: FontWeight.w800, color: AppColors.primary))),
+        ],
+      );
 }
 
 /// Asks for a new 6-character parent PIN (letters and numbers) twice.

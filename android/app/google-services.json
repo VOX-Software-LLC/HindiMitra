@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "195523489669",
+    "project_id": "hindimitra-4c8f2",
+    "storage_bucket": "hindimitra-4c8f2.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:195523489669:android:1be7bda0684029cada9eec",
+        "android_client_info": {
+          "package_name": "com.hindimitra.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "195523489669-pm92lue09vadfhid19mastg60393fcp9.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB39a6WlhThjvBr6nqMueehW-tEU4NjDDE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "195523489669-pm92lue09vadfhid19mastg60393fcp9.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -387,7 +387,7 @@ class _StreakCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final (streak, best, last, practiced, todayCount) = context.select<AppStore, (int, int, String?, List<String>, int)>(
         (s) => (s.currentStreak, s.longestStreak, s.lastActiveDate, s.practicedDates, s.todayPracticeCount));
-    final now = DateTime.now().toUtc();
+    final now = DateTime.now();
     final today = DateTime.utc(now.year, now.month, now.day);
     final todayIso = _iso(today);
     final practicedSet = practiced.toSet();

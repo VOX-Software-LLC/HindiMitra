@@ -1,5 +1,6 @@
 import 'dart:math';
 import '../l10n.dart';
+import 'day_keys.dart';
 
 /// Account IDs: a kind prefix and 8 characters in two groups, e.g.
 /// `HMS-4F7K-29QX` for a student and `HMP-B3DR-7M0C` for a parent. The
@@ -378,7 +379,7 @@ class StudentRecord {
     final lp = (j['letterProgress'] as Map? ?? {}).values.map((v) => v as Map).toList();
     final dates = List<String>.from(j['practicedDates'] ?? const []);
     final now = DateTime.now();
-    final week = {for (int i = 0; i < 7; i++) now.subtract(Duration(days: i)).toUtc().toIso8601String().split('T').first};
+    final week = {for (int i = 0; i < 7; i++) dayKeyOf(now.subtract(Duration(days: i)))};
     final sum = Map<String, int>.from(j['letterAccSum'] ?? {}), count = Map<String, int>.from(j['letterAccCount'] ?? {});
     final n = count.values.fold<int>(0, (a, b) => a + b);
     final avg = <String, int>{

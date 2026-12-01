@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../data/accounts.dart';
+import '../data/day_keys.dart';
 import '../data/models.dart' show unlockAll;
 import '../data/parent_hub.dart' show categoryOfActivity, categoryCounter;
 import '../theme/themes.dart';
@@ -45,7 +46,7 @@ class LetterProgress {
   }
 }
 
-String _today() => DateTime.now().toUtc().toIso8601String().split('T').first;
+String _today() => todayKey();
 
 /// Port of the Zustand `useAppStore` (persisted under key `hindi-mitra-store`).
 class AppStore extends ChangeNotifier {
@@ -368,7 +369,7 @@ class AppStore extends ChangeNotifier {
   void updateStreak() {
     final today = _today();
     if (lastActiveDate == today) return;
-    final y = DateTime.now().toUtc().subtract(const Duration(days: 1)).toIso8601String().split('T').first;
+    final y = dayKeyOf(DateTime.now().subtract(const Duration(days: 1)));
     final ns = lastActiveDate == y ? currentStreak + 1 : 1;
     currentStreak = ns;
     longestStreak = ns > longestStreak ? ns : longestStreak;
@@ -484,8 +485,8 @@ class AppStore extends ChangeNotifier {
   /// Days in a row (ending today or yesterday) with at least one practice.
   int get practiceStreakDays {
     final set = practicedDates.toSet();
-    var d = DateTime.now().toUtc();
-    String key(DateTime x) => x.toIso8601String().split('T').first;
+    var d = DateTime.now();
+    String key(DateTime x) => dayKeyOf(x);
     if (!set.contains(key(d))) d = d.subtract(const Duration(days: 1));
     int n = 0;
     while (set.contains(key(d))) { n++; d = d.subtract(const Duration(days: 1)); }

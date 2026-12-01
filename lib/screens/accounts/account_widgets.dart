@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../data/accounts.dart';
 import '../../routes.dart';
 import '../../store/app_store.dart';
+import '../../services/cloud.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/palette.dart';
 import '../../widgets/common.dart';
@@ -234,7 +235,8 @@ Future<void> showLearnerSwitcher(BuildContext context) => showModalBottomSheet(
                 label: Text(t('accountWidgets.switchUserWhoSUsing'),
                     style: Fonts.body(14, w: FontWeight.w700, color: AppColors.primary)),
               ),
-              TextButton.icon(
+              // Joining with a code needs the cloud: shown again once Firebase is set up.
+              if (Cloud.ready) TextButton.icon(
                 onPressed: () { Navigator.of(ctx).pop(); openScreen(context, 'PairDevice'); },
                 icon: Icon(Icons.link_rounded, color: AppColors.primary),
                 label: Text(t('accountWidgets.joinWithACodeFrom'),

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../app_session.dart';
 import '../data/accounts.dart';
 import '../routes.dart';
+import '../services/cloud.dart';
 import '../store/app_store.dart';
 import '../theme/app_theme.dart';
 import '../theme/palette.dart';
@@ -124,6 +125,8 @@ class PersonaScreen extends StatelessWidget {
             const SizedBox(height: Sp.md),
             PopIn(delayMs: 160, child: parent),
           ],
+          // Joining with a code needs the cloud: shown again once Firebase is set up.
+          if (Cloud.ready) ...[
           const SizedBox(height: Sp.lg),
           TextButton.icon(
             onPressed: () => openScreen(context, 'PairDevice'),
@@ -131,6 +134,7 @@ class PersonaScreen extends StatelessWidget {
             label: Text(t('persona.joinWithACodeFrom'),
                 style: Fonts.body(14, w: FontWeight.w800, color: AppColors.primaryDark)),
           ),
+          ],
         ]))),
       )),
     );

@@ -75,7 +75,7 @@ class ParentShellState extends State<ParentShell> {
             : const SizedBox.shrink(),
     ]);
     return ParentHubScope(
-      parentId: parentId, selected: selected,
+      parentId: parentId, selected: selected, goToTab: goTo,
       child: Scaffold(
         backgroundColor: Colors.transparent,
         body: wide ? Column(children: [_TopNav(index: index, onTap: goTo), Expanded(child: body)]) : body,

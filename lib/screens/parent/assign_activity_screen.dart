@@ -133,6 +133,7 @@ class _AssignActivityScreenState extends State<AssignActivityScreen> {
             ResultButton(label: t('assignActivity.viewAssignment'), icon: Icons.visibility_rounded,
                 onTap: () => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => ParentHubScope(
                     parentId: ParentHubScope.of(context).parentId, selected: ParentHubScope.of(context).selected,
+                    goToTab: ParentHubScope.of(context).goToTab,
                     child: AssignmentDetailScreen(homeworkId: assigned!.id))))),
             ResultButton(label: t('assignActivity.assignAnother'), icon: Icons.add_rounded, filled: false, onTap: _restart),
             ResultButton(label: t('common.done'), icon: Icons.check_rounded, filled: false,
