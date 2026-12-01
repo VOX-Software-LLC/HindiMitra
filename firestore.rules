@@ -12,6 +12,16 @@ service cloud.firestore {
     // A parent's own profile.
     match /parents/{uid} {
       allow read, write: if signedIn() && request.auth.uid == uid;
+
+      // The account's full backup (everything on the parent's device), in
+      // parts: only the account itself, and only once it has a verified phone.
+      match /backup/{doc} {
+        allow read: if signedIn() && request.auth.uid == uid;
+        allow write: if signedIn() && request.auth.uid == uid
+            && request.auth.token.phone_number != null
+            && (doc == 'meta' || doc.matches('part[0-9]+'))
+            && (request.resource == null || request.resource.size() <= 4);
+      }
     }
 
     // Which account holds each Parent ID. Anyone signed in may check an ID;

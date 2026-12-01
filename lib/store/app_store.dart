@@ -128,50 +128,123 @@ class AppStore extends ChangeNotifier {
 
   SharedPreferences? _p;
 
+  /// The parent account (Firebase uid) this device's data belongs to, ''
+  /// before anyone has signed in. Signing in as someone else replaces it.
+  String accountUid = '';
+
   static Future<AppStore> load() async {
     final s = AppStore();
-    final p = s._p = await SharedPreferences.getInstance();
+    s._p = await SharedPreferences.getInstance();
+    s._readAll();
+    s._save();
+    return s;
+  }
+
+  /// (Re)reads everything saved on this device into the store.
+  void _readAll() {
+    final p = _p!;
+    students = []; parents = []; homework = []; challenges = [];
+    pinGuard = {}; rememberedStudents = []; parentUnlockedUntil = {};
+    lastUserId = ''; activeStudentId = ''; _premium = false; accountUid = '';
     final reg = p.getString(_accountsKey);
     Map<String, dynamic>? blob;
     if (reg != null) {
       try {
         final r = json.decode(reg) as Map<String, dynamic>;
-        s.students = [for (final e in (r['students'] as List? ?? [])) StudentAccount.fromJson(Map<String, dynamic>.from(e))];
-        s.parents = [for (final e in (r['parents'] as List? ?? [])) ParentAccount.fromJson(Map<String, dynamic>.from(e))];
-        s.homework = [for (final e in (r['homework'] as List? ?? [])) Homework.fromJson(Map<String, dynamic>.from(e))];
-        s.challenges = [for (final e in (r['challenges'] as List? ?? [])) Challenge.fromJson(Map<String, dynamic>.from(e))];
-        s.pinGuard = ((r['pinGuard'] ?? {}) as Map).map((k, v) => MapEntry(k as String, Map<String, dynamic>.from(v as Map)));
-        s.rememberedStudents = List<String>.from(r['rememberedStudents'] ?? const []);
-        s.parentUnlockedUntil = Map<String, String>.from(r['parentUnlockedUntil'] ?? const {});
-        s.lastUserId = r['lastUserId'] ?? '';
-        s.activeStudentId = r['activeStudentId'] ?? '';
-        s._premium = r['premium'] ?? false;
+        students = [for (final e in (r['students'] as List? ?? [])) StudentAccount.fromJson(Map<String, dynamic>.from(e))];
+        parents = [for (final e in (r['parents'] as List? ?? [])) ParentAccount.fromJson(Map<String, dynamic>.from(e))];
+        homework = [for (final e in (r['homework'] as List? ?? [])) Homework.fromJson(Map<String, dynamic>.from(e))];
+        challenges = [for (final e in (r['challenges'] as List? ?? [])) Challenge.fromJson(Map<String, dynamic>.from(e))];
+        pinGuard = ((r['pinGuard'] ?? {}) as Map).map((k, v) => MapEntry(k as String, Map<String, dynamic>.from(v as Map)));
+        rememberedStudents = List<String>.from(r['rememberedStudents'] ?? const []);
+        parentUnlockedUntil = Map<String, String>.from(r['parentUnlockedUntil'] ?? const {});
+        lastUserId = r['lastUserId'] ?? '';
+        activeStudentId = r['activeStudentId'] ?? '';
+        _premium = r['premium'] ?? false;
+        accountUid = r['accountUid'] ?? '';
       } catch (_) {}
     }
-    if (s.students.isEmpty) {
+    if (students.isEmpty) {
       // First run, or progress saved before accounts: it becomes the first learner.
-      s.students = [StudentAccount(id: AccountIds.generate(AccountIds.student))];
-      s.activeStudentId = s.students.first.id;
+      students = [StudentAccount(id: AccountIds.generate(AccountIds.student))];
+      activeStudentId = students.first.id;
       final raw = p.getString(_key) ?? p.getString(_legacyKey);
       if (raw != null) {
         try {
           blob = json.decode(raw) as Map<String, dynamic>;
-          s._premium = blob['isPremium'] ?? false;
+          _premium = blob['isPremium'] ?? false;
         } catch (_) {}
       }
     } else {
-      if (s.studentById(s.activeStudentId)?.remote ?? true) {
-        s.activeStudentId = (s.students.where((x) => !x.remote).firstOrNull ?? s.students.first).id;
+      if (studentById(activeStudentId)?.remote ?? true) {
+        activeStudentId = (students.where((x) => !x.remote).firstOrNull ?? students.first).id;
       }
-      final raw = p.getString(_studentKey(s.activeStudentId));
+      final raw = p.getString(_studentKey(activeStudentId));
       if (raw != null) {
         try { blob = json.decode(raw) as Map<String, dynamic>; } catch (_) {}
       }
     }
-    if (blob != null) s._apply(blob);
-    s._save();
-    return s;
+    // Missing values take their defaults, so a reload starts clean.
+    _apply(blob ?? const {});
   }
+
+  // ── Full backup ───────────────────────────────────────────────────────────
+
+  /// Everything a parent account backs up: learners, parents, homework,
+  /// challenges, the app settings and every learner's full progress. Things
+  /// that belong to this device only (PIN lockouts, "remember me", "stay
+  /// unlocked") are left out. Does not save or notify, so it is safe to call
+  /// from a store listener.
+  Map<String, dynamic> exportSnapshot() {
+    final records = <String, dynamic>{};
+    for (final st in students) {
+      if (st.id == activeStudentId) {
+        records[st.id] = _record();
+        continue;
+      }
+      final raw = _p?.getString(_studentKey(st.id));
+      if (raw == null) continue;
+      try { records[st.id] = json.decode(raw); } catch (_) {}
+    }
+    return {
+      'version': 1,
+      'accounts': _accountsJson()
+        ..remove('pinGuard')..remove('rememberedStudents')..remove('parentUnlockedUntil'),
+      'records': records,
+    };
+  }
+
+  /// Replaces everything on this device with [snapshot] (from
+  /// [exportSnapshot]); an empty map leaves a fresh install. The data then
+  /// belongs to [uid].
+  Future<void> importSnapshot(Map<String, dynamic> snapshot, {required String uid}) async {
+    final p = _p!;
+    for (final k in p.getKeys().where((k) => k.startsWith('hindi-mitra-') || k == _legacyKey).toList()) {
+      await p.remove(k);
+    }
+    final acc = Map<String, dynamic>.from(snapshot['accounts'] as Map? ?? const {});
+    if (acc.isNotEmpty) await p.setString(_accountsKey, json.encode(acc));
+    for (final e in (snapshot['records'] as Map? ?? const {}).entries) {
+      await p.setString(_studentKey(e.key as String), json.encode(e.value));
+    }
+    _readAll();
+    accountUid = uid;
+    AppThemes.apply(themeId);
+    AppLang.apply(appLanguage);
+    _save();
+  }
+
+  /// Marks this device's data as belonging to account [uid].
+  void setAccountUid(String uid) {
+    if (accountUid == uid) return;
+    accountUid = uid;
+    _save();
+  }
+
+  /// Whether this device holds anything worth keeping: a parent with a PIN,
+  /// or a learner who has finished setup.
+  bool get hasLocalData =>
+      parents.any((p) => !p.contactOnly) || learners.any((k) => recordOf(k.id).onboarded);
 
   /// Loads one learner's saved progress into the store (missing values take
   /// their defaults, so a new learner starts clean).
@@ -254,16 +327,18 @@ class AppStore extends ChangeNotifier {
 
   void _saveAccounts() {
     _ensureCodes();
-    _p?.setString(_accountsKey, json.encode({
-      'version': 1, 'activeStudentId': activeStudentId, 'premium': _premium,
-      'students': [for (final x in students) x.toJson()],
-      'parents': [for (final x in parents) x.toJson()],
-      'homework': [for (final x in homework) x.toJson()],
-      'challenges': [for (final x in challenges) x.toJson()],
-      'pinGuard': pinGuard,
-      'rememberedStudents': rememberedStudents, 'parentUnlockedUntil': parentUnlockedUntil, 'lastUserId': lastUserId,
-    }));
+    _p?.setString(_accountsKey, json.encode(_accountsJson()));
   }
+
+  Map<String, dynamic> _accountsJson() => {
+        'version': 1, 'activeStudentId': activeStudentId, 'premium': _premium, 'accountUid': accountUid,
+        'students': [for (final x in students) x.toJson()],
+        'parents': [for (final x in parents) x.toJson()],
+        'homework': [for (final x in homework) x.toJson()],
+        'challenges': [for (final x in challenges) x.toJson()],
+        'pinGuard': pinGuard,
+        'rememberedStudents': rememberedStudents, 'parentUnlockedUntil': parentUnlockedUntil, 'lastUserId': lastUserId,
+      };
 
   void selectLetter(String id) {
     letterProgress.putIfAbsent(id, () => LetterProgress(letterId: id));

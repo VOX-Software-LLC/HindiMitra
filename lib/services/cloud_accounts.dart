@@ -84,6 +84,88 @@ class CloudAccounts {
     if (Cloud.ready) await Cloud.auth.signOut();
   }
 
+  // ── Parent account: one email and one verified phone ───────────────────
+
+  /// A parent account is complete once it has both an email address and a
+  /// phone number verified by SMS, linked to the same Firebase user.
+  static bool isComplete(User? u) =>
+      u != null && !u.isAnonymous && (u.email ?? '').isNotEmpty && (u.phoneNumber ?? '').isNotEmpty;
+
+  /// Creates an email account and sends the address a verification link.
+  static Future<User> createAccount(String email, String password) => _run(() async {
+        final c = await Cloud.auth.createUserWithEmailAndPassword(email: email.trim(), password: password);
+        await _sendVerification(c.user!);
+        return c.user!;
+      });
+
+  static Future<void> sendPasswordReset(String email) => _run(() async {
+        await Cloud.auth.sendPasswordResetEmail(email: email.trim()).timeout(_wait);
+      });
+
+  static Future<void> resendVerification() => _run(() async {
+        final u = user;
+        if (u != null) await _sendVerification(u);
+      });
+
+  static Future<void> _sendVerification(User u) async {
+    if ((u.email ?? '').isEmpty || u.emailVerified) return;
+    try { await u.sendEmailVerification().timeout(_wait); } catch (_) {}
+  }
+
+  /// Adds an email and password to an account that signed in by phone.
+  static Future<User> linkEmail(String email, String password) => _run(() async {
+        final u = user;
+        if (u == null) throw CloudError(t('cloudAccounts.pleaseSignInFirst'));
+        final c = await u.linkWithCredential(EmailAuthProvider.credential(email: email.trim(), password: password));
+        await _sendVerification(c.user!);
+        return c.user!;
+      });
+
+  /// Sends an SMS code to [number] to add it to the signed-in account.
+  static Future<PhoneSignIn> startPhoneLink(String number) => _run(() async {
+        final u = user;
+        if (u == null) throw CloudError(t('cloudAccounts.pleaseSignInFirst'));
+        final phone = number.replaceAll(RegExp(r'[\s\-()]'), '');
+        if (kIsWeb) {
+          final r = await u.linkWithPhoneNumber(phone);
+          return PhoneSignIn((code) => _run(() async => (await r.confirm(code.trim())).user!));
+        }
+        Future<User> link(PhoneAuthCredential cred) async => (await u.linkWithCredential(cred)).user!;
+        final sent = Completer<PhoneSignIn>();
+        await Cloud.auth.verifyPhoneNumber(
+          phoneNumber: phone,
+          // Android can read the SMS itself and link straight away.
+          verificationCompleted: (cred) async {
+            try {
+              final linked = await link(cred);
+              if (!sent.isCompleted) sent.complete(PhoneSignIn((_) async => linked));
+            } on FirebaseException catch (e) {
+              if (!sent.isCompleted) sent.completeError(CloudError(_message(e)));
+            }
+          },
+          verificationFailed: (e) { if (!sent.isCompleted) sent.completeError(CloudError(_message(e))); },
+          codeSent: (id, _) {
+            if (sent.isCompleted) return;
+            sent.complete(PhoneSignIn((code) => _run(() =>
+                link(PhoneAuthProvider.credential(verificationId: id, smsCode: code.trim())))));
+          },
+          codeAutoRetrievalTimeout: (_) {},
+        );
+        return sent.future;
+      });
+
+  /// Saves the account's sign-in details on the parent's cloud profile.
+  static Future<void> saveAccountProfile() async {
+    final u = user;
+    if (!Cloud.ready || u == null || u.isAnonymous) return;
+    try {
+      await _parentDoc(u.uid).set({
+        'accountEmail': u.email ?? '', 'accountPhone': u.phoneNumber ?? '', 'emailVerified': u.emailVerified,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true)).timeout(_wait);
+    } catch (_) {}
+  }
+
   // ── Parent profile ──────────────────────────────────────────────────────
 
   static DocumentReference<Map<String, dynamic>> _parentDoc(String uid) => Cloud.db.collection('parents').doc(uid);
@@ -378,6 +460,12 @@ class CloudAccounts {
         'weak-password' => t('cloudAccounts.useAPasswordOfAt'),
         'invalid-phone-number' => t('cloudAccounts.thatPhoneNumberIsNot'),
         'invalid-verification-code' => t('cloudAccounts.thatCodeIsNotRight2'),
+        'credential-already-in-use' || 'account-exists-with-different-credential' =>
+          t('cloudAccounts.alreadyLinkedToAnotherAccount'),
+        'provider-already-linked' => t('cloudAccounts.alreadyLinkedToThisAccount'),
+        'session-expired' || 'invalid-verification-id' => t('cloudAccounts.codeExpired'),
+        'requires-recent-login' => t('cloudAccounts.signInAgainToContinue'),
+        'operation-not-allowed' || 'billing-not-enabled' || 'quota-exceeded' => t('cloudAccounts.phoneSignInNotAvailable'),
         'too-many-requests' => t('cloudAccounts.tooManyTriesPleaseWait'),
         'popup-closed-by-user' || 'cancelled-popup-request' || 'web-context-canceled' => t('cloudAccounts.signInWasCancelled'),
         'popup-blocked' => t('cloudAccounts.theBrowserBlockedTheSign'),

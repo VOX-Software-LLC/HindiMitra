@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 import 'data/models.dart';
 import 'services/cloud.dart';
 import 'services/sync_service.dart';
+import 'services/backup_service.dart';
+import 'screens/accounts/account_gate.dart';
 import 'services/crash_reporter.dart';
 import 'services/ink_recognizer.dart';
 import 'services/speech_service.dart';
@@ -25,6 +27,7 @@ Future<void> main() async {
   AppThemes.current = AppThemes.byId(store.themeId);
   AppLang.code = store.appLanguage;
   SyncService.start(store);
+  BackupService.start(store);
   SpeechService.init();
   // Download the on-device Hindi handwriting model in the background (first launch only).
   InkModel.prepare();
@@ -62,11 +65,12 @@ class _HindiMitraAppState extends State<HindiMitraApp> {
       home: !_introDone
           ? IntroScreen(autoContinue: onboardingComplete, onContinue: () => setState(() => _introDone = true))
           // Who's using the app? Then, a new key per learner: switching profile starts the tabs afresh.
-          : ValueListenableBuilder<bool>(
+          // A parent account (email + verified phone) is set up before anything else.
+          : AccountGate(child: ValueListenableBuilder<bool>(
               valueListenable: AppSession.inLearnerApp,
               builder: (_, inApp, __) => !inApp ? const PersonaScreen()
                   : onboardingComplete ? AppShell(key: ValueKey(studentId)) : const OnboardingScreen(),
-            ),
+            )),
     );
   }
 }
