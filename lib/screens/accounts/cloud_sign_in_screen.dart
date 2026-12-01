@@ -5,6 +5,7 @@ import '../../routes.dart';
 import '../../services/cloud.dart';
 import '../../services/cloud_accounts.dart';
 import '../../services/sync_service.dart';
+import '../../services/backup_service.dart';
 import '../../store/app_store.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/palette.dart';
@@ -209,14 +210,18 @@ class _CloudAccountCardState extends State<CloudAccountCard> {
             Text(text, style: Fonts.body(13, w: FontWeight.w700, color: color)),
           ]));
         }),
-        InfoRow(icon: Icons.history_rounded, label: t('cloudSignIn.lastFullBackup'),
-            value: pa.lastBackupAt == null ? '' : '${shortDate(pa.lastBackupAt)} ${_time(pa.lastBackupAt!)}'),
+        ValueListenableBuilder<BackupStatus>(valueListenable: BackupService.status, builder: (_, b, __) {
+          final at = b.lastBackup?.toUtc().toIso8601String() ?? pa.lastBackupAt;
+          return InfoRow(icon: Icons.history_rounded, label: t('cloudSignIn.lastFullBackup'),
+              value: b.busy ? t('cloudSignIn.syncing') : b.error ?? (at == null ? '' : '${shortDate(at)} ${_time(at)}'));
+        }),
         const SizedBox(height: Sp.sm),
         Row(children: [
           Expanded(child: ResultButton(label: t('cloudSignIn.backUpNow'), icon: Icons.cloud_sync_rounded,
               onTap: busy ? null : () => _work(() async {
                 final n = await CloudAccounts.backup(s, pa.id);
                 await SyncService.syncNow();
+                await BackupService.backupNow(force: true);
                 return tn('cloudSignIn.backedUp', n);
               }))),
           const SizedBox(width: Sp.sm),
@@ -226,8 +231,10 @@ class _CloudAccountCardState extends State<CloudAccountCard> {
                     message: t('cloudSignIn.everythingStaysOnThisDevice'),
                     confirmLabel: t('cloudSignIn.signOut'));
                 if (!ok) return;
+                // Back up once more first; the parent stays linked to the
+                // account, so signing in again carries on where it left off.
+                await BackupService.backupNow();
                 await CloudAccounts.signOut();
-                s.setParentCloud(pa.id, '');
               })),
         ]),
       ],

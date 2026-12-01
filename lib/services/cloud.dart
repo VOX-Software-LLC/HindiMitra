@@ -43,10 +43,13 @@ class Cloud {
         // Android emulators reach the host machine at 10.0.2.2.
         final host = defaultTargetPlatform == TargetPlatform.android && !kIsWeb ? '10.0.2.2' : 'localhost';
         db.useFirestoreEmulator(host, 8080);
-        await auth.useAuthEmulator(host, 9099);
+        await auth.useAuthEmulator(host, 9199);
       }
       ready = true;
       offlineReason = null;
+      // Wait for a saved sign-in to come back, so a signed-in parent does
+      // not see the sign-in screen flash at launch.
+      try { await auth.authStateChanges().first.timeout(const Duration(seconds: 4)); } catch (_) {}
     } on UnsupportedError catch (e) {
       offlineReason = e.message;
     } catch (e, st) {
