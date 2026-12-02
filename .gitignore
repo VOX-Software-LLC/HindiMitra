@@ -9,3 +9,6 @@ pubspec.lock
 # Firebase emulator logs
 firebase-debug.log
 firestore-debug.log
+
+# Kotlin build cache
+android/.kotlin/
