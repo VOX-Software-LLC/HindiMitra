@@ -109,7 +109,7 @@ A summary of every stage of the project, oldest first (dates are commit dates, 2
   learner's progress) is backed up to `parents/{uid}/backup` in parts, about 20 s after a change (at most 2 min
   while busy), and restored on sign-in on a new device.
 - Signing out keeps the parent linked to the account and backs up first.
-- Firestore rules: backup documents are readable/writable only by the account owner with a verified phone.
+- Firestore rules: backup documents are readable/writable only by the account owner, with a phone number or an email.
 - Auth emulator moved to port 9199 (9099 sits in a Windows reserved port range).
 
 ### 6. Documentation — 2 Dec

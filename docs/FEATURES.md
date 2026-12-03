@@ -89,7 +89,7 @@ users are moved on automatically after a moment (tap anywhere to skip).
 **Account gate** — [`accounts/account_gate.dart`](../lib/screens/accounts/account_gate.dart)
 The app opens only once a parent account is set up on the device.
 - The parent creates an account with email and password, or signs in by email, Google or mobile number (SMS code).
-- A mobile number is then verified by SMS and linked to the same account; a phone-first sign-in adds an email.
+- Email is the main way in. A mobile number (verified by SMS) also works, and either one is enough.
 - Device setup: **restore** the account's backup, **keep** what is already on this device, or create a
   **new parent profile**. A parent from another device keeps the same Parent ID and sets a new PIN for this device.
 - If Firebase can't start, the app keeps working fully offline.
@@ -272,7 +272,7 @@ Assignments, Reports and Settings.
 | Accounts | [`services/cloud_accounts.dart`](../lib/services/cloud_accounts.dart) | Email/password, Google and SMS sign-in; phone and email linked to one user; parent profile at `parents/{uid}`. |
 | Live sync | [`services/sync_service.dart`](../lib/services/sync_service.dart), [`record_merge.dart`](../lib/services/record_merge.dart) | While a parent is signed in, each change to a child's progress is merged with the cloud copy, so paired devices stay in step without losing work done on either. |
 | Backup | [`services/backup_service.dart`](../lib/services/backup_service.dart) | Everything on the device (learners, parents, homework, challenges, settings, all progress) is saved in parts to `parents/{uid}/backup` about 20 s after a change (at most 2 min when busy). It is restored on sign-in on a new device. Signing out backs up first. |
-| Security | [`firestore.rules`](../firestore.rules) | Backup documents can be read and written only by the account owner, and only with a verified phone. |
+| Security | [`firestore.rules`](../firestore.rules) | Backup documents can be read and written only by the account owner, and only with a phone number or an email. |
 
 ## 7. Personalisation & settings — [`settings_screen.dart`](../lib/screens/settings_screen.dart)
 

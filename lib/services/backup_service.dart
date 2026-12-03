@@ -72,7 +72,7 @@ class BackupService {
   static String? get _uid {
     final u = CloudAccounts.user;
     final s = _s;
-    if (s == null || !CloudAccounts.isComplete(u) || s.accountUid != u!.uid) return null;
+    if (s == null || !CloudAccounts.hasAccount(u) || s.accountUid != u!.uid) return null;
     return u.uid;
   }
 
