@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../data/accounts.dart';
@@ -889,14 +890,23 @@ class AppStore extends ChangeNotifier {
 
   // ── Parents ───────────────────────────────────────────────────────────
 
-  ParentAccount createParent({required String name, required String pin, String? relationship,
+  /// [pin] null: no PIN is asked until the parent sets one (Parent Hub
+  /// settings); a random one nobody knows is stored meanwhile.
+  ParentAccount createParent({required String name, String? pin, String? relationship,
       String phone = '', String email = ''}) {
     final pa = ParentAccount(id: AccountIds.generate(AccountIds.parent, taken: _takenIds), name: name.trim(),
-        relationship: relationship, phone: phone.trim(), email: email.trim());
-    pa.setPin(pin);
+        relationship: relationship, phone: phone.trim(), email: email.trim(), askPin: pin != null);
+    pa.setPin(pin ?? _randomPin());
     parents = [...parents, pa];
     _save();
     return pa;
+  }
+
+  /// A random 6-character PIN for a parent who has not chosen one yet.
+  static String _randomPin() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    final r = math.Random.secure();
+    return List.generate(6, (_) => chars[r.nextInt(chars.length)]).join();
   }
 
   /// Checks a parent's PIN. Five wrong PINs in a row lock it for 30
@@ -956,6 +966,7 @@ class AppStore extends ChangeNotifier {
     if (email != null) pa.email = email.trim();
     if (pin != null) {
       pa.setPin(pin);
+      pa.askPin = true;
       pinGuard.remove(id);
       parentUnlockedUntil.remove(id);
     }
@@ -964,10 +975,11 @@ class AppStore extends ChangeNotifier {
 
   /// Adds a parent who already has a cloud account (signing in on a new
   /// device): they keep their Parent ID and set a PIN for this device.
-  ParentAccount restoreParent({required String id, required String uid, required String name, required String pin,
+  ParentAccount restoreParent({required String id, required String uid, required String name, String? pin,
       String? relationship, String phone = '', String email = ''}) {
     final pa = parentById(id) ?? ParentAccount(id: id, name: name, relationship: relationship, phone: phone, email: email);
-    pa.setPin(pin);
+    pa.setPin(pin ?? _randomPin());
+    pa.askPin = pin != null;
     pa.cloudUid = uid;
     if (parentById(id) == null) parents = [...parents, pa];
     _save();

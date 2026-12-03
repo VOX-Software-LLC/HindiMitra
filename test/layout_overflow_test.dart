@@ -8,6 +8,7 @@ import 'package:hindi_mitra/screens/home_screen.dart';
 import 'package:hindi_mitra/screens/intro_screen.dart';
 import 'package:hindi_mitra/screens/learn_screen.dart';
 import 'package:hindi_mitra/screens/practice_screen.dart';
+import 'package:hindi_mitra/screens/play_screen.dart';
 import 'package:hindi_mitra/screens/test_screen.dart';
 import 'package:hindi_mitra/screens/translation_screen.dart';
 import 'package:hindi_mitra/screens/upcoming_screen.dart';
@@ -37,6 +38,7 @@ void main() {
     'Intro': () => IntroScreen(onContinue: () {}),
     'Learn': () => const LearnScreen(),
     'Practice': () => const PracticeScreen(),
+    'Play': () => const PlayScreen(),
     'Test': () => const TestScreen(),
     'Upcoming': () => const UpcomingScreen(),
     'Translation': () => const TranslationScreen(),

@@ -81,7 +81,8 @@ class _ParentSettingsTabState extends State<ParentSettingsTab> {
           ToyCard(padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.xs), child: Column(children: [
             _Tile(icon: Icons.emoji_events_rounded, label: t('parentSettingsTab.challengesGoals'),
                 onTap: () => pushHub(context, const ChallengesScreen())),
-            _Tile(icon: Icons.password_rounded, label: t('parentSettingsTab.changePin'), onTap: () async {
+            _Tile(icon: Icons.password_rounded,
+                label: p.askPin ? t('parentSettingsTab.changePin') : t('parentSettingsTab.setAPin'), onTap: () async {
               final pin = await createPin(context, title: t('parentSettingsTab.newPin'), parentId: p.id);
               if (pin != null && context.mounted) {
                 s.updateParent(p.id, pin: pin);

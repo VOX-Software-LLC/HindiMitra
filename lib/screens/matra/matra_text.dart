@@ -138,3 +138,11 @@ class MT {
         _ => t('matraText.printOrShareTheName'),
       };
 }
+
+/// Speaking speed for a matra's syllable: the short vowels (ि as in "sit",
+/// ु as in "put") are said quickly, the long ones (ा, ी, ू, े, ो, ै, ौ) drawn out.
+double matraRate(String sign) {
+  const short = {'ि', 'ु'};
+  const long = {'ा', 'ी', 'ू', 'े', 'ै', 'ो', 'ौ'};
+  return short.contains(sign) ? 0.6 : long.contains(sign) ? 0.35 : 0.5;
+}

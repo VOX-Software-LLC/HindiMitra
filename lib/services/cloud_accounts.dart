@@ -86,10 +86,9 @@ class CloudAccounts {
 
   // ── Parent account: one email and one verified phone ───────────────────
 
-  /// A parent account is complete once it has both an email address and a
-  /// phone number verified by SMS, linked to the same Firebase user.
-  static bool isComplete(User? u) =>
-      u != null && !u.isAnonymous && (u.email ?? '').isNotEmpty && (u.phoneNumber ?? '').isNotEmpty;
+  /// A parent account is complete once its phone number is verified by SMS
+  /// (backups need it). An email is optional: it can be added later.
+  static bool isComplete(User? u) => u != null && !u.isAnonymous && (u.phoneNumber ?? '').isNotEmpty;
 
   /// Creates an email account and sends the address a verification link.
   static Future<User> createAccount(String email, String password) => _run(() async {
@@ -453,7 +452,14 @@ class CloudAccounts {
     }
   }
 
-  static String _message(FirebaseException e) => switch (e.code) {
+  /// The friendly message plus Firebase's own error code, e.g.
+  /// "… [missing-client-identifier]", so a failed sign-in shows its real cause.
+  static String _message(FirebaseException e) {
+    final m = _friendly(e);
+    return m.contains(e.code) ? m : '$m [${e.code}]';
+  }
+
+  static String _friendly(FirebaseException e) => switch (e.code) {
         'invalid-email' => t('cloudAccounts.thatEmailAddressIsNot'),
         'user-not-found' || 'wrong-password' || 'invalid-credential' => t('cloudAccounts.wrongEmailOrPassword'),
         'email-already-in-use' => t('cloudAccounts.anAccountWithThisEmail'),

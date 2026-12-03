@@ -89,10 +89,16 @@ class _MatraLevelState extends State<_MatraLevel> {
             for (final w in AppData.deck(t.$3, per)) MatraRound(_bySign(matraOf(w.unit)), w),
         ];
       default:
-        out = [
-          for (final m in AppData.deck(pool, count))
-            MatraRound(m, matraWords[m.romanized]![AppData.rng.nextInt(matraWords[m.romanized]!.length)]),
-        ];
+        // Each example word appears once per level: no repeats while others are left.
+        final used = <String>{};
+        out = [];
+        for (final m in AppData.deck(pool, count)) {
+          final fresh = matraWords[m.romanized]!.where((w) => !used.contains(w.word)).toList();
+          if (fresh.isEmpty) continue;
+          final w = fresh[AppData.rng.nextInt(fresh.length)];
+          used.add(w.word);
+          out.add(MatraRound(m, w));
+        }
     }
     return out.where(_drawable).toList();
   }
@@ -213,7 +219,7 @@ class _MatraLevelState extends State<_MatraLevel> {
         else
           Wrap(spacing: Sp.sm, runSpacing: Sp.sm, children: [
             for (final m in signs) Pressable(
-              onTap: () => speakHindi('क${m.symbol}', rate: 0.5),
+              onTap: () => speakHindi('क${m.symbol}', rate: matraRate(m.symbol)),
               child: ToyCard(padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.xs),
                   child: Text('◌${m.symbol}', style: Fonts.hindi(30, height: 1.3))),
             ),
@@ -232,7 +238,7 @@ class _MatraLevelState extends State<_MatraLevel> {
 
   Widget _signCard(Matra m) => ToyCard(
         margin: const EdgeInsets.only(bottom: Sp.sm),
-        onTap: () => speakHindi('क${m.symbol}', rate: 0.5),
+        onTap: () => speakHindi('क${m.symbol}', rate: matraRate(m.symbol)),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           SizedBox(width: 64, child: Text('क${m.symbol}', textAlign: TextAlign.center,
               style: Fonts.hindi(38, color: AppColors.primaryDark, height: 1.3))),

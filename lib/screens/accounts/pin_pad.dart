@@ -89,8 +89,9 @@ class PinScreen extends StatelessWidget {
 /// PIN still opens, then the parent is asked for a 6-character one.
 Future<bool> verifyParentPin(BuildContext context, ParentAccount p) async {
   final s = context.read<AppStore>();
+  // No PIN chosen yet (set up at sign-in): parent mode opens straight away.
   // "Stay unlocked" chosen a little while ago on this device.
-  if (!p.legacyPin && s.parentStillUnlocked(p.id)) {
+  if (!p.askPin || (!p.legacyPin && s.parentStillUnlocked(p.id))) {
     s.markLastUser(p.id);
     return true;
   }

@@ -18,6 +18,10 @@ class Cloud {
   static const useEmulator = bool.fromEnvironment('USE_FIREBASE_EMULATOR');
   static const emulatorProject = 'demo-hindimitra';
 
+  /// Sign in with Firebase's test phone numbers. On in debug builds; for a
+  /// release test build pass `--dart-define=FIREBASE_TEST_PHONES=true`.
+  static const testPhoneNumbers = kDebugMode || bool.fromEnvironment('FIREBASE_TEST_PHONES');
+
   static bool ready = false;
   /// Why the cloud is off, for the parent screens and debugging (null when [ready]).
   static String? offlineReason = t('cloud.notStarted');
@@ -44,6 +48,18 @@ class Cloud {
         final host = defaultTargetPlatform == TargetPlatform.android && !kIsWeb ? '10.0.2.2' : 'localhost';
         db.useFirestoreEmulator(host, 8080);
         await auth.useAuthEmulator(host, 9199);
+      }
+      if (testPhoneNumbers && !useEmulator) {
+        // Test numbers (Firebase console → Authentication → Sign-in method →
+        // Phone → "Phone numbers for testing") then sign in with their fixed
+        // code at once: no SMS, no Play Integrity / reCAPTCHA check. Real
+        // numbers do NOT work while this is on, so release builds leave it off.
+        try {
+          await auth.setSettings(appVerificationDisabledForTesting: true);
+          debugPrint('Cloud: phone test numbers on (app verification skipped)');
+        } catch (e) {
+          debugPrint('Cloud: could not turn on phone test numbers: $e');
+        }
       }
       ready = true;
       offlineReason = null;

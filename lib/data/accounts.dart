@@ -196,9 +196,13 @@ class ParentAccount {
   /// device), and when their children were last backed up to the cloud.
   String cloudUid;
   String? lastBackupAt;
+  /// Whether the PIN is asked before parent mode opens. A parent set up
+  /// automatically at sign-in has a random PIN nobody knows and this off,
+  /// until they choose their own PIN in Parent Hub settings.
+  bool askPin;
   ParentAccount({required this.id, required this.name, String? relationship, this.phone = '',
       this.email = '', String? createdAt, this.pinHash = '', this.cloudUid = '', this.lastBackupAt, String? pinSalt,
-      this.pinLength = 6})
+      this.pinLength = 6, this.askPin = true})
       : relationship = relationship ?? t('common.parent'), createdAt = createdAt ?? _now(), pinSalt = pinSalt ?? id;
 
   /// A parent known only from a child's cloud record (on the child's own
@@ -218,7 +222,7 @@ class ParentAccount {
   Map<String, dynamic> toJson() => {
         'id': id, 'name': name, 'relationship': relationship, 'phone': phone, 'email': email,
         'createdAt': createdAt, 'pinHash': pinHash, 'pinSalt': pinSalt, 'pinLength': pinLength, 'cloudUid': cloudUid,
-        'lastBackupAt': lastBackupAt,
+        'lastBackupAt': lastBackupAt, 'askPin': askPin,
       };
   factory ParentAccount.fromJson(Map<String, dynamic> j) => ParentAccount(
         id: j['id'], name: j['name'] ?? '', relationship: j['relationship'] ?? t('common.parent'), phone: j['phone'] ?? '',
@@ -226,6 +230,7 @@ class ParentAccount {
         cloudUid: j['cloudUid'] ?? '', lastBackupAt: j['lastBackupAt'], pinSalt: j['pinSalt'] ?? j['id'],
         // Saved before 6-character PINs: a 4-digit PIN.
         pinLength: j['pinLength'] ?? 4,
+        askPin: j['askPin'] ?? true,
       );
 }
 

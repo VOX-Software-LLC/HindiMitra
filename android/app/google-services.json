@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "195523489669-mp6asf5hpa5mvlhf5emkf7dhlgbu8rfg.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.hindimitra.app",
+            "certificate_hash": "3eb1e9ce11962c8f298f381e10ce9feee4eecb95"
+          }
+        },
+        {
           "client_id": "195523489669-pm92lue09vadfhid19mastg60393fcp9.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -29,6 +37,13 @@
             {
               "client_id": "195523489669-pm92lue09vadfhid19mastg60393fcp9.apps.googleusercontent.com",
               "client_type": 3
+            },
+            {
+              "client_id": "195523489669-r0835tmt6pufh2khmvon5v4q45u1cgqn.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.hindimitra.app"
+              }
             }
           ]
         }

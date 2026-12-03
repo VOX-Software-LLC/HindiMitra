@@ -9,6 +9,7 @@ import 'screens/accounts/student_record_screen.dart';
 import 'screens/contact_sales_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/rewards_screen.dart';
+import 'screens/upcoming_screen.dart';
 import 'widgets/common.dart';
 import 'screens/help_screen.dart';
 import 'screens/leaderboard_screen.dart';
@@ -40,6 +41,7 @@ import 'screens/writing/matra_screen.dart';
 import 'screens/matra/matra_level_screen.dart';
 import 'screens/matra/name_card_screen.dart';
 import 'screens/writing/random_drill_screen.dart';
+import 'screens/writing/random_letter_screen.dart';
 import 'screens/writing/rough_pad_screen.dart';
 import 'screens/writing/speed_challenge_screen.dart';
 import 'screens/writing/word_writing_screen.dart';
@@ -56,6 +58,7 @@ typedef ScreenBuilder = Widget Function(Map<String, dynamic> params);
 final Map<String, ScreenBuilder> screenRegistry = {
   // Home / Profile stacks
   'Profile': (p) => _Pushed(title: t('routes.profile'), subtitle: t('routes.prophaaila'), child: const ProfileScreen()),
+  'Upcoming': (p) => _Pushed(title: t('appShell.upcoming'), subtitle: t('routes.aagaaMen'), child: const UpcomingScreen()),
   'Rewards': (p) => _Pushed(title: t('routes.rewards'), subtitle: t('routes.inaama'), child: const RewardsScreen()),
   'Leaderboard': (p) => LeaderboardScreen(params: p),
   'Settings': (p) => SettingsScreen(params: p),
@@ -79,6 +82,7 @@ final Map<String, ScreenBuilder> screenRegistry = {
   'Dictation': (p) => DictationScreen(params: p),
   'LetterComparison': (p) => LetterComparisonScreen(params: p),
   'RandomDrill': (p) => RandomDrillScreen(params: p),
+  'RandomLetter': (p) => const RandomLetterScreen(),
   'ConjunctPractice': (p) => ConjunctPracticeScreen(params: p),
   'RoughPad': (p) => RoughPadScreen(params: p),
   // Reading stack

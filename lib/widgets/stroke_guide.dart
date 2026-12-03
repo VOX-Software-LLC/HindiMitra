@@ -73,7 +73,33 @@ class StrokeOrderPainter extends CustomPainter {
     final boxTop = size.height * top, boxH = size.height * (bottom - top);
     final scale = math.min(boxH / h, size.width * 0.8 / w);
     final ox = (size.width - w * scale) / 2, oy = boxTop + (boxH - h * scale) / 2;
-    return [for (final s in strokes) [for (final p in s) Offset(ox + (p.x - minX) * scale, oy + (p.y - minY) * scale)]];
+    return [for (final s in strokes) smoothStroke([for (final p in s) Offset(ox + (p.x - minX) * scale, oy + (p.y - minY) * scale)])];
+  }
+
+  /// A template's points joined by a smooth curve (centripetal Catmull-Rom,
+  /// which never loops or overshoots between close points) instead of
+  /// straight segments, so curved letters look like handwriting, not polygons.
+  /// Straight strokes (2 points: header and standing lines) are left as they are.
+  static List<Offset> smoothStroke(List<Offset> s, {int steps = 10}) {
+    if (s.length < 3) return s;
+    Offset at(int i) => s[i.clamp(0, s.length - 1)];
+    final out = <Offset>[s.first];
+    for (int i = 0; i < s.length - 1; i++) {
+      final p0 = i == 0 ? s[0] * 2 - s[1] : at(i - 1), p1 = s[i], p2 = s[i + 1];
+      final p3 = i + 2 < s.length ? s[i + 2] : s[i + 1] * 2 - s[i];
+      double knot(Offset a, Offset b) => math.max(math.sqrt((b - a).distance), 1e-4);
+      final t1 = knot(p0, p1), t2 = t1 + knot(p1, p2), t3 = t2 + knot(p2, p3);
+      for (int k = 1; k <= steps; k++) {
+        final t = t1 + (t2 - t1) * k / steps;
+        final a1 = p0 * ((t1 - t) / t1) + p1 * (t / t1);
+        final a2 = p1 * ((t2 - t) / (t2 - t1)) + p2 * ((t - t1) / (t2 - t1));
+        final a3 = p2 * ((t3 - t) / (t3 - t2)) + p3 * ((t - t2) / (t3 - t2));
+        final b1 = a1 * ((t2 - t) / t2) + a2 * (t / t2);
+        final b2 = a2 * ((t3 - t) / (t3 - t1)) + a3 * ((t - t1) / (t3 - t1));
+        out.add(b1 * ((t2 - t) / (t2 - t1)) + b2 * ((t - t1) / (t2 - t1)));
+      }
+    }
+    return out;
   }
 
   static double _len(List<Offset> s) {

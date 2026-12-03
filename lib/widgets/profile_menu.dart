@@ -112,6 +112,8 @@ class _ProfileMenuCard extends StatelessWidget {
                 () => run((c) => openScreen(c, 'Rewards'))),
             _Item(Icons.leaderboard_outlined, t('profileMenu.leaderboard'),
                 () => run((c) => openScreen(c, 'Leaderboard'))),
+            _Item(Icons.rocket_launch_outlined, t('appShell.upcoming'),
+                () => run((c) => openScreen(c, 'Upcoming'))),
             const _Rule(),
             _Item(Icons.switch_account_outlined, t('profileMenu.switchLearner'),
                 () => run(showLearnerSwitcher)),
