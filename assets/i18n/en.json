@@ -1025,15 +1025,20 @@
   },
   "matraQuiz": {
     "correctWellDone": "Correct! Well done!",
+    "easyMatras": "Easy matras",
+    "findTheMatra": "Find the matra",
     "goodEffortMorePracticeNeeded": "Good effort! More practice needed.",
     "greatJobKeepPracticing": "Great job! Keep practicing!",
     "keepLearningTryAgainSoon": "Keep learning! Try again soon.",
+    "longWordsTrickyMatras": "Long words, tricky matras",
     "matraQuiz": "Matra Quiz",
     "matraQuizResults": "Matra Quiz Results",
     "notQuiteRightTryAgain": "Not quite right. Try again!",
     "outOf": "out of {quizCount}",
     "outstandingYouMasteredTheMatras": "Outstanding! You mastered the matras!",
-    "tapToHear": "TAP TO HEAR:"
+    "tapTheOneWithAMatra": "Tap the one that has a matra",
+    "whichMatraIsMissing": "Which matra is missing?",
+    "whichMatraIsThis": "Which matra is this?"
   },
   "matraText": {
     "addYourNameInYour": "Add your name in your profile first.",

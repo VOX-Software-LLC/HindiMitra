@@ -56,14 +56,24 @@ class MatraVerdict {
   final int accuracy;
   /// The handwriting model read the letter + sign as a different sign.
   final String? readAs;
-  const MatraVerdict(this.zone, this.placedRight, this.accuracy, {this.readAs});
+  /// The ink is mostly off the sign's shape (a scribble), so it never passes.
+  final bool scribble;
+  const MatraVerdict(this.zone, this.placedRight, this.accuracy, {this.readAs, this.scribble = false});
   int get stars => placedRight ? math.max(1, starsForAccuracy(accuracy)) : 0;
   /// Good enough to move on: in the right spot and recognisably the sign.
-  bool get passed => placedRight && accuracy >= kMatraPass && readAs == null;
+  bool get passed => placedRight && accuracy >= kMatraPass && readAs == null && !scribble;
 }
 
 /// Lowest shape score that counts as the sign (kept gentle for young writers).
 const kMatraPass = 50;
+
+/// How much of the ink must lie on the sign's own shape (its precision, 0-1)
+/// for it to count as the sign. Scribbles, and marks that drift far off the
+/// stroke, score below this; a shaky but honest copy stays above it.
+const kMatraPrecisionMin = 0.65;
+
+/// The most a scribble can score: enough to show it was placed, never a pass.
+const kScribbleCap = 40;
 
 /// Which side of the letter the ink in [userBlock] (block space) sits on.
 /// Signs with a tall stem (ा ि ी ो ौ) are placed by that stem; everything
@@ -120,6 +130,12 @@ MatraVerdict checkMatraPlacement(List<List<Offset>> strokes, MatraGlyph g, Strin
   }
   // Size doesn't matter for a sign on its own (it is small by nature).
   final r = evaluateAgainst([for (final s in block) [for (final p in s) Offset(p.x, p.y)]], g.signStrokes, 0);
+  // Coverage alone lets random ink over the sign's area score well; most of
+  // the ink must sit on the sign itself.
+  final precision = rawSignals(block, g.signStrokes).precision;
+  if (precision < kMatraPrecisionMin) {
+    return MatraVerdict(zone, true, math.min(r.accuracy, kScribbleCap), scribble: true);
+  }
   return MatraVerdict(zone, true, r.accuracy);
 }
 
@@ -129,7 +145,7 @@ MatraVerdict checkMatraPlacement(List<List<Offset>> strokes, MatraGlyph g, Strin
 /// shape to a pass, while a reading as another sign is pointed out.
 Future<MatraVerdict> gradeMatra(List<List<Offset>> strokes, MatraGlyph g, String position, MatraFrame f) async {
   final v = checkMatraPlacement(strokes, g, position, f);
-  if (!v.placedRight || g.sign.isEmpty) return v;
+  if (!v.placedRight || g.sign.isEmpty || v.scribble) return v;
   final candidates = await InkModel.recognize([...f.strokes(g.baseStrokes), ...strokes], f.size);
   if (candidates == null || candidates.isEmpty) return v;
   final top = candidates.take(5).toList();

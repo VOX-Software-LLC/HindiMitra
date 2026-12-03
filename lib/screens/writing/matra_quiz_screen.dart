@@ -8,25 +8,45 @@ import '../../theme/palette.dart';
 import '../../widgets/common.dart';
 import '../../l10n.dart';
 
+/// One question. Stage 1: a consonant with a matra, pick the matra. Stage 2: a
+/// long word with one matra blanked out, pick the missing matra. Stage 3:
+/// several letters on screen, tap the one that has a matra.
 class _Q {
-  final String consonant, targetMatra, target; final List<String> options;
-  const _Q(this.consonant, this.targetMatra, this.target, this.options);
+  final int stage;
+  /// The consonant shown before the options (stage 1 only).
+  final String? consonant;
+  /// What the speaker says once the answer is known.
+  final String say;
+  /// Shown in the card above the options (stage 1 and 2), or null.
+  final String? card;
+  final List<String> options;
+  final int answer;
+  const _Q(this.stage, this.consonant, this.say, this.card, this.options, this.answer);
+  bool get isSignPick => stage != 3;
 }
 
-const _quiz = [
-  _Q('क', 'ा', 'का', ['ा', 'ि', 'ू', 'े']),
-  _Q('ग', 'ि', 'गि', ['ा', 'ि', 'ो', 'ै']),
-  _Q('प', 'ू', 'पू', ['ु', 'ू', 'ा', 'ी']),
-  _Q('म', 'े', 'मे', ['ै', 'ो', 'े', 'ा']),
-  _Q('त', 'ो', 'तो', ['ो', 'ौ', 'ु', 'ी']),
-  _Q('र', 'ी', 'री', ['ि', 'ा', 'ी', 'े']),
-  _Q('न', 'ा', 'ना', ['ा', 'ि', 'े', 'ू']),
-  _Q('स', 'ु', 'सु', ['ू', 'ा', 'ु', 'ो']),
-  _Q('ल', 'ै', 'लै', ['े', 'ै', 'ी', 'ा']),
-  _Q('च', 'ौ', 'चौ', ['ो', 'ा', 'ौ', 'ू']),
-  _Q('ध', 'ी', 'धी', ['ी', 'ि', 'ा', 'े']),
-  _Q('ब', 'ो', 'बो', ['ा', 'ो', 'ौ', 'ू']),
+/// Stage 1: easy, short, one matra. Stage 2: long words with tricky matras.
+/// Stage 3: find the letter that has a matra among other letters.
+const _quiz = <_Q>[
+  _Q(1, 'क', 'का', 'का', ['ा', 'ि', 'ी', 'े'], 0),
+  _Q(1, 'क', 'कि', 'कि', ['ि', 'ु', 'ा', 'ो'], 0),
+  _Q(1, 'क', 'की', 'की', ['ी', 'ू', 'ि', 'े'], 0),
+  _Q(1, 'क', 'कु', 'कु', ['ू', 'ु', 'ो', 'ा'], 1),
+  _Q(1, 'क', 'कू', 'कू', ['ु', 'ू', 'ो', 'ी'], 1),
+  _Q(2, null, 'मौसम', 'म◌सम', ['ौ', 'ो', 'ा', 'ू'], 0),
+  _Q(2, null, 'मैदान', 'म◌दान', ['े', 'ै', 'ो', 'ा'], 1),
+  _Q(2, null, 'कृपा', 'क◌पा', ['ु', 'ू', 'ृ', 'ि'], 2),
+  _Q(2, null, 'बंदर', 'ब◌दर', ['ः', 'ं', 'ो', 'ा'], 1),
+  _Q(2, null, 'दुःख', 'दु◌ख', ['ं', 'ः', 'ा', 'ो'], 1),
+  _Q(3, null, 'टा', null, ['अ', 'टा', 'इ', 'ओ'], 1),
+  _Q(3, null, 'गी', null, ['क', 'ख', 'गी', 'घ'], 2),
+  _Q(3, null, 'कू', null, ['अ', 'उ', 'ओ', 'कू'], 3),
+  _Q(3, null, 'पै', null, ['प', 'फ', 'पै', 'भ'], 2),
+  _Q(3, null, 'लौ', null, ['ल', 'लौ', 'व', 'र'], 1),
 ];
+
+const _stageTitles = ['matraQuiz.easyMatras', 'matraQuiz.longWordsTrickyMatras', 'matraQuiz.findTheMatra'];
+const _stagePrompts = ['matraQuiz.whichMatraIsThis', 'matraQuiz.whichMatraIsMissing', 'matraQuiz.tapTheOneWithAMatra'];
 
 class MatraQuizScreen extends StatefulWidget {
   final Map<String, dynamic> params;
@@ -45,20 +65,19 @@ class _MatraQuizScreenState extends State<MatraQuizScreen> with SingleTickerProv
   @override
   void dispose() { _t?.cancel(); shake.dispose(); super.dispose(); }
 
-  Future<void> _select(String matra, int index) async {
+  Future<void> _select(int index) async {
     if (answered) return;
     final q = _quiz[current];
     setState(() => answered = true);
-    final ok = matra == q.targetMatra;
+    final ok = index == q.answer;
     if (ok) {
       setState(() { states = {index: 'correct'}; score++; });
-      await speakHindi(q.target);
+      await speakHindi(q.say);
       _t = Timer(const Duration(milliseconds: 1000), _next);
     } else {
-      final ci = q.options.indexOf(q.targetMatra);
-      setState(() => states = {index: 'incorrect', ci: 'correct'});
+      setState(() => states = {index: 'incorrect', q.answer: 'correct'});
       shake.forward(from: 0);
-      await speakHindi(q.target);
+      await speakHindi(q.say);
       _t = Timer(const Duration(milliseconds: 1500), _next);
     }
   }
@@ -162,29 +181,34 @@ class _MatraQuizScreenState extends State<MatraQuizScreen> with SingleTickerProv
           const SizedBox(height: Sp.sm),
           Text('${current + 1} / ${_quiz.length}', style: Fonts.body(16, w: FontWeight.w700, color: AppColors.textSecondary)),
           const SizedBox(height: Sp.xl),
-          Text(t('matraQuiz.tapToHear'), style: Fonts.body(12, w: FontWeight.w800, color: AppColors.textSecondary).copyWith(letterSpacing: 1)),
+          Text(t(_stageTitles[q.stage - 1]).toUpperCase(), style: Fonts.body(12, w: FontWeight.w800, color: AppColors.textSecondary).copyWith(letterSpacing: 1)),
           const SizedBox(height: Sp.sm),
-          Container(
+          if (q.card != null) Container(
             padding: const EdgeInsets.all(Sp.lg),
             decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(Rad.xl2),
                 boxShadow: softShadow(AppColors.primary)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Text(q.target, style: Fonts.hindi(56, color: AppColors.textOnPrimary)),
+              Text(q.card!, style: Fonts.hindi(56, color: AppColors.textOnPrimary)),
               const SizedBox(width: Sp.lg),
               GestureDetector(
-                onTap: () => speakHindi(q.target),
+                onTap: () => speakHindi(q.say),
                 child: Container(padding: const EdgeInsets.all(Sp.md),
                     decoration: BoxDecoration(color: AppColors.surface, shape: BoxShape.circle),
                     child: Icon(Icons.volume_up, size: 24, color: AppColors.primary)),
               ),
             ]),
           ),
-          const SizedBox(height: Sp.xl),
-          Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.center, children: [
-            Text(q.consonant, style: Fonts.hindi(72)),
-            const SizedBox(width: Sp.md),
-            Padding(padding: const EdgeInsets.only(top: Sp.sm), child: Text('+', style: Fonts.display(40, color: AppColors.primary))),
-          ]),
+          if (q.consonant != null) ...[
+            const SizedBox(height: Sp.xl),
+            Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.center, children: [
+              Text(q.consonant!, style: Fonts.hindi(72)),
+              const SizedBox(width: Sp.md),
+              Padding(padding: const EdgeInsets.only(top: Sp.sm), child: Text('+', style: Fonts.display(40, color: AppColors.primary))),
+            ]),
+          ],
+          const SizedBox(height: Sp.md),
+          Text(t(_stagePrompts[q.stage - 1]), textAlign: TextAlign.center,
+              style: Fonts.body(18, w: FontWeight.w800, color: AppColors.textPrimary)),
           const SizedBox(height: Sp.xl),
           AnimatedBuilder(
             animation: shake,
@@ -209,7 +233,7 @@ class _MatraQuizScreenState extends State<MatraQuizScreen> with SingleTickerProv
     if (st == 'correct') { bg = AppColors.success; border = AppColors.success; shadow = const Color(0xFF3A9E6C); }
     if (st == 'incorrect') { bg = Palette.light.pink; border = Palette.light.pink; shadow = const Color(0xFFC24E76); }
     return GestureDetector(
-      onTap: answered ? null : () => _select(m, i),
+      onTap: answered ? null : () => _select(i),
       child: Opacity(
         opacity: 1,
         child: Container(

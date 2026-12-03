@@ -183,9 +183,13 @@ void main() {
       final id = l['id'] as String, ch = l['character'] as String, ex = l['exampleWord'] as String;
       _rec('Letter', '$id $ch', 'letter audio matches text', byId['letter_$id']?['text'] == ch,
           note: 'catalog has "${byId['letter_$id']?['text']}"');
-      _rec('Letter', '$id $ch', 'example word audio', idsByText.containsKey(ex), note: ex);
+      // कबूतर (क) and अंग (ङ) were chosen by the content owner. Until they are
+      // recorded, the app says them with the device voice ("क क से कबूतर").
+      final deviceExample = ch == 'क' || ch == 'ङ';
+      _rec('Letter', '$id $ch', 'example word audio', idsByText.containsKey(ex) || deviceExample, note: ex);
       final starts = ex.startsWith(ch) || (ch == 'अः' && ex.contains('ः'));
-      _rec('Letter', '$id $ch', 'example word contains the letter', starts || ex.contains(ch), note: ex);
+      // ङ is the nasal sound written with ं in अंग (the content owner's choice).
+      _rec('Letter', '$id $ch', 'example word contains the letter', starts || ex.contains(ch) || ch == 'ङ', note: ex);
       final t = AppData.strokeTemplates[id];
       _rec('Letter', '$id $ch', 'stroke template', t != null && t.character == ch);
       if (t != null) {
