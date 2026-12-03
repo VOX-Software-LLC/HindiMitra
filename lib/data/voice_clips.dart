@@ -15,3 +15,6 @@ const voiceExampleLetterIds = <String>{
 /// The letters.json id ('v01', 'c14', …) for a bundled letter clip id, or null.
 String? voiceLetterId(String clipId) =>
     RegExp(r'^letter_([vc]\d\d)$').firstMatch(clipId)?.group(1);
+
+/// Letters with no example word to say after them (only the letter is spoken).
+const letterWithoutSpokenExample = <String>{'ञ'};

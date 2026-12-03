@@ -23,9 +23,11 @@ void main() {
       final bare = id.substring(4).replaceAll('-', '').toLowerCase();
       expect(AccountIds.normalize(' $bare ', AccountIds.student), id);
       expect(AccountIds.normalize(id.replaceAll('-', ' '), AccountIds.student), id);
-      // Change one character: the check character no longer matches.
-      final c = id[5];
-      final typo = id.replaceRange(5, 6, c == '7' ? '8' : '7');
+      // Change one character to the next one in the alphabet: that always
+      // changes the check sum, so the check character no longer matches.
+      const alphabet = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+      final next = alphabet[(alphabet.indexOf(id[5]) + 1) % alphabet.length];
+      final typo = id.replaceRange(5, 6, next);
       expect(AccountIds.normalize(typo, AccountIds.student), isNull);
       expect(AccountIds.normalize(id, AccountIds.parent), isNull);
       expect(AccountIds.normalize('HMS-1234', AccountIds.student), isNull);

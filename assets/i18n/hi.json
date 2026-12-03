@@ -1215,5 +1215,13 @@
     "goodTry": "अच्छी कोशिश, जारी रखें!",
     "match": "मिलान {accuracy}%",
     "nextLetter": "अगला अक्षर"
+  },
+  "matraQuiz": {
+    "easyMatras": "आसान मात्राएँ",
+    "findTheMatra": "मात्रा खोजें",
+    "longWordsTrickyMatras": "लंबे शब्द, कठिन मात्राएँ",
+    "tapTheOneWithAMatra": "जिस पर मात्रा है, उसे टैप करें",
+    "whichMatraIsMissing": "कौन-सी मात्रा गायब है?",
+    "whichMatraIsThis": "यह कौन-सी मात्रा है?"
   }
 }

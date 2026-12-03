@@ -129,19 +129,19 @@ class SpeechService {
 
   /// Plays the recording of [text] when there is one. Letters keep their
   /// recorded pace; words and sentences follow [pace].
-  static Future<bool> _tryBundled(String text, {double pace = 1.0}) async {
+  static Future<bool> _tryBundled(String text, {double pace = 1.0, double? letterRate}) async {
     if (muted) return true; // pretend it played so callers skip the TTS fallback
     try {
       final id = AppData.audioTextToId[text];
       if (id == null || !AppData.audioIds.contains(id)) return false;
-      // Letters have a male and a female recording.
-      if (voiceLetterId(id) != null) {
-        await _playClip(_letterClip(id));
-        return true;
-      }
       // A clip that failed QA: use the device voice instead when there is one.
       if (audioClipsFailedQa.contains(id) && await _hasHindiVoice()) {
-        await _speak(text, 'hi-IN', pace);
+        await _speak(text, 'hi-IN', letterRate ?? pace);
+        return true;
+      }
+      // Letters have a male and a female recording; [letterRate] slows them when given.
+      if (voiceLetterId(id) != null) {
+        await _playClip(_letterClip(id), rate: letterRate ?? 1.0);
         return true;
       }
       await _playClip('audio/$id.mp3', rate: pace.clamp(0.5, 1.0));
@@ -153,12 +153,12 @@ class SpeechService {
 
   /// Plays the "क से …" example recording for [letter] in the chosen voice;
   /// false when there is none for it.
-  static Future<bool> _tryVoiceExample(String letter) async {
+  static Future<bool> _tryVoiceExample(String letter, {double rate = 1.0}) async {
     if (muted) return true;
     try {
       final lid = voiceLetterId(AppData.audioTextToId[letter] ?? '');
       if (lid == null || !voiceExampleLetterIds.contains(lid)) return false;
-      await _playClip(_letterClip('example_$lid'));
+      await _playClip(_letterClip('example_$lid'), rate: rate);
       return true;
     } catch (_) {
       return false;
@@ -209,24 +209,29 @@ void speakEnglish(String text) {
 }
 
 Future<void> speakLetterWithGuide(String letter, String pronunciation, [String? exampleWord]) async {
-  final played = await SpeechService._tryBundled(letter);
+  // The letter and its example always use the same slow pace, so the second
+  // press sounds like the first.
   final pace = SpeechService.hindiPace(0.55);
+  final played = await SpeechService._tryBundled(letter, letterRate: pace.clamp(0.5, 1.0));
   if (played) {
-    if (exampleWord != null) {
+    if (exampleWord != null && !letterWithoutSpokenExample.contains(letter)) {
       Timer(const Duration(milliseconds: 800), () async {
-        if (await SpeechService._tryVoiceExample(letter)) return;
-        if (!await SpeechService._tryBundled(exampleWord, pace: pace)) {
-          SpeechService._speak(exampleWord, 'hi-IN', pace);
-        }
+        if (await SpeechService._tryVoiceExample(letter, rate: pace.clamp(0.5, 1.0))) return;
+        await SpeechService._speak(_letterExamplePhrase(letter, exampleWord), 'hi-IN', pace);
       });
     }
   } else {
     await SpeechService._speak(letter, 'hi-IN', SpeechService.hindiPace(0.45));
-    if (exampleWord != null) {
-      Timer(const Duration(milliseconds: 1200), () => SpeechService._speak(exampleWord, 'hi-IN', pace));
+    if (exampleWord != null && !letterWithoutSpokenExample.contains(letter)) {
+      Timer(const Duration(milliseconds: 1200),
+          () => SpeechService._speak(_letterExamplePhrase(letter, exampleWord), 'hi-IN', pace));
     }
   }
 }
+
+/// "क क से कबूतर": the letter, said again, then से and its example word, the
+/// way a primer reads it. Used when there is no recording of the whole phrase.
+String _letterExamplePhrase(String letter, String example) => '$letter $letter से $example';
 
 /// Time between syllables in [speakSyllables]: slower voices need longer
 /// gaps so syllables never run into each other. Screens that highlight each

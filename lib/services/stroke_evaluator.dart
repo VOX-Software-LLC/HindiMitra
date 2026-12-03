@@ -386,14 +386,14 @@ List<List<Pt>>? strokesForText(String text) {
       case 'ौ': out.addAll(const [[Pt(0.86, 0.15), Pt(0.86, 0.85)], _flagOnStem, _secondFlagOnStem]);
       case 'े': out.add(_flagOnLetter);
       case 'ै': out.addAll(const [_flagOnLetter, _secondFlagOnLetter]);
-      // ु: a short bowl hanging from the stem, curling up at its right end.
-      case 'ु': out.add(const [Pt(0.4, 0.84), Pt(0.44, 0.93), Pt(0.55, 0.99), Pt(0.68, 0.97), Pt(0.76, 0.92), Pt(0.73, 0.89)]);
-      // ू: the same bowl, drawn out into a longer swoop to the right (the long vowel).
-      case 'ू': out.add(const [Pt(0.42, 0.84), Pt(0.47, 0.94), Pt(0.58, 0.99), Pt(0.72, 0.96), Pt(0.82, 0.9)]);
+      // ु, ू and ृ: traced from the Nirmala Devanagari glyphs (the matra alone,
+      // scaled to sit under the letter), so the guide shows the real shape.
+      case 'ु': out.add(const [Pt(0.55, 0.88), Pt(0.55, 0.91), Pt(0.65, 0.96), Pt(0.75, 0.98), Pt(0.88, 0.98), Pt(0.94, 0.97), Pt(0.97, 0.95), Pt(0.99, 0.91), Pt(0.97, 0.88), Pt(0.93, 0.86), Pt(0.89, 0.86), Pt(0.83, 0.86), Pt(0.78, 0.87), Pt(0.73, 0.86)]);
+      case 'ू': out.add(const [Pt(0.74, 0.99), Pt(0.71, 0.98), Pt(0.67, 0.98), Pt(0.62, 0.98), Pt(0.59, 0.97), Pt(0.57, 0.95), Pt(0.57, 0.92), Pt(0.58, 0.89), Pt(0.62, 0.87), Pt(0.67, 0.86), Pt(0.74, 0.86), Pt(0.8, 0.88), Pt(0.87, 0.93), Pt(0.92, 0.98), Pt(0.95, 0.99)]);
       case 'ं': out.add(const [Pt(0.62, 0.04), Pt(0.63, 0.05)]);
       case 'ँ': out.addAll(const [[Pt(0.5, 0.08), Pt(0.6, 0.12), Pt(0.7, 0.08)], [Pt(0.6, 0.02), Pt(0.61, 0.03)]]);
       case '़': out.add(const [Pt(0.45, 0.94), Pt(0.46, 0.95)]);
-      case 'ृ': out.add(const [Pt(0.52, 0.85), Pt(0.44, 0.93), Pt(0.56, 0.98), Pt(0.62, 0.93)]);
+      case 'ृ': out.add(const [Pt(0.88, 0.86), Pt(0.79, 0.86), Pt(0.73, 0.89), Pt(0.72, 0.92), Pt(0.72, 0.95), Pt(0.75, 0.97), Pt(0.79, 0.98), Pt(0.86, 0.99), Pt(0.93, 0.98), Pt(0.97, 0.99)]);
       case 'ः': out.addAll(const [[Pt(0.86, 0.36), Pt(0.87, 0.37)], [Pt(0.86, 0.66), Pt(0.87, 0.67)]]);
     }
   }

@@ -28,11 +28,11 @@ const Map<String, LetterExample> letterExamples = {
   'v11': LetterExample('👩', _pink),    // औरत woman
   'v12': LetterExample('🍇', _purple),  // अंगूर grapes
   'v13': LetterExample('😢', _grey),    // दुःख sorrow
-  'c01': LetterExample('🪷', _pink),    // कमल lotus
+  'c01': LetterExample('🕊️', _pink),    // कबूतर pigeon
   'c02': LetterExample('🐇', _green),   // खरगोश rabbit
   'c03': LetterExample('🪴', _green),   // गमला flower pot
   'c04': LetterExample('🏠', _fruit),   // घर house
-  'c05': LetterExample('💪', _gold),    // अङ्ग body part
+  'c05': LetterExample('💪', _gold),    // अंग body part
   'c06': LetterExample('🥄', _grey),    // चम्मच spoon
   'c07': LetterExample('☂️', _sky),     // छाता umbrella
   'c08': LetterExample('🚢', _sea),     // जहाज ship
