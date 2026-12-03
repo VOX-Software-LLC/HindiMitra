@@ -12,3 +12,6 @@ firestore-debug.log
 
 # Kotlin build cache
 android/.kotlin/
+
+# Test builds copied out for installing
+*.apk

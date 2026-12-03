@@ -23,6 +23,9 @@ Tiro Devanagari Hindi fonts.
 
 Developed by **Vox Software LLC** · Made in India 🇮🇳
 
+> 📋 **Full feature tree:** [docs/FEATURES.md](docs/FEATURES.md) maps every feature in the app and explains what
+> each one actually does.
+
 ## Contents
 
 - [Status at a glance](#status-at-a-glance)

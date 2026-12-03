@@ -4,13 +4,11 @@ import '../theme/palette.dart';
 import '../widgets/quiet_when_hidden.dart';
 import 'home_screen.dart';
 import 'learn_screen.dart';
-import 'practice_screen.dart';
-import 'test_screen.dart';
-import 'upcoming_screen.dart';
+import 'play_screen.dart';
 import '../l10n.dart';
 
-/// Tabs: Home · Learn (Write + Read) · Practice · Test · Upcoming. Profile and
-/// Rewards open from the Home header. Bottom tabs on mobile, top pill nav on desktop (>=1024px).
+/// Tabs: Home · Learn (Write + Read) · Play (Practice + Quiz). Profile and
+/// Rewards open from the Home header; "What's coming" is in the profile menu. Bottom tabs on mobile, top pill nav on desktop (>=1024px).
 /// Each tab owns its own Navigator so back-stacks persist like RN stack-in-tab.
 class AppShell extends StatefulWidget {
   const AppShell({super.key});
@@ -31,6 +29,12 @@ class AppShellState extends State<AppShell> {
     setState(() { index = i; _visited.add(i); });
   }
 
+  /// Opens the Play tab (0) or its Quiz list (1).
+  void goPlay([int segment = 0]) {
+    PlayScreen.segment.value = segment;
+    goTo(2);
+  }
+
   /// Opens the Learn tab on Write (0) or Read (1).
   void goLearn(int segment) {
     LearnScreen.segment.value = segment;
@@ -40,12 +44,10 @@ class AppShellState extends State<AppShell> {
   static List<(String, IconData, IconData)> get _items => [
     (t('appShell.home'), Icons.home_outlined, Icons.home_rounded),
     (t('appShell.learn'), Icons.school_outlined, Icons.school_rounded),
-    (t('appShell.practice'), Icons.fitness_center_outlined, Icons.fitness_center_rounded),
-    (t('appShell.test'), Icons.quiz_outlined, Icons.quiz_rounded),
-    (t('appShell.upcoming'), Icons.rocket_launch_outlined, Icons.rocket_launch_rounded),
+    (t('appShell.play'), Icons.sports_esports_outlined, Icons.sports_esports_rounded),
   ];
 
-  final _keys = List.generate(5, (_) => GlobalKey<NavigatorState>());
+  final _keys = List.generate(3, (_) => GlobalKey<NavigatorState>());
 
   // Hidden tabs keep their screens (and back stacks) but ignore store
   // changes until they are shown again, so a change rebuilds only the open tab.
@@ -69,9 +71,7 @@ class AppShellState extends State<AppShell> {
     final body = Stack(children: [
       _tab(0, const HomeScreen()),
       _tab(1, const LearnScreen()),
-      _tab(2, const PracticeScreen()),
-      _tab(3, const TestScreen()),
-      _tab(4, const UpcomingScreen()),
+      _tab(2, const PlayScreen()),
     ]);
 
     return PopScope(

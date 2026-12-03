@@ -55,7 +55,8 @@
     "learn": "सीखो",
     "practice": "अभ्यास",
     "test": "परीक्षा",
-    "upcoming": "जल्द"
+    "upcoming": "जल्द",
+    "play": "खेल"
   },
   "assignActivity": {
     "aLetter": "एक अक्षर",
@@ -454,8 +455,13 @@
     "yourNameInHindi": "हिन्दी में आपका नाम"
   },
   "home": {
+    "allDone": "शाबाश!",
+    "allDoneNote": "आपने सारे पाठ पूरे कर लिए। अभ्यास करते रहें।",
+    "continueButton": "आगे बढ़ें",
+    "continueLearning": "सीखना जारी रखें",
     "dayStreak": "{streak} दिन लगातार",
     "dayStreak2": "दिन की लगातार गिनती",
+    "nextLesson": "अगला: {name}",
     "practiseOneActivityTodayTo": "अपनी लगातार गिनती बचाने के लिए आज एक अभ्यास करें।",
     "profileMenu": "प्रोफ़ाइल मेनू",
     "streakBestOne": "{streak} दिन लगातार · सबसे अच्छा: {n} दिन",
@@ -691,7 +697,8 @@
     "thatIsNotAValid": "यह सही Student ID नहीं है। यह HMS-XXXX-XXXX जैसी होती है।",
     "thisDevice": "यह डिवाइस",
     "you": "आप",
-    "yourChildren": "आपके बच्चे"
+    "yourChildren": "आपके बच्चे",
+    "setAPin": "अभिभावक केंद्र के लिए PIN बनाएँ"
   },
   "parentSetup": {
     "alreadyHaveAParentAccount": "पहले से खाता है? साइन इन करें",
@@ -809,7 +816,10 @@
     "writeAsManyLettersAs": "समय में ज़्यादा से ज़्यादा अक्षर लिखें",
     "writeMyName": "अपना नाम लिखो",
     "writingPractice": "लिखने का अभ्यास",
-    "raphPaida": "Scratch Pad"
+    "raphPaida": "Scratch Pad",
+    "randomLetter": "यादृच्छिक अक्षर",
+    "yadricchhikAkshar": "यादृच्छिक अक्षर",
+    "writeARandomLetterFromMemory": "याद से कोई भी अक्षर लिखें। कोई गाइड या संकेत नहीं।"
   },
   "profileMenu": {
     "dayStreak": "दिन लगातार",
@@ -891,7 +901,8 @@
   },
   "routes": {
     "profile": "प्रोफ़ाइल",
-    "rewards": "इनाम"
+    "rewards": "इनाम",
+    "aagaaMen": "जल्द आ रहा है"
   },
   "settings": {
     "about": "जानकारी",
@@ -1144,47 +1155,32 @@
     "writing2": "{ch} लिखना"
   },
   "accountGate": {
-    "accountReady": "{email} · {phone} से साइन इन",
-    "addEmail": "ईमेल जोड़ें",
-    "addEmailIntro": "आपका बैकअप आपके ईमेल पते के साथ रखा जाता है। खाता पूरा करने के लिए इसे जोड़ें।",
-    "addYourEmail": "अपना ईमेल जोड़ें",
     "almostDone": "बस थोड़ा और",
     "atLeast8Characters": "कम से कम 8 अक्षर",
-    "backupDetails": "आख़िरी बैकअप {date} · {learners} विद्यार्थी। बहाल करने पर इस डिवाइस का डेटा बदल जाएगा।",
-    "backupFound": "बैकअप मिला",
     "childDeviceJoin": "बच्चे का डिवाइस सेट कर रहे हैं? कोड से जुड़ें",
     "confirmPassword": "पासवर्ड दोबारा लिखें",
-    "continueAs": "{name} के रूप में जारी रखें",
-    "createIntro": "आपके परिवार के लिए एक खाता, आपके ईमेल और मोबाइल नंबर से जुड़ा। सब कुछ अपने-आप इसमें बैकअप होता है।",
+    "createIntro": "आपके परिवार के लिए एक खाता। सब कुछ अपने-आप इसमें बैकअप हो जाता है।",
     "createYourParentAccount": "अपना अभिभावक खाता बनाएँ",
     "enterYourEmailFirst": "पहले अपना ईमेल पता लिखें।",
-    "finishSetup": "सेटअप पूरा करें",
     "forgotPassword": "पासवर्ड भूल गए?",
-    "keepThisDevice": "इस डिवाइस का डेटा रखें",
-    "keepThisDeviceNote": "बैकअप की जगह इस डिवाइस का डेटा रखा जाएगा।",
     "lookingForBackup": "आपका बैकअप ढूँढ रहे हैं…",
-    "mobileVerified": "मोबाइल",
     "newAccount": "नया खाता",
-    "orNewParent": "या नया अभिभावक सेट करें:",
     "passwordTooShort": "कम से कम 8 अक्षरों का पासवर्ड रखें।",
     "passwordsDoNotMatch": "दोनों पासवर्ड एक जैसे नहीं हैं।",
     "privacyNote": "केवल अभिभावक साइन इन करते हैं। बच्चों को खाते की ज़रूरत नहीं।",
     "resetLinkSent": "पासवर्ड बदलने का लिंक {email} पर भेजा गया।",
-    "restoreBackup": "बैकअप बहाल करें",
     "setUpIntro": "आपका खाता सत्यापित है। अब यह डिवाइस सेट करें।",
     "signInIntro": "परिवार का बैकअप वापस पाने के लिए अपने अभिभावक खाते में साइन इन करें।",
-    "signInWithMobile": "मोबाइल नंबर से साइन इन करें",
-    "stepAccount": "खाता",
-    "stepFinish": "पूरा",
-    "stepMobile": "मोबाइल",
-    "thisIsMe": "मैं {name} हूँ",
     "tryAgain": "फिर से कोशिश करें",
     "useAnotherAccount": "आप नहीं हैं? दूसरा खाता इस्तेमाल करें ({account})",
     "useEmailInstead": "ईमेल से करें",
     "verificationEmailSent": "हमने इस पते पर सत्यापन लिंक भेजा है। आप इसे कभी भी सत्यापित कर सकते हैं।",
-    "verifyMobileIntro": "आपका मोबाइल नंबर इस खाते से जोड़ने के लिए हम SMS से 6 अंकों का कोड भेजेंगे।",
+    "verifyMobileIntro": "हम आपके मोबाइल नंबर की पुष्टि के लिए SMS से 6 अंकों का कोड भेजेंगे।",
     "verifyYourMobile": "अपना मोबाइल नंबर सत्यापित करें",
-    "welcomeBack": "फिर से स्वागत है"
+    "welcomeBack": "फिर से स्वागत है",
+    "welcomeTitle": "हिन्दीमित्र में आपका स्वागत है",
+    "welcomePhoneIntro": "अपना मोबाइल नंबर डालें। हम आपको पुष्टि के लिए 6 अंकों का कोड भेजेंगे।",
+    "useMobileInstead": "मोबाइल नंबर से जारी रखें"
   },
   "backup": {
     "backupDamaged": "बैकअप पढ़ा नहीं जा सका।",
@@ -1197,5 +1193,27 @@
     "codeExpired": "कोड की समय-सीमा ख़त्म हो गई। नया कोड भेजें।",
     "phoneSignInNotAvailable": "अभी SMS सत्यापन उपलब्ध नहीं है। कृपया थोड़ी देर बाद कोशिश करें।",
     "signInAgainToContinue": "आपकी सुरक्षा के लिए, जारी रखने के लिए फिर से साइन इन करें।"
+  },
+  "children": {
+    "myChildren": "मेरे बच्चे",
+    "mereBachche": "मेरे बच्चे",
+    "tapAChildToStart": "सीखना शुरू करने के लिए बच्चे पर टैप करें।",
+    "addChild": "बच्चा जोड़ें",
+    "addYourFirstChild": "अपना पहला बच्चा जोड़ें",
+    "addEachChildNote": "इस फ़ोन पर सीखने वाले हर बच्चे को जोड़ें। आप जितने चाहें उतने बच्चे जोड़ सकते हैं।",
+    "parentHub": "अभिभावक केंद्र",
+    "parentHubNote": "प्रगति, होमवर्क और रिपोर्ट"
+  },
+  "randomLetter": {
+    "randomLetter": "यादृच्छिक अक्षर",
+    "written": "{count} लिखे",
+    "vowels": "स्वर",
+    "consonants": "व्यंजन",
+    "writeThis": "यह अक्षर लिखें",
+    "itWas": "अक्षर था",
+    "nicework": "बहुत अच्छा!",
+    "goodTry": "अच्छी कोशिश, जारी रखें!",
+    "match": "मिलान {accuracy}%",
+    "nextLetter": "अगला अक्षर"
   }
 }

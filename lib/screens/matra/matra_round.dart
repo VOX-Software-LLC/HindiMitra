@@ -120,7 +120,7 @@ class _MatraRoundViewState extends State<MatraRoundView> with SingleTickerProvid
 
   void _startChallenge() {
     switch (widget.game) {
-      case 'shortLong' || 'flags': speakHindi(r.syllable, rate: 0.5);
+      case 'shortLong' || 'flags': speakHindi(r.syllable, rate: matraRate(r.sign));
       case 'detective': speakHindi(r.word.word, rate: 0.55);
       case 'magic': speakHindi(r.from!.word, rate: 0.6);
     }
@@ -143,7 +143,7 @@ class _MatraRoundViewState extends State<MatraRoundView> with SingleTickerProvid
     } else {
       setState(() => wrongChoice = s);
       _wrong(MT.tryAgainFriendly);
-      if (widget.game == 'shortLong' || widget.game == 'flags') speakHindi(r.syllable, rate: 0.5);
+      if (widget.game == 'shortLong' || widget.game == 'flags') speakHindi(r.syllable, rate: matraRate(r.sign));
     }
   }
 
@@ -169,13 +169,13 @@ class _MatraRoundViewState extends State<MatraRoundView> with SingleTickerProvid
   Future<void> _startSee() async {
     setState(() => ghost = false);
     if (listenOnly) {
-      await speakHindi(r.syllable, rate: 0.5);
+      await speakHindi(r.syllable, rate: matraRate(r.sign));
       await speakHindi(r.word.word, rate: 0.6);
       return;
     }
     await reveal.forward(from: 0);
     if (!mounted) return;
-    await speakHindi(r.syllable, rate: 0.5);
+    await speakHindi(r.syllable, rate: matraRate(r.sign));
     if (fast && mounted && phase == _Phase.see) _go(_Phase.write);
   }
 
@@ -211,7 +211,7 @@ class _MatraRoundViewState extends State<MatraRoundView> with SingleTickerProvid
     });
     if (v.passed) {
       hapticSuccess();
-      await speakHindi(r.syllable, rate: 0.55);
+      await speakHindi(r.syllable, rate: matraRate(r.sign));
       if (fast && mounted) _go(_Phase.use);
     } else {
       hapticError();
@@ -221,7 +221,7 @@ class _MatraRoundViewState extends State<MatraRoundView> with SingleTickerProvid
   void _showMe() {
     setState(() => ghost = true);
     reveal.forward(from: 0);
-    speakHindi(r.syllable, rate: 0.5);
+    speakHindi(r.syllable, rate: matraRate(r.sign));
   }
 
   // ── Use ──
@@ -446,7 +446,7 @@ class _MatraRoundViewState extends State<MatraRoundView> with SingleTickerProvid
         ],
         const SizedBox(height: Sp.md),
         Wrap(alignment: WrapAlignment.center, spacing: Sp.sm, runSpacing: Sp.sm, children: [
-          HearButton(onTap: listenOnly ? () => _startSee() : () { reveal.forward(from: 0); speakHindi(r.syllable, rate: 0.5); },
+          HearButton(onTap: listenOnly ? () => _startSee() : () { reveal.forward(from: 0); speakHindi(r.syllable, rate: matraRate(r.sign)); },
               label: MT.playAgain),
           if (!fast) SizedBox(width: 220, child: ResultButton(label: listenOnly ? MT.ready : MT.myTurn,
               icon: Icons.edit_rounded, onTap: () => _go(_Phase.write))),

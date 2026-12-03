@@ -16,6 +16,7 @@ class PracticeScreen extends StatelessWidget {
           (t('practice.writingPractice'), [
             HubItem('RoughPad', '📝', t('practice.roughPad'), t('practice.raphPaida'), t('practice.freeDrawingBoardToTry'), const Color(0xFF8D6E63)),
             HubItem('RandomDrill', '🎲', t('practice.randomDrill'), t('practice.abhyaasaDrila'), t('practice.mixedLettersOneAfterAnother'), const Color(0xFF00897B)),
+            HubItem('RandomLetter', '🔀', t('practice.randomLetter'), t('practice.yadricchhikAkshar'), t('practice.writeARandomLetterFromMemory'), const Color(0xFF6E4EDF)),
             HubItem('SpeedChallenge', '⚡', t('practice.speedChallenge'), t('practice.gatiChunautii'), t('practice.writeAsManyLettersAs'), const Color(0xFFE53935)),
             HubItem('Dictation', '🎧', t('practice.dictation'), t('practice.shrutalekha'), t('practice.listenThenWriteWhatYou'), const Color(0xFF1565C0)),
             HubItem('LetterComparison', '⚖️', t('practice.letterComparison'), t('practice.aksharaTulanaa'), t('practice.tellLookAlikeLettersApart'), const Color(0xFFF57C00)),

@@ -1,46 +1,31 @@
 {
   "accountGate": {
-    "accountReady": "Signed in as {email} · {phone}",
-    "addEmail": "Add email",
-    "addEmailIntro": "Your backup is kept with your email address. Add it to finish your account.",
-    "addYourEmail": "Add your email",
     "almostDone": "Almost done",
     "atLeast8Characters": "At least 8 characters",
-    "backupDetails": "Last backed up {date} · {learners} learners. Restoring replaces what is on this device.",
-    "backupFound": "Backup found",
     "childDeviceJoin": "Setting up a child's device? Join with a code",
     "confirmPassword": "Confirm password",
-    "continueAs": "Continue as {name}",
-    "createIntro": "One account for your family, linked to your email and mobile number. Everything is backed up to it automatically.",
+    "createIntro": "One account for your family. Everything is backed up to it automatically.",
     "createYourParentAccount": "Create your parent account",
     "enterYourEmailFirst": "Enter your email address first.",
-    "finishSetup": "Finish setup",
     "forgotPassword": "Forgot password?",
-    "keepThisDevice": "Keep this device's data",
-    "keepThisDeviceNote": "The backup will be replaced with what is on this device.",
     "lookingForBackup": "Looking for your backup…",
-    "mobileVerified": "Mobile",
     "newAccount": "New account",
-    "orNewParent": "Or set up a new parent:",
     "passwordTooShort": "Use a password of at least 8 characters.",
     "passwordsDoNotMatch": "The passwords do not match.",
     "privacyNote": "Only parents sign in. Children never need an account.",
     "resetLinkSent": "A password reset link was sent to {email}.",
-    "restoreBackup": "Restore backup",
     "setUpIntro": "Your account is verified. Let's set up this device.",
     "signInIntro": "Sign in to your parent account to restore your family's backup.",
-    "signInWithMobile": "Sign in with mobile number",
-    "stepAccount": "Account",
-    "stepFinish": "Finish",
-    "stepMobile": "Mobile",
-    "thisIsMe": "I'm {name}",
     "tryAgain": "Try again",
     "useAnotherAccount": "Not you? Use another account ({account})",
     "useEmailInstead": "Use email instead",
     "verificationEmailSent": "We sent a verification link to this address. You can verify it any time.",
-    "verifyMobileIntro": "We'll send a 6-digit code by SMS to link your mobile number to this account.",
+    "verifyMobileIntro": "We'll send a 6-digit code by SMS to confirm your mobile number.",
     "verifyYourMobile": "Verify your mobile number",
-    "welcomeBack": "Welcome back"
+    "welcomeBack": "Welcome back",
+    "welcomeTitle": "Welcome to HindiMitra",
+    "welcomePhoneIntro": "Enter your mobile number. We'll send a 6-digit code to confirm it's you.",
+    "useMobileInstead": "Use mobile number instead"
   },
   "accountWidgets": {
     "aParentAlreadyOnThis": "A parent already on this device needs to approve with their PIN.",
@@ -110,7 +95,8 @@
     "learn": "Learn",
     "practice": "Practice",
     "test": "Test",
-    "upcoming": "Upcoming"
+    "upcoming": "Upcoming",
+    "play": "Play"
   },
   "assignActivity": {
     "aLetter": "A letter",
@@ -739,36 +725,24 @@
     "yourNameInHindi": "Your name in Hindi"
   },
   "home": {
+    "allDone": "Well done!",
+    "allDoneNote": "You finished every lesson. Keep practising to stay sharp.",
+    "continueButton": "Continue",
+    "continueLearning": "Continue learning",
     "dayStreak": "{streak}-day streak",
     "dayStreak2": "day streak",
-    "flipCardsToLearnNew": "Flip cards to learn new words",
-    "funQuestionsEarnStars": "Fun questions & earn stars",
     "goalReachedShabaash": "Goal reached — shabaash! 🎉",
     "keepPractising": "Keep practising",
-    "learnLetters": "Learn Letters",
-    "letSLearnToRead": "Let's learn to read & write Hindi!",
-    "lettersLearned": "Letters learned",
-    "likho": "लिखो",
     "morePracticesToGoalOne": "{n} more practice to hit your goal",
     "morePracticesToGoalOther": "{n} more practices to hit your goal",
     "namaste": "Namaste, {userName}! नमस्ते",
-    "playQuiz": "Play Quiz",
+    "nextLesson": "Next: {name}",
     "practiceNow": "Practice now",
     "practiseOneActivityTodayTo": "Practise one activity today to keep your streak alive.",
     "profileMenu": "Profile menu",
-    "shabda": "शब्द",
-    "starsEarned": "Stars earned",
-    "startLearning": "Start learning",
     "streakBestOne": "{streak} दिन लगातार · Best: {n} day",
     "streakBestOther": "{streak} दिन लगातार · Best: {n} days",
-    "tapLettersToHearThem": "Tap letters to hear them, trace to write them, and play games to remember them.",
     "todaySGoal": "Today's goal",
-    "traceLettersWithYourFinger": "Trace letters with your finger",
-    "varnamaalaa": "वर्णमाला",
-    "vowelsConsonantsMatrasWithSound": "Vowels, consonants & matras with sound",
-    "whatDoYouWantTo": "What do you want to do?",
-    "wordCards": "Word Cards",
-    "writeTrace": "Write & Trace",
     "youPractisedTodayComeBack": "You practised today — come back tomorrow to keep the fire going!"
   },
   "homeworkSheet": {
@@ -1357,7 +1331,8 @@
     "thatIsNotAValid": "That is not a valid Student ID. It looks like HMS-XXXX-XXXX.",
     "thisDevice": "This device",
     "you": "You",
-    "yourChildren": "Your children"
+    "yourChildren": "Your children",
+    "setAPin": "Set a PIN for Parent Hub"
   },
   "parentSetup": {
     "alreadyHaveAParentAccount": "Already have a parent account? Sign in",
@@ -1534,7 +1509,10 @@
     "wordBuilder": "Word Builder",
     "writeAsManyLettersAs": "Write as many letters as you can in time",
     "writeMyName": "Write My Name",
-    "writingPractice": "Writing practice"
+    "writingPractice": "Writing practice",
+    "randomLetter": "Random letter",
+    "yadricchhikAkshar": "Random letter",
+    "writeARandomLetterFromMemory": "Write a random letter from memory. No guide, no hints."
   },
   "profile": {
     "appVersion": "App version: {appVersion}",
@@ -1802,7 +1780,8 @@
     "inaama": "इनाम",
     "profile": "Profile",
     "prophaaila": "प्रोफ़ाइल",
-    "rewards": "Rewards"
+    "rewards": "Rewards",
+    "aagaaMen": "Coming soon"
   },
   "sentenceBuild": {
     "correct": "Correct: {hindi}",
@@ -2406,5 +2385,27 @@
     "viewPlans": "View Plans",
     "vowelsStars": "Vowels · {vStars} stars",
     "vynjana": "व्यंजन"
+  },
+  "children": {
+    "myChildren": "My children",
+    "mereBachche": "मेरे बच्चे",
+    "tapAChildToStart": "Tap a child to start learning.",
+    "addChild": "Add child",
+    "addYourFirstChild": "Add your first child",
+    "addEachChildNote": "Add each child who will learn on this phone. You can add as many as you like.",
+    "parentHub": "Parent Hub",
+    "parentHubNote": "Progress, homework and reports"
+  },
+  "randomLetter": {
+    "randomLetter": "Random letter",
+    "written": "{count} written",
+    "vowels": "Vowels",
+    "consonants": "Consonants",
+    "writeThis": "Write this letter",
+    "itWas": "The letter was",
+    "nicework": "Nice work!",
+    "goodTry": "Good try, keep going!",
+    "match": "Match {accuracy}%",
+    "nextLetter": "Next letter"
   }
 }

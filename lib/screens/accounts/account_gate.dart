@@ -11,7 +11,6 @@ import '../../theme/app_theme.dart';
 import '../../theme/palette.dart';
 import '../../widgets/common.dart';
 import 'account_widgets.dart';
-import 'pin_pad.dart';
 import '../../l10n.dart';
 
 /// Shows [child] (the app) only once a parent account is set up on this
@@ -52,17 +51,13 @@ class AccountGateScreen extends StatefulWidget {
   State<AccountGateScreen> createState() => _AccountGateScreenState();
 }
 
-enum _Step { signIn, addEmail, addPhone, setUp }
+enum _Step { signIn, addPhone, setUp }
 
 class _AccountGateScreenState extends State<AccountGateScreen> {
-  static List<String> get _relations => [t('parentSetup.mother'), t('parentSetup.father'), t('parentSetup.guardian'),
-      t('parentSetup.grandparent'), t('parentSetup.teacher')];
-
   final email = TextEditingController(), password = TextEditingController(), password2 = TextEditingController(),
-      phone = TextEditingController(text: '+91 '), code = TextEditingController(), name = TextEditingController();
-  /// signIn: 'signIn' | 'create' | 'phone'.
-  String mode = 'create';
-  String relationship = t('parentSetup.mother');
+      phone = TextEditingController(text: '+91 '), code = TextEditingController();
+  /// signIn: 'phone' (the main way: mobile number + code) | 'create' | 'signIn' (email).
+  String mode = 'phone';
   PhoneSignIn? pending;
   bool busy = false;
   String? error, notice;
@@ -70,13 +65,10 @@ class _AccountGateScreenState extends State<AccountGateScreen> {
   // Setting up the device for the account.
   String? _checkedUid;
   bool checking = false;
-  BackupInfo? backupFound;
-  CloudParent? cloudProfile;
 
   _Step get step {
     final u = widget.user;
     if (u == null || u.isAnonymous) return _Step.signIn;
-    if ((u.email ?? '').isEmpty) return _Step.addEmail;
     if ((u.phoneNumber ?? '').isEmpty) return _Step.addPhone;
     return _Step.setUp;
   }
@@ -101,7 +93,6 @@ class _AccountGateScreenState extends State<AccountGateScreen> {
 
   void _afterUserChange() {
     final u = widget.user;
-    if (u != null && name.text.trim().isEmpty) name.text = u.displayName ?? '';
     if (step == _Step.setUp && _checkedUid != u!.uid) {
       _checkedUid = u.uid;
       WidgetsBinding.instance.addPostFrameCallback((_) => _setUpDevice(u));
@@ -126,14 +117,12 @@ class _AccountGateScreenState extends State<AccountGateScreen> {
   Future<void> _emailSubmit() async {
     final mail = email.text.trim();
     if (!_emailOk.hasMatch(mail)) return setState(() => error = t('parentSetup.thatEmailDoesNotLook'));
-    if (mode == 'create' || step == _Step.addEmail) {
+    if (mode == 'create') {
       if (password.text.length < 8) return setState(() => error = t('accountGate.passwordTooShort'));
       if (password.text != password2.text) return setState(() => error = t('accountGate.passwordsDoNotMatch'));
     }
     await _work(() async {
-      if (step == _Step.addEmail) {
-        await CloudAccounts.linkEmail(mail, password.text);
-      } else if (mode == 'create') {
+      if (mode == 'create') {
         await CloudAccounts.createAccount(mail, password.text);
       } else {
         await CloudAccounts.signInWithEmail(mail, password.text);
@@ -169,16 +158,17 @@ class _AccountGateScreenState extends State<AccountGateScreen> {
 
   Future<void> _useAnotherAccount() async {
     await CloudAccounts.signOut();
-    if (mounted) setState(() { pending = null; error = null; notice = null; mode = 'signIn'; });
+    if (mounted) setState(() { pending = null; error = null; notice = null; mode = 'phone'; });
   }
 
   // ── Setting up this device for the account ──────────────────────────────
 
-  /// Restores the account's backup, keeps this device's data for it, or asks
-  /// which, then makes sure a parent on this device is linked to it.
+  /// No questions: the account's backup comes back if there is one, and the
+  /// account's parent is linked or created (no PIN until they choose one in
+  /// Parent Hub settings). Then the app opens on "My children".
   Future<void> _setUpDevice(User u) async {
     final s = context.read<AppStore>();
-    setState(() { checking = true; error = null; backupFound = null; cloudProfile = null; });
+    setState(() { checking = true; error = null; });
     try {
       // Same account as before (signed out and in again): its data is already here.
       if (s.accountUid == u.uid && _linkedParent(s, u) != null) return;
@@ -186,17 +176,12 @@ class _AccountGateScreenState extends State<AccountGateScreen> {
       if (!mounted) return;
       final otherAccount = s.accountUid.isNotEmpty && s.accountUid != u.uid;
       if (info != null) {
-        if (otherAccount || !s.hasLocalData) {
-          await BackupService.restore(s, u.uid);
-          await _finish(s, u);
-          return;
-        }
-        setState(() => backupFound = info);
-        return;
+        await BackupService.restore(s, u.uid);
+      } else if (otherAccount) {
+        // Another account's data does not stay on this device.
+        await s.importSnapshot(const {}, uid: '');
       }
-      // No backup yet: another account's data does not stay on this device.
-      if (otherAccount) await s.importSnapshot(const {}, uid: '');
-      await _linkOrAskProfile(s, u);
+      await _linkParent(s, u);
     } on CloudError catch (e) {
       if (mounted) setState(() => error = e.message);
     } finally {
@@ -207,24 +192,33 @@ class _AccountGateScreenState extends State<AccountGateScreen> {
   ParentAccount? _linkedParent(AppStore s, User u) =>
       s.parents.where((p) => p.cloudUid == u.uid && !p.contactOnly).firstOrNull;
 
-  Future<void> _linkOrAskProfile(AppStore s, User u) async {
+  /// The account's parent on this device: already linked, the same parent
+  /// from another device (same Parent ID), one set up here before accounts,
+  /// or a new one named after the account.
+  Future<void> _linkParent(AppStore s, User u) async {
     if (_linkedParent(s, u) != null) return _finish(s, u);
     final cp = await CloudAccounts.fetchParent();
-    if (mounted) setState(() => cloudProfile = (cp != null && cp.parentId.isNotEmpty) ? cp : null);
+    final ParentAccount p;
+    if (cp != null && cp.parentId.isNotEmpty) {
+      p = s.restoreParent(id: cp.parentId, uid: u.uid, name: cp.name, relationship: cp.relationship,
+          phone: u.phoneNumber ?? cp.phone, email: u.email ?? cp.email);
+    } else {
+      p = s.parents.where((x) => !x.contactOnly && x.cloudUid.isEmpty).firstOrNull ??
+          s.createParent(name: _accountName(u), phone: u.phoneNumber ?? '', email: u.email ?? '');
+    }
+    // Children already on this device without a parent belong to this one.
+    for (final k in s.learners) {
+      if (s.recordOf(k.id).onboarded && k.parentIds.isEmpty) s.linkParent(k.id, p.id);
+    }
+    await _connect(s, u, p.id);
   }
 
-  Future<void> _restoreChosen(bool restore) async {
-    final u = widget.user!;
-    final s = context.read<AppStore>();
-    await _work(() async {
-      if (restore) {
-        await BackupService.restore(s, u.uid);
-        await _finish(s, u);
-      } else {
-        setState(() => backupFound = null);
-        await _linkOrAskProfile(s, u);
-      }
-    });
+  /// "Priya Sharma" from Google, else "priya" from priya@gmail.com.
+  static String _accountName(User u) {
+    final n = (u.displayName ?? '').trim();
+    if (n.isNotEmpty) return n;
+    final mail = (u.email ?? '').split('@').first.trim();
+    return mail.isNotEmpty ? mail : t('common.parent');
   }
 
   /// The account owns this device's data from now on; a full backup follows.
@@ -236,44 +230,6 @@ class _AccountGateScreenState extends State<AccountGateScreen> {
     BackupService.backupNow(force: true);
   }
 
-  /// The parent this account belonged to on another device: same Parent ID,
-  /// with a new PIN for this device.
-  Future<void> _continueAsCloudParent() async {
-    final u = widget.user!;
-    final cp = cloudProfile!;
-    final s = context.read<AppStore>();
-    final pin = await createPin(context, title: t('parentSetup.chooseAPinForThis'), parentId: cp.parentId);
-    if (pin == null || !mounted) return;
-    await _work(() async {
-      final p = s.restoreParent(id: cp.parentId, uid: u.uid, name: cp.name, pin: pin, relationship: cp.relationship,
-          phone: u.phoneNumber ?? cp.phone, email: u.email ?? cp.email);
-      if (s.recordOf(s.activeStudentId).onboarded) s.linkParent(s.activeStudentId, p.id);
-      await _connect(s, u, p.id);
-    });
-  }
-
-  /// A parent already on this device (set up before accounts) is this account.
-  Future<void> _continueAsLocalParent(ParentAccount p) async {
-    if (!await verifyParentPin(context, p) || !mounted) return;
-    final u = widget.user!;
-    final s = context.read<AppStore>();
-    await _work(() => _connect(s, u, p.id));
-  }
-
-  Future<void> _createProfile() async {
-    if (name.text.trim().isEmpty) return setState(() => error = t('parentSetup.pleaseEnterYourName'));
-    final u = widget.user!;
-    final s = context.read<AppStore>();
-    final pin = await createPin(context);
-    if (pin == null || !mounted) return;
-    await _work(() async {
-      final p = s.createParent(name: name.text, pin: pin, relationship: relationship,
-          phone: u.phoneNumber ?? '', email: u.email ?? '');
-      if (s.recordOf(s.activeStudentId).onboarded) s.linkParent(s.activeStudentId, p.id);
-      await _connect(s, u, p.id);
-    });
-  }
-
   /// Links parent [id] to the account (it may get a new Parent ID if its ID
   /// is taken) and backs up their children, then opens the app.
   Future<void> _connect(AppStore s, User u, String id) async {
@@ -283,7 +239,7 @@ class _AccountGateScreenState extends State<AccountGateScreen> {
       await CloudAccounts.connectParent(s, id);
     } on CloudError catch (e) {
       // The parent is linked either way; the backup is retried automatically.
-      if (mounted) await showInfoDialog(context, t('common.cloudBackup'), e.message);
+      debugPrint('Account set-up: ${e.message}');
     }
     await _finish(s, u);
   }
@@ -293,10 +249,11 @@ class _AccountGateScreenState extends State<AccountGateScreen> {
   @override
   Widget build(BuildContext context) {
     final (title, subtitle) = switch (step) {
-      _Step.signIn => mode == 'create'
-          ? (t('accountGate.createYourParentAccount'), t('accountGate.createIntro'))
-          : (t('accountGate.welcomeBack'), t('accountGate.signInIntro')),
-      _Step.addEmail => (t('accountGate.addYourEmail'), t('accountGate.addEmailIntro')),
+      _Step.signIn => switch (mode) {
+          'phone' => (t('accountGate.welcomeTitle'), t('accountGate.welcomePhoneIntro')),
+          'create' => (t('accountGate.createYourParentAccount'), t('accountGate.createIntro')),
+          _ => (t('accountGate.welcomeBack'), t('accountGate.signInIntro')),
+        },
       _Step.addPhone => (t('accountGate.verifyYourMobile'), t('accountGate.verifyMobileIntro')),
       _Step.setUp => (t('accountGate.almostDone'), t('accountGate.setUpIntro')),
     };
@@ -306,8 +263,6 @@ class _AccountGateScreenState extends State<AccountGateScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         _brand(),
         const SizedBox(height: Sp.lg),
-        _progress(),
-        const SizedBox(height: Sp.md),
         Text(title, textAlign: TextAlign.center, style: Fonts.display(26, height: 1.15)),
         const SizedBox(height: 4),
         Text(subtitle, textAlign: TextAlign.center,
@@ -316,7 +271,6 @@ class _AccountGateScreenState extends State<AccountGateScreen> {
         ToyCard(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           ...switch (step) {
             _Step.signIn => _signInStep(),
-            _Step.addEmail => _addEmailStep(),
             _Step.addPhone => _phoneFields(),
             _Step.setUp => _setUpStep(),
           },
@@ -363,29 +317,6 @@ class _AccountGateScreenState extends State<AccountGateScreen> {
         ]),
       ]);
 
-  /// Account → mobile → done, as three dots with labels.
-  Widget _progress() {
-    final at = switch (step) { _Step.signIn || _Step.addEmail => 0, _Step.addPhone => 1, _Step.setUp => 2 };
-    final labels = [t('accountGate.stepAccount'), t('accountGate.stepMobile'), t('accountGate.stepFinish')];
-    return Row(children: [
-      for (int i = 0; i < 3; i++) ...[
-        if (i > 0) Expanded(child: Container(height: 2, color: i <= at ? AppColors.primary : AppColors.border)),
-        Column(mainAxisSize: MainAxisSize.min, children: [
-          Container(width: 26, height: 26, alignment: Alignment.center,
-              decoration: BoxDecoration(shape: BoxShape.circle,
-                  color: i < at ? AppColors.success : i == at ? AppColors.primary : AppColors.surface,
-                  border: Border.all(color: i <= at ? Colors.transparent : AppColors.border, width: 2)),
-              child: i < at ? const Icon(Icons.check_rounded, size: 16, color: Colors.white)
-                  : Text('${i + 1}', style: Fonts.body(12, w: FontWeight.w800,
-                      color: i == at ? Colors.white : AppColors.textMuted))),
-          const SizedBox(height: 2),
-          Text(labels[i], style: Fonts.body(11, w: FontWeight.w800,
-              color: i == at ? AppColors.primaryDark : AppColors.textMuted)),
-        ]),
-      ],
-    ]);
-  }
-
   Widget _tab(String id, String label) => Expanded(child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4),
         child: ResultButton(label: label, icon: id == 'create' ? Icons.person_add_alt_1_rounded : Icons.login_rounded,
@@ -403,9 +334,14 @@ class _AccountGateScreenState extends State<AccountGateScreen> {
       child: Text(label, textAlign: TextAlign.center, style: Fonts.body(14, w: FontWeight.w700, color: AppColors.primary)));
 
   List<Widget> _signInStep() {
+    final google = ResultButton(label: t('cloudSignIn.continueWithGoogle'), icon: Icons.account_circle_rounded,
+        filled: false, onTap: busy ? null : () => _work(() async { await CloudAccounts.signInWithGoogle(); }));
     if (mode == 'phone') {
+      // The main way in: mobile number, then the code (like WhatsApp or Instagram).
       return [
         ..._phoneFields(),
+        _divider(),
+        google,
         _link(t('accountGate.useEmailInstead'), () => setState(() { mode = 'signIn'; pending = null; error = null; })),
       ];
     }
@@ -418,11 +354,8 @@ class _AccountGateScreenState extends State<AccountGateScreen> {
           icon: creating ? Icons.arrow_forward_rounded : Icons.login_rounded, onTap: busy ? null : _emailSubmit),
       if (!creating) _link(t('accountGate.forgotPassword'), _forgotPassword),
       _divider(),
-      ResultButton(label: t('accountGate.signInWithMobile'), icon: Icons.phone_rounded, filled: false,
-          onTap: busy ? null : () => setState(() { mode = 'phone'; error = null; notice = null; })),
-      const SizedBox(height: Sp.sm),
-      ResultButton(label: t('cloudSignIn.continueWithGoogle'), icon: Icons.account_circle_rounded, filled: false,
-          onTap: busy ? null : () => _work(() async { await CloudAccounts.signInWithGoogle(); })),
+      google,
+      _link(t('accountGate.useMobileInstead'), () => setState(() { mode = 'phone'; error = null; notice = null; pending = null; })),
     ];
   }
 
@@ -433,13 +366,6 @@ class _AccountGateScreenState extends State<AccountGateScreen> {
             onSubmitted: confirm ? null : (_) => _emailSubmit()),
         if (confirm) AccountField(controller: password2, label: t('accountGate.confirmPassword'), obscure: true,
             maxLength: 64, onSubmitted: (_) => _emailSubmit()),
-      ];
-
-  List<Widget> _addEmailStep() => [
-        InfoRow(icon: Icons.phone_iphone_rounded, label: t('accountGate.mobileVerified'), value: widget.user?.phoneNumber ?? ''),
-        const SizedBox(height: Sp.md),
-        ..._emailFields(confirm: true),
-        ResultButton(label: t('accountGate.addEmail'), icon: Icons.mail_rounded, onTap: busy ? null : _emailSubmit),
       ];
 
   List<Widget> _phoneFields() => [
@@ -468,81 +394,17 @@ class _AccountGateScreenState extends State<AccountGateScreen> {
       ];
 
   List<Widget> _setUpStep() {
-    final s = context.watch<AppStore>();
     final u = widget.user!;
-    if (checking) {
-      return [
-        const Center(child: CircularProgressIndicator()),
-        const SizedBox(height: Sp.sm),
-        Text(t('accountGate.lookingForBackup'), textAlign: TextAlign.center,
-            style: Fonts.body(14, color: AppColors.textSecondary)),
-      ];
-    }
-    if (backupFound != null) {
-      final b = backupFound!;
-      return [
-        Row(children: [
-          Icon(Icons.cloud_done_rounded, color: AppColors.success), const SizedBox(width: Sp.sm),
-          Expanded(child: Text(t('accountGate.backupFound'), style: Fonts.display(18))),
-        ]),
-        const SizedBox(height: Sp.xs),
-        Text(t('accountGate.backupDetails', {
-          'date': b.savedAt == null ? '' : '${shortDate(b.savedAt!.toUtc().toIso8601String())} '
-              '${b.savedAt!.hour.toString().padLeft(2, '0')}:${b.savedAt!.minute.toString().padLeft(2, '0')}',
-          'learners': b.learners,
-        }), style: Fonts.body(14, color: AppColors.textSecondary, height: 1.4)),
-        const SizedBox(height: Sp.md),
-        ResultButton(label: t('accountGate.restoreBackup'), icon: Icons.restore_rounded,
-            onTap: busy ? null : () => _restoreChosen(true)),
-        const SizedBox(height: Sp.sm),
-        ResultButton(label: t('accountGate.keepThisDevice'), icon: Icons.phone_android_rounded, filled: false,
-            onTap: busy ? null : () => _restoreChosen(false)),
-        const SizedBox(height: Sp.xs),
-        Text(t('accountGate.keepThisDeviceNote'), textAlign: TextAlign.center,
-            style: Fonts.body(12, color: AppColors.textMuted)),
-      ];
-    }
-    if (_checkedUid == u.uid && error != null && cloudProfile == null && !busy) {
-      // Could not check for a backup (offline): try again.
+    if (!checking && error != null && !busy) {
+      // Could not reach the cloud (offline): try again.
       return [ResultButton(label: t('accountGate.tryAgain'), icon: Icons.refresh_rounded,
           onTap: () => _setUpDevice(u))];
     }
-    final locals = s.parents.where((p) => !p.contactOnly && p.cloudUid.isEmpty).toList();
     return [
-      Row(children: [
-        Icon(Icons.verified_user_rounded, color: AppColors.success), const SizedBox(width: Sp.sm),
-        Expanded(child: Text(t('accountGate.accountReady', {'email': u.email ?? '', 'phone': u.phoneNumber ?? ''}),
-            style: Fonts.body(13.5, w: FontWeight.w700, height: 1.35))),
-      ]),
-      const SizedBox(height: Sp.md),
-      if (cloudProfile != null) ...[
-        ResultButton(label: t('accountGate.continueAs', {'name': cloudProfile!.name}), icon: Icons.person_rounded,
-            onTap: busy ? null : _continueAsCloudParent),
-        _divider(),
-      ],
-      for (final p in locals) Padding(
-        padding: const EdgeInsets.only(bottom: Sp.sm),
-        child: ResultButton(label: t('accountGate.thisIsMe', {'name': p.name}), icon: Icons.lock_open_rounded,
-            filled: false, onTap: busy ? null : () => _continueAsLocalParent(p)),
-      ),
-      if (locals.isNotEmpty || cloudProfile != null) Padding(
-        padding: const EdgeInsets.only(bottom: Sp.sm),
-        child: Text(t('accountGate.orNewParent'), style: Fonts.body(13, w: FontWeight.w700, color: AppColors.textSecondary)),
-      ),
-      AccountField(controller: name, label: t('parentSetup.yourName'), maxLength: 40),
-      Text(t('parentSetup.youAreTheir'), style: Fonts.body(13, w: FontWeight.w700, color: AppColors.textSecondary)),
-      const SizedBox(height: Sp.xs),
-      Wrap(spacing: Sp.xs, runSpacing: Sp.xs, children: [
-        for (final r in _relations)
-          ChoiceChip(label: Text(r), selected: relationship == r, onSelected: (_) => setState(() => relationship = r)),
-      ]),
-      const SizedBox(height: Sp.md),
-      Padding(padding: const EdgeInsets.only(bottom: Sp.sm), child: Row(children: [
-        Icon(Icons.lock_rounded, size: 18, color: AppColors.textSecondary), const SizedBox(width: Sp.sm),
-        Expanded(child: Text(t('parentSetup.nextYouLlCreateA'),
-            style: Fonts.body(13, w: FontWeight.w600, color: AppColors.textSecondary))),
-      ])),
-      ResultButton(label: t('accountGate.finishSetup'), icon: Icons.check_rounded, onTap: busy ? null : _createProfile),
+      const Center(child: CircularProgressIndicator()),
+      const SizedBox(height: Sp.sm),
+      Text(t('accountGate.lookingForBackup'), textAlign: TextAlign.center,
+          style: Fonts.body(14, color: AppColors.textSecondary)),
     ];
   }
 }

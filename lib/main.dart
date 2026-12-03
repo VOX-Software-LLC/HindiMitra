@@ -13,7 +13,7 @@ import 'theme/app_theme.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/app_shell.dart';
 import 'screens/intro_screen.dart';
-import 'screens/persona_screen.dart';
+import 'screens/children_screen.dart';
 import 'app_session.dart';
 import 'theme/themes.dart';
 import 'l10n.dart';
@@ -68,7 +68,7 @@ class _HindiMitraAppState extends State<HindiMitraApp> {
           // A parent account (email + verified phone) is set up before anything else.
           : AccountGate(child: ValueListenableBuilder<bool>(
               valueListenable: AppSession.inLearnerApp,
-              builder: (_, inApp, __) => !inApp ? const PersonaScreen()
+              builder: (_, inApp, __) => !inApp ? const ChildrenScreen()
                   : onboardingComplete ? AppShell(key: ValueKey(studentId)) : const OnboardingScreen(),
             )),
     );

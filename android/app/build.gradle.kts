@@ -30,6 +30,13 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName("debug")
+            // No R8 shrinking: plugins such as shared_preferences (JNI) and
+            // WorkManager reach classes by name, and a shrunk build crashed or
+            // could not load saved data on a real phone (2 Dec 2026).
+            isMinifyEnabled = false
+            isShrinkResources = false
+            // Keep rules for when shrinking is turned back on (see the file).
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 }

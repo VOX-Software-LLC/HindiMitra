@@ -386,8 +386,10 @@ List<List<Pt>>? strokesForText(String text) {
       case 'ौ': out.addAll(const [[Pt(0.86, 0.15), Pt(0.86, 0.85)], _flagOnStem, _secondFlagOnStem]);
       case 'े': out.add(_flagOnLetter);
       case 'ै': out.addAll(const [_flagOnLetter, _secondFlagOnLetter]);
-      case 'ु': out.add(const [Pt(0.5, 0.86), Pt(0.4, 0.95), Pt(0.5, 1.0), Pt(0.6, 0.96)]);
-      case 'ू': out.add(const [Pt(0.45, 0.86), Pt(0.6, 0.93), Pt(0.45, 1.0)]);
+      // ु: a short bowl hanging from the stem, curling up at its right end.
+      case 'ु': out.add(const [Pt(0.4, 0.84), Pt(0.44, 0.93), Pt(0.55, 0.99), Pt(0.68, 0.97), Pt(0.76, 0.92), Pt(0.73, 0.89)]);
+      // ू: the same bowl, drawn out into a longer swoop to the right (the long vowel).
+      case 'ू': out.add(const [Pt(0.42, 0.84), Pt(0.47, 0.94), Pt(0.58, 0.99), Pt(0.72, 0.96), Pt(0.82, 0.9)]);
       case 'ं': out.add(const [Pt(0.62, 0.04), Pt(0.63, 0.05)]);
       case 'ँ': out.addAll(const [[Pt(0.5, 0.08), Pt(0.6, 0.12), Pt(0.7, 0.08)], [Pt(0.6, 0.02), Pt(0.61, 0.03)]]);
       case '़': out.add(const [Pt(0.45, 0.94), Pt(0.46, 0.95)]);

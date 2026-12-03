@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../data/models.dart';
+import '../data/next_lesson.dart';
 import '../store/app_store.dart';
 import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 import '../widgets/toy_button.dart';
-import '../widgets/progress_bar.dart';
 import '../widgets/common.dart';
 import 'app_shell.dart';
 import '../routes.dart';
@@ -29,26 +28,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final (userName, currentStreak, totalStars, mastered) = context.select<AppStore, (String, int, int, int)>(
-        (s) => (s.userName, s.currentStreak, s.totalStars, s.masteredCount));
+    final userName = context.select<AppStore, String>((s) => s.userName);
     final (todayCount, dailyGoal) = context.select<AppStore, (int, int)>((s) => (s.todayPracticeCount, s.dailyGoal));
-    final w = MediaQuery.of(context).size.width;
-    final wide = w >= 768;
-    final total = AppData.allLetters.length;
-    final pct = total > 0 ? mastered / total : 0.0;
-    void goRead() => AppShell.of(context)?.goLearn(1);
-    void goWrite() => AppShell.of(context)?.goLearn(0);
-
-    final cards = [
-      _ActivityCard(icon: Icons.grid_view_rounded, tone: const Color(0xFF6E4EDF), title: t('home.learnLetters'),
-          hindi: t('home.varnamaalaa'), desc: t('home.vowelsConsonantsMatrasWithSound'), onTap: goRead),
-      _ActivityCard(icon: Icons.edit, tone: const Color(0xFF4FB2E6), title: t('home.writeTrace'),
-          hindi: t('home.likho'), desc: t('home.traceLettersWithYourFinger'), onTap: goWrite),
-      _ActivityCard(icon: Icons.style, tone: const Color(0xFFF26E97), title: t('home.wordCards'),
-          hindi: t('home.shabda'), desc: t('home.flipCardsToLearnNew'), onTap: goRead),
-      _ActivityCard(icon: Icons.help_outline_rounded, tone: const Color(0xFF4EC58A), title: t('home.playQuiz'),
-          hindi: 'खेल', desc: t('home.funQuestionsEarnStars'), onTap: goRead),
-    ];
+    // The lesson to continue with changes when progress does.
+    final next = context.select<AppStore, NextLesson?>((s) => nextLesson(s), );
+    void goPlay() => AppShell.of(context)?.goPlay();
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -58,42 +42,31 @@ class _HomeScreenState extends State<HomeScreen> {
           padding: const EdgeInsets.fromLTRB(Sp.md, Sp.md, Sp.md, Sp.xxl),
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1100),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              // One simple column, like a phone app, even on a wide screen.
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 const _HomeHeader(),
                 const SizedBox(height: Sp.md),
-                // Hero, with today's goal beside it on wide screens.
-                if (wide)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: Sp.lg),
-                    child: IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      Expanded(child: _hero(wide, userName, goWrite)),
-                      const SizedBox(width: Sp.md),
-                      SizedBox(width: 280, child: _GoalCard(current: todayCount, goal: dailyGoal, tall: true, onTap: goWrite)),
-                    ])),
-                  )
-                else
-                  Padding(padding: const EdgeInsets.only(bottom: Sp.md), child: _hero(wide, userName, goWrite)),
-                // Stats
-                _statsRow(wide, currentStreak, totalStars, mastered, total, pct),
-                if (!wide) ...[
-                  const SizedBox(height: Sp.sm),
-                  _GoalCard(current: todayCount, goal: dailyGoal, tall: false, onTap: goWrite),
-                ],
+                _ContinueCard(userName: userName, next: next,
+                    onContinue: () => next != null ? openScreen(context, next.route, next.params) : goPlay()),
+                const SizedBox(height: Sp.md),
+                // Three clear choices, nothing else to decide between.
+                Row(children: [
+                  Expanded(child: _ChoiceTile(emoji: '✍️', label: t('learn.write'), tone: AppColors.primary,
+                      onTap: () => AppShell.of(context)?.goLearn(0))),
+                  const SizedBox(width: Sp.sm),
+                  Expanded(child: _ChoiceTile(emoji: '📖', label: t('learn.read'), tone: AppColors.readingModule,
+                      onTap: () => AppShell.of(context)?.goLearn(1))),
+                  const SizedBox(width: Sp.sm),
+                  Expanded(child: _ChoiceTile(emoji: '🎮', label: t('appShell.play'), tone: const Color(0xFF13A89E),
+                      onTap: goPlay)),
+                ]),
                 const HomeworkCard(),
                 const SizedBox(height: Sp.md),
-                Padding(
-                  padding: const EdgeInsets.only(top: Sp.sm, bottom: Sp.md),
-                  child: Text(t('home.whatDoYouWantTo'), style: Fonts.display(26)),
-                ),
-                if (wide)
-                  LayoutBuilder(builder: (_, c) {
-                    final cw = (c.maxWidth - Sp.md) / 2;
-                    return Wrap(spacing: Sp.md, runSpacing: Sp.md,
-                        children: [for (final c2 in cards) SizedBox(width: cw, child: c2)]);
-                  })
-                else
-                  Column(children: [for (final c2 in cards) Padding(padding: const EdgeInsets.only(bottom: Sp.md), child: c2)]),
+                _GoalCard(current: todayCount, goal: dailyGoal, tall: false, onTap: next != null
+                    ? () => openScreen(context, next.route, next.params) : goPlay),
+                const SizedBox(height: Sp.md),
+                const _StreakCard(),
               ]),
             ),
           ),
@@ -101,100 +74,84 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
+}
 
-  Widget _hero(bool wide, String userName, VoidCallback goWrite) => Container(
-                  width: double.infinity, clipBehavior: Clip.antiAlias,
-                  padding: EdgeInsets.all(wide ? Sp.xl : Sp.lg),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-                        colors: [Color.lerp(AppColors.primary, Colors.white, 0.18)!, AppColors.primary, shade(AppColors.primary, 0.08)]),
-                    borderRadius: BorderRadius.circular(wide ? Rad.xl3 : Rad.xl2),
-                    boxShadow: softShadow(AppColors.primary)),
-                  child: Stack(children: [
-                    Positioned(
-                      top: wide ? -28 : -12, right: wide ? -20 : -12,
-                      child: Opacity(opacity: wide ? 0.2 : 0.16,
-                          child: Text('🐘', style: TextStyle(fontSize: wide ? 180 : 96)))),
-                    Padding(
-                      // Wide: the hero sits in an IntrinsicHeight row, so its text width is set with padding
-                      // (which intrinsics measure correctly) rather than a max-width box.
-                      padding: EdgeInsets.only(right: wide ? 150 : Sp.sm),
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(maxWidth: wide ? double.infinity : 560),
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: 6),
-                            margin: const EdgeInsets.only(bottom: Sp.sm),
-                            decoration: BoxDecoration(color: Colors.white.withOpacity(0.22),
-                                borderRadius: BorderRadius.circular(9999)),
-                            child: Row(mainAxisSize: MainAxisSize.min, children: [
-                              Icon(Icons.star, size: 14, color: AppColors.textOnPrimary),
-                              const SizedBox(width: 6),
-                              Flexible(child: Text(t('home.namaste', {'userName': userName}),
-                                  style: Fonts.body(13, w: FontWeight.w800, color: AppColors.textOnPrimary))),
-                            ]),
-                          ),
-                          Text(t('home.letSLearnToRead'),
-                              style: Fonts.display(wide ? 38 : 28, color: AppColors.textOnPrimary,
-                                  height: wide ? 44 / 38 : 34 / 28)),
-                          const SizedBox(height: Sp.sm),
-                          Text(t('home.tapLettersToHearThem'),
-                              style: Fonts.body(15, color: AppColors.textOnPrimary.withOpacity(0.94),
-                                  w: FontWeight.w500, height: 21 / 15)),
-                          const SizedBox(height: Sp.md),
-                          Pressable(
-                            onTap: goWrite,
-                            child: Container(
-                              constraints: const BoxConstraints(minHeight: 48),
-                              padding: const EdgeInsets.symmetric(horizontal: Sp.lg, vertical: 14),
-                              decoration: BoxDecoration(color: AppColors.surface,
-                                  borderRadius: BorderRadius.circular(9999),
-                                  boxShadow: toyShadow(AppColors.primaryDark, 5)),
-                              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                                Text(t('home.startLearning'), style: Fonts.body(16, w: FontWeight.w800, color: AppColors.primary)),
-                                const SizedBox(width: 8),
-                                Icon(Icons.arrow_forward, size: 18, color: AppColors.primary),
-                              ]),
-                            ),
-                          ),
-                        ]),
-                      ),
-                    ),
-                  ]),
-                );
+/// The one big thing on Home: what to do next, with a single large button.
+class _ContinueCard extends StatelessWidget {
+  final String userName; final NextLesson? next; final VoidCallback onContinue;
+  const _ContinueCard({required this.userName, required this.next, required this.onContinue});
 
-  Widget _statsRow(bool wide, int currentStreak, int totalStars, int mastered, int total, double pct) {
-    const a = _StreakCard();
-    final b = _StatCard(icon: Icons.star, tint: AppColors.starGold, value: '$totalStars', label: t('home.starsEarned'));
-    final c = Container(
-      padding: const EdgeInsets.all(Sp.md),
-      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(Rad.xl),
-          border: Border.all(color: AppColors.border), boxShadow: toyShadow(AppColors.toyShadowColor, 3)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text(t('home.lettersLearned'), style: Fonts.body(14, w: FontWeight.w700, color: AppColors.textSecondary)),
-          Text('$mastered/$total', style: Fonts.body(14, w: FontWeight.w800)),
+  @override
+  Widget build(BuildContext context) {
+    final done = next == null;
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      padding: const EdgeInsets.all(Sp.lg),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+            colors: [Color.lerp(AppColors.primary, Colors.white, 0.18)!, AppColors.primary, shade(AppColors.primary, 0.08)]),
+        borderRadius: BorderRadius.circular(Rad.xl2), boxShadow: softShadow(AppColors.primary)),
+      child: Stack(children: [
+        Positioned(top: -10, right: -8, child: Opacity(opacity: 0.18,
+            child: Text(done ? '🎉' : next!.emoji, style: const TextStyle(fontSize: 96)))),
+        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(t('home.namaste', {'userName': userName}),
+              style: Fonts.body(14, w: FontWeight.w800, color: AppColors.textOnPrimary.withOpacity(0.95))),
+          const SizedBox(height: 4),
+          Text(done ? t('home.allDone') : t('home.continueLearning'),
+              style: Fonts.display(30, color: AppColors.textOnPrimary, height: 1.15)),
+          const SizedBox(height: 4),
+          Text(done ? t('home.allDoneNote') : t('home.nextLesson', {'name': next!.name}),
+              style: Fonts.body(15, w: FontWeight.w600, color: AppColors.textOnPrimary.withOpacity(0.95), height: 1.35)),
+          if (!done && next!.letters.isNotEmpty) ...[
+            const SizedBox(height: Sp.sm),
+            Text(next!.letters, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: Fonts.hindi(40, color: AppColors.textOnPrimary, height: 1.2)),
+          ],
+          const SizedBox(height: Sp.md),
+          Pressable(
+            onTap: onContinue,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 64),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(9999),
+                  boxShadow: toyShadow(AppColors.primaryDark, 5)),
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(Icons.play_arrow_rounded, size: 30, color: AppColors.primary),
+                const SizedBox(width: 8),
+                Text(done ? t('home.keepPractising') : t('home.continueButton'),
+                    style: Fonts.display(22, color: AppColors.primary)),
+              ]),
+            ),
+          ),
         ]),
-        const SizedBox(height: Sp.sm),
-        HsProgressBar(progress: pct, height: 12),
       ]),
     );
-    if (wide) {
-      return Column(children: [
-        a,
-        const SizedBox(height: Sp.sm),
-        IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Expanded(child: b), const SizedBox(width: Sp.sm), Expanded(flex: 2, child: c),
-        ])),
-      ]);
-    }
-    return Column(children: [
-      a,
-      const SizedBox(height: Sp.sm),
-      b,
-      const SizedBox(height: Sp.sm), c,
-    ]);
   }
+}
+
+/// A big, plain choice: emoji above a one-word label.
+class _ChoiceTile extends StatelessWidget {
+  final String emoji, label; final Color tone; final VoidCallback onTap;
+  const _ChoiceTile({required this.emoji, required this.label, required this.tone, required this.onTap});
+  @override
+  Widget build(BuildContext context) => Semantics(button: true, label: label, child: Pressable(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: Sp.md),
+          decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(Rad.xl),
+              border: Border.all(color: AppColors.border), boxShadow: toyShadow(AppColors.toyShadowColor, 4)),
+          child: Column(children: [
+            Container(width: 56, height: 56, alignment: Alignment.center,
+                decoration: BoxDecoration(gradient: toneGradient(tone), shape: BoxShape.circle,
+                    boxShadow: toyShadow(shade(tone), 3)),
+                child: Text(emoji, style: const TextStyle(fontSize: 28))),
+            const SizedBox(height: 8),
+            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: Fonts.display(17, color: AppColors.textPrimary)),
+          ]),
+        ),
+      ));
 }
 
 /// Today's practice goal: a progress ring and a nudge to keep going. [tall]
@@ -314,64 +271,6 @@ class _GoalCard extends StatelessWidget {
       ]),
     );
   }
-}
-
-class _StatCard extends StatelessWidget {
-  final IconData icon; final Color tint; final String value, label;
-  const _StatCard({required this.icon, required this.tint, required this.value, required this.label});
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(Sp.md),
-        decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(Rad.xl),
-            border: Border.all(color: AppColors.border), boxShadow: toyShadow(AppColors.toyShadowColor, 3)),
-        child: Row(children: [
-          Container(width: 42, height: 42, decoration: BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-                  colors: [tint.withOpacity(0.14), tint.withOpacity(0.30)]),
-              borderRadius: BorderRadius.circular(14)), child: Icon(icon, size: 22, color: shade(tint, 0.08))),
-          const SizedBox(width: Sp.sm + 4),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(value, style: Fonts.display(26, height: 30 / 26)),
-            Text(label, maxLines: 1, softWrap: false, overflow: TextOverflow.fade,
-                style: Fonts.body(12.5, w: FontWeight.w700, color: AppColors.textSecondary)),
-          ])),
-        ]),
-      );
-}
-
-class _ActivityCard extends StatelessWidget {
-  final IconData icon; final Color tone; final String title, hindi, desc; final VoidCallback onTap;
-  const _ActivityCard({required this.icon, required this.tone, required this.title,
-      required this.hindi, required this.desc, required this.onTap});
-  @override
-  Widget build(BuildContext context) => Pressable(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.all(Sp.md),
-          decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(Rad.xl),
-              border: Border.all(color: AppColors.border), boxShadow: toyShadow(AppColors.toyShadowColor, 4)),
-          child: Row(children: [
-            Container(width: 62, height: 62,
-                decoration: BoxDecoration(gradient: toneGradient(tone), borderRadius: BorderRadius.circular(20),
-                    boxShadow: toyShadow(shade(tone), 4)),
-                child: Icon(icon, size: 30, color: AppColors.textOnPrimary)),
-            const SizedBox(width: Sp.md),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-                Flexible(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: Fonts.display(20))),
-                const SizedBox(width: 8),
-                Text(hindi, maxLines: 1, style: Fonts.hindi(16, color: AppColors.textSecondary)),
-              ]),
-              const SizedBox(height: 2),
-              Text(desc, maxLines: 2, overflow: TextOverflow.ellipsis,
-                  style: Fonts.body(13, color: AppColors.textSecondary, w: FontWeight.w500)),
-            ])),
-            Container(width: 34, height: 34,
-                decoration: BoxDecoration(color: tone.withOpacity(0.12), shape: BoxShape.circle),
-                child: Icon(Icons.arrow_forward_rounded, size: 18, color: shade(tone, 0.1))),
-          ]),
-        ),
-      );
 }
 
 /// The day streak, front and centre: how many days in a row, the best run so
