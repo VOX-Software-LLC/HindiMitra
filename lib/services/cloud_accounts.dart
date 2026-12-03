@@ -84,11 +84,12 @@ class CloudAccounts {
     if (Cloud.ready) await Cloud.auth.signOut();
   }
 
-  // ── Parent account: one email and one verified phone ───────────────────
+  // ── Parent account: an email or a mobile number ────────────────────────
 
-  /// A parent account is complete once its phone number is verified by SMS
-  /// (backups need it). An email is optional: it can be added later.
-  static bool isComplete(User? u) => u != null && !u.isAnonymous && (u.phoneNumber ?? '').isNotEmpty;
+  /// Signed in to a parent account, with an email or a mobile number (either
+  /// is enough to get in; the other can be added later).
+  static bool hasAccount(User? u) =>
+      u != null && !u.isAnonymous && ((u.email ?? '').isNotEmpty || (u.phoneNumber ?? '').isNotEmpty);
 
   /// Creates an email account and sends the address a verification link.
   static Future<User> createAccount(String email, String password) => _run(() async {
