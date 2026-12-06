@@ -11,6 +11,7 @@ import '../../theme/app_theme.dart';
 import '../../theme/palette.dart';
 import '../../widgets/common.dart';
 import 'account_widgets.dart';
+import 'privacy_notice.dart';
 import '../../l10n.dart';
 
 /// Shows [child] (the app) only once a parent account is set up on this
@@ -296,6 +297,8 @@ class _AccountGateScreenState extends State<AccountGateScreen> {
           Flexible(child: Text(t('accountGate.privacyNote'), textAlign: TextAlign.center,
               style: Fonts.body(12, color: AppColors.textMuted))),
         ]),
+        TextButton(onPressed: () => showPrivacyNotice(context),
+            child: Text(t('privacy.title'), style: Fonts.body(13, w: FontWeight.w700, color: AppColors.primary))),
       ]))),
     );
   }

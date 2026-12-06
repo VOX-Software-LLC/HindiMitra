@@ -272,7 +272,7 @@ Assignments, Reports and Settings.
 | Accounts | [`services/cloud_accounts.dart`](../lib/services/cloud_accounts.dart) | Email/password, Google and SMS sign-in; phone and email linked to one user; parent profile at `parents/{uid}`. |
 | Live sync | [`services/sync_service.dart`](../lib/services/sync_service.dart), [`record_merge.dart`](../lib/services/record_merge.dart) | While a parent is signed in, each change to a child's progress is merged with the cloud copy, so paired devices stay in step without losing work done on either. |
 | Backup | [`services/backup_service.dart`](../lib/services/backup_service.dart) | Everything on the device (learners, parents, homework, challenges, settings, all progress) is saved in parts to `parents/{uid}/backup` about 20 s after a change (at most 2 min when busy). It is restored on sign-in on a new device. Signing out backs up first. |
-| Security | [`firestore.rules`](../firestore.rules) | Backup documents can be read and written only by the account owner, and only with a phone number or an email. |
+| Security | [`firestore.rules`](../firestore.rules) | Backup documents can be read and written only by the account owner, and only with a phone number or an email. Child records are created only by parent accounts, never by a child's anonymous device. Rule tests: [`tests/firestore_rules`](../tests/firestore_rules). |
 
 ## 7. Personalisation & settings — [`settings_screen.dart`](../lib/screens/settings_screen.dart)
 

@@ -422,6 +422,44 @@ class CloudAccounts {
         await _parentDoc(u.uid).set({'studentIds': FieldValue.arrayRemove([studentId])}, SetOptions(merge: true));
       });
 
+  /// Deletes the signed-in parent's account from the cloud: their backup and
+  /// profile, the children only this parent is linked to, and their Parent ID
+  /// claims. A child shared with another parent only loses this parent. The
+  /// sign-in is deleted last, so a failure part-way can be retried. The caller
+  /// clears this device.
+  static Future<void> deleteAccount(AppStore s) => _run(() async {
+        final u = user;
+        if (u == null) throw CloudError(t('cloudAccounts.pleaseSignInFirst'));
+        final mine = s.parents.where((p) => p.cloudUid == u.uid);
+        final myParentId = mine.isEmpty ? '' : mine.first.id;
+        final kids = await Cloud.db.collection('students').where('parentUids', arrayContains: u.uid)
+            .get(const GetOptions(source: Source.server)).timeout(_wait);
+        for (final k in kids.docs) {
+          await deleteStudent(k.id, myParentId);
+        }
+        final backup = await _parentDoc(u.uid).collection('backup')
+            .get(const GetOptions(source: Source.server)).timeout(_wait);
+        final batch = Cloud.db.batch();
+        for (final d in backup.docs) {
+          batch.delete(d.reference);
+        }
+        batch.delete(_parentDoc(u.uid));
+        await batch.commit().timeout(const Duration(seconds: 15));
+        for (final p in mine) {
+          try {
+            await Cloud.db.collection('parentIds').doc(p.id).delete().timeout(_wait);
+          } catch (_) {
+            // Left reserved; nothing else points at it.
+          }
+        }
+        try {
+          await u.delete().timeout(_wait);
+        } on FirebaseAuthException catch (e) {
+          if (e.code == 'requires-recent-login') throw CloudError(t('cloudAccounts.signInAgainToDelete'));
+          rethrow;
+        }
+      });
+
   /// Whether `students/{id}` belongs to [uid]'s family: true (theirs),
   /// false (free to create) or null (another family's).
   static Future<bool?> _ownership(String id, String uid) async {

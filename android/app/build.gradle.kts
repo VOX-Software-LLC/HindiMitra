@@ -1,3 +1,13 @@
+import java.io.FileInputStream
+import java.util.Properties
+
+// Play Store builds are signed with the upload key in android/key.properties
+// (never committed). Without that file, release builds use the debug key, which
+// only works for test installs.
+val keystoreFile = rootProject.file("key.properties")
+val keystoreProps = Properties().apply {
+    if (keystoreFile.exists()) load(FileInputStream(keystoreFile))
+}
 
 plugins {
     id("com.android.application")
@@ -27,9 +37,20 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("release") {
+            if (keystoreFile.exists()) {
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+                storeFile = file(keystoreProps.getProperty("storeFile"))
+                storePassword = keystoreProps.getProperty("storePassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (keystoreFile.exists()) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
             // No R8 shrinking: plugins such as shared_preferences (JNI) and
             // WorkManager reach classes by name, and a shrunk build crashed or
             // could not load saved data on a real phone (2 Dec 2026).

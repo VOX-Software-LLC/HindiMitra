@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hindi_mitra/data/accounts.dart';
+import 'package:hindi_mitra/data/day_keys.dart';
 import 'package:hindi_mitra/store/app_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -320,7 +321,7 @@ void main() {
     expect(s.homeworkFor(meera.id).single.id, copy.id);
 
     // The daily log feeds reports.
-    final today = DateTime.now().toUtc().toIso8601String().split('T').first;
+    final today = dayKeyOf(DateTime.now());
     expect(s.dailyLog[today]!['wn'], 5);
   });
 
@@ -342,6 +343,19 @@ void main() {
     expect(s.parentPinProblem('STAR58'), 'taken');
     expect(s.parentPinProblem('STAR58', parentId: dad.id), isNull);
     expect(s.parentPinProblem('MUM427'), isNull);
+  });
+
+  test('parent PIN: a PIN saved with the old fingerprint opens and moves to the stronger one', () {
+    final p = ParentAccount(id: 'HMP-TEST-0001', name: 'Test', pinLength: 6, pinSalt: 'HMP-TEST-0001');
+    p.pinHash = hashPin('AB12CD', p.pinSalt);
+    expect(p.checkPin('ab12cd'), isTrue);
+    expect(p.pinHash.startsWith('p2:'), isTrue, reason: 'upgraded on the first good check');
+    expect(p.checkPin('AB12CE'), isFalse);
+    expect(p.checkPin('AB12CD'), isTrue);
+    final fresh = ParentAccount(id: 'HMP-TEST-0002', name: 'Test', pinLength: 6, pinSalt: 'HMP-TEST-0002');
+    fresh.setPin('XY98ZW');
+    expect(fresh.pinHash.startsWith('p2:'), isTrue);
+    expect(fresh.checkPin('XY98ZW'), isTrue);
   });
 
   test('parent PIN: an old 4-digit PIN still opens until it is replaced', () async {

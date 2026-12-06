@@ -25,6 +25,8 @@ dependencies:
   cloud_firestore: ^7.1.0
   firebase_auth: ^7.0.1
   tflite_flutter: ^0.12.1
+  crypto: ^3.0.8
+  firebase_app_check: ^0.5.2
 
 dev_dependencies:
   flutter_test:

@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
@@ -18,9 +19,9 @@ class Cloud {
   static const useEmulator = bool.fromEnvironment('USE_FIREBASE_EMULATOR');
   static const emulatorProject = 'demo-hindimitra';
 
-  /// Sign in with Firebase's test phone numbers. On in debug builds; for a
-  /// release test build pass `--dart-define=FIREBASE_TEST_PHONES=true`.
-  static const testPhoneNumbers = kDebugMode || bool.fromEnvironment('FIREBASE_TEST_PHONES');
+  /// Sign in with Firebase's test phone numbers. Debug builds only: a release
+  /// build never skips app verification on the live project.
+  static const testPhoneNumbers = kDebugMode;
 
   static bool ready = false;
   /// Why the cloud is off, for the parent screens and debugging (null when [ready]).
@@ -38,6 +39,18 @@ class Cloud {
   static Future<void> init() async {
     try {
       await Firebase.initializeApp(options: _options).timeout(const Duration(seconds: 8));
+      if (!useEmulator) {
+        // App Check proves that requests come from this app (Play Integrity in
+        // release builds). It is not enforced until it is switched on in the
+        // Firebase console, so a failure here changes nothing for users.
+        try {
+          await FirebaseAppCheck.instance.activate(
+            providerAndroid: kReleaseMode ? const AndroidPlayIntegrityProvider() : const AndroidDebugProvider(),
+          );
+        } catch (e) {
+          debugPrint('Cloud: App Check not started ($e)');
+        }
+      }
       // Keep a local copy of everything read or written, so the app keeps
       // working offline and catches up when the connection comes back.
       // (On by default on Android/iOS; web has to ask for it.) Settings come
