@@ -84,11 +84,12 @@ class CloudAccounts {
     if (Cloud.ready) await Cloud.auth.signOut();
   }
 
-  // ── Parent account: one email and one verified phone ───────────────────
+  // ── Parent account: an email or a mobile number ────────────────────────
 
-  /// A parent account is complete once its phone number is verified by SMS
-  /// (backups need it). An email is optional: it can be added later.
-  static bool isComplete(User? u) => u != null && !u.isAnonymous && (u.phoneNumber ?? '').isNotEmpty;
+  /// Signed in to a parent account, with an email or a mobile number (either
+  /// is enough to get in; the other can be added later).
+  static bool hasAccount(User? u) =>
+      u != null && !u.isAnonymous && ((u.email ?? '').isNotEmpty || (u.phoneNumber ?? '').isNotEmpty);
 
   /// Creates an email account and sends the address a verification link.
   static Future<User> createAccount(String email, String password) => _run(() async {
@@ -419,6 +420,44 @@ class CloudAccounts {
         await batch.commit().timeout(const Duration(seconds: 15));
         await ref.delete().timeout(const Duration(seconds: 15));
         await _parentDoc(u.uid).set({'studentIds': FieldValue.arrayRemove([studentId])}, SetOptions(merge: true));
+      });
+
+  /// Deletes the signed-in parent's account from the cloud: their backup and
+  /// profile, the children only this parent is linked to, and their Parent ID
+  /// claims. A child shared with another parent only loses this parent. The
+  /// sign-in is deleted last, so a failure part-way can be retried. The caller
+  /// clears this device.
+  static Future<void> deleteAccount(AppStore s) => _run(() async {
+        final u = user;
+        if (u == null) throw CloudError(t('cloudAccounts.pleaseSignInFirst'));
+        final mine = s.parents.where((p) => p.cloudUid == u.uid);
+        final myParentId = mine.isEmpty ? '' : mine.first.id;
+        final kids = await Cloud.db.collection('students').where('parentUids', arrayContains: u.uid)
+            .get(const GetOptions(source: Source.server)).timeout(_wait);
+        for (final k in kids.docs) {
+          await deleteStudent(k.id, myParentId);
+        }
+        final backup = await _parentDoc(u.uid).collection('backup')
+            .get(const GetOptions(source: Source.server)).timeout(_wait);
+        final batch = Cloud.db.batch();
+        for (final d in backup.docs) {
+          batch.delete(d.reference);
+        }
+        batch.delete(_parentDoc(u.uid));
+        await batch.commit().timeout(const Duration(seconds: 15));
+        for (final p in mine) {
+          try {
+            await Cloud.db.collection('parentIds').doc(p.id).delete().timeout(_wait);
+          } catch (_) {
+            // Left reserved; nothing else points at it.
+          }
+        }
+        try {
+          await u.delete().timeout(_wait);
+        } on FirebaseAuthException catch (e) {
+          if (e.code == 'requires-recent-login') throw CloudError(t('cloudAccounts.signInAgainToDelete'));
+          rethrow;
+        }
       });
 
   /// Whether `students/{id}` belongs to [uid]'s family: true (theirs),

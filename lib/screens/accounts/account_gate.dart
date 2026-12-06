@@ -11,20 +11,21 @@ import '../../theme/app_theme.dart';
 import '../../theme/palette.dart';
 import '../../widgets/common.dart';
 import 'account_widgets.dart';
+import 'privacy_notice.dart';
 import '../../l10n.dart';
 
 /// Shows [child] (the app) only once a parent account is set up on this
-/// device: signed in with an email and an SMS-verified phone on the same
-/// account, and the device's data belongs to that account. A child's own
-/// device paired with a parent's code also gets in. Without the cloud
-/// (Firebase failed to start) the app works offline as before.
+/// device: signed in with an email or a mobile number, and the device's data
+/// belongs to that account. A child's own device paired with a parent's code
+/// also gets in. Without the cloud (Firebase failed to start) the app works
+/// offline as before.
 class AccountGate extends StatelessWidget {
   final Widget child;
   const AccountGate({super.key, required this.child});
 
   static bool passes(AppStore s, User? u) {
     if (u != null && u.isAnonymous) return s.learners.any((k) => k.paired);
-    return CloudAccounts.isComplete(u) && s.accountUid == u!.uid &&
+    return CloudAccounts.hasAccount(u) && s.accountUid == u!.uid &&
         s.parents.any((p) => p.cloudUid == u.uid && !p.contactOnly);
   }
 
@@ -51,13 +52,13 @@ class AccountGateScreen extends StatefulWidget {
   State<AccountGateScreen> createState() => _AccountGateScreenState();
 }
 
-enum _Step { signIn, addPhone, setUp }
+enum _Step { signIn, setUp }
 
 class _AccountGateScreenState extends State<AccountGateScreen> {
   final email = TextEditingController(), password = TextEditingController(), password2 = TextEditingController(),
       phone = TextEditingController(text: '+91 '), code = TextEditingController();
-  /// signIn: 'phone' (the main way: mobile number + code) | 'create' | 'signIn' (email).
-  String mode = 'phone';
+  /// signIn: 'signIn' (email, the main way) | 'create' (new email account) | 'phone' (mobile number + code).
+  String mode = 'signIn';
   PhoneSignIn? pending;
   bool busy = false;
   String? error, notice;
@@ -68,9 +69,7 @@ class _AccountGateScreenState extends State<AccountGateScreen> {
 
   _Step get step {
     final u = widget.user;
-    if (u == null || u.isAnonymous) return _Step.signIn;
-    if ((u.phoneNumber ?? '').isEmpty) return _Step.addPhone;
-    return _Step.setUp;
+    return (u == null || u.isAnonymous) ? _Step.signIn : _Step.setUp;
   }
 
   @override
@@ -144,9 +143,7 @@ class _AccountGateScreenState extends State<AccountGateScreen> {
       return setState(() => error = t('parentSetup.thatPhoneNumberLooksToo'));
     }
     await _work(() async {
-      final p = step == _Step.addPhone
-          ? await CloudAccounts.startPhoneLink(phone.text)
-          : await CloudAccounts.startPhoneSignIn(phone.text);
+      final p = await CloudAccounts.startPhoneSignIn(phone.text);
       if (mounted) setState(() => pending = p);
     });
   }
@@ -158,7 +155,7 @@ class _AccountGateScreenState extends State<AccountGateScreen> {
 
   Future<void> _useAnotherAccount() async {
     await CloudAccounts.signOut();
-    if (mounted) setState(() { pending = null; error = null; notice = null; mode = 'phone'; });
+    if (mounted) setState(() { pending = null; error = null; notice = null; mode = 'signIn'; });
   }
 
   // ── Setting up this device for the account ──────────────────────────────
@@ -233,7 +230,8 @@ class _AccountGateScreenState extends State<AccountGateScreen> {
   /// Links parent [id] to the account (it may get a new Parent ID if its ID
   /// is taken) and backs up their children, then opens the app.
   Future<void> _connect(AppStore s, User u, String id) async {
-    s.updateParent(id, phone: u.phoneNumber ?? '', email: u.email ?? '');
+    // A null phone (email sign-in) leaves the parent's phone as it is.
+    s.updateParent(id, phone: u.phoneNumber, email: u.email ?? '');
     s.setParentCloud(id, u.uid);
     try {
       await CloudAccounts.connectParent(s, id);
@@ -254,7 +252,6 @@ class _AccountGateScreenState extends State<AccountGateScreen> {
           'create' => (t('accountGate.createYourParentAccount'), t('accountGate.createIntro')),
           _ => (t('accountGate.welcomeBack'), t('accountGate.signInIntro')),
         },
-      _Step.addPhone => (t('accountGate.verifyYourMobile'), t('accountGate.verifyMobileIntro')),
       _Step.setUp => (t('accountGate.almostDone'), t('accountGate.setUpIntro')),
     };
     return Scaffold(
@@ -271,7 +268,6 @@ class _AccountGateScreenState extends State<AccountGateScreen> {
         ToyCard(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           ...switch (step) {
             _Step.signIn => _signInStep(),
-            _Step.addPhone => _phoneFields(),
             _Step.setUp => _setUpStep(),
           },
           if (busy) const Padding(padding: EdgeInsets.only(top: Sp.md), child: Center(child: CircularProgressIndicator())),
@@ -301,6 +297,8 @@ class _AccountGateScreenState extends State<AccountGateScreen> {
           Flexible(child: Text(t('accountGate.privacyNote'), textAlign: TextAlign.center,
               style: Fonts.body(12, color: AppColors.textMuted))),
         ]),
+        TextButton(onPressed: () => showPrivacyNotice(context),
+            child: Text(t('privacy.title'), style: Fonts.body(13, w: FontWeight.w700, color: AppColors.primary))),
       ]))),
     );
   }
@@ -369,15 +367,6 @@ class _AccountGateScreenState extends State<AccountGateScreen> {
       ];
 
   List<Widget> _phoneFields() => [
-        if (step == _Step.addPhone && (widget.user?.email ?? '').isNotEmpty) ...[
-          InfoRow(icon: Icons.mail_rounded, label: t('cloudSignIn.email'), value: widget.user!.email!),
-          if (!(widget.user!.emailVerified)) Padding(
-            padding: const EdgeInsets.only(bottom: Sp.sm),
-            child: Text(t('accountGate.verificationEmailSent'),
-                style: Fonts.body(12.5, color: AppColors.textSecondary, height: 1.35)),
-          ),
-          const SizedBox(height: Sp.sm),
-        ],
         if (pending == null) ...[
           AccountField(controller: phone, label: t('cloudSignIn.mobileNumberWithCountryCode'),
               keyboard: TextInputType.phone, hint: '+91 98765 43210', maxLength: 20, onSubmitted: (_) => _sendCode()),

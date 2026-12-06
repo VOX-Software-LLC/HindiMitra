@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'dart:math';
+import 'package:crypto/crypto.dart';
 import '../l10n.dart';
 import 'day_keys.dart';
 
@@ -107,6 +109,27 @@ String hashPin(String pin, String salt) {
   return '${h1.toRadixString(16)}${h2.toRadixString(16)}';
 }
 
+/// Marks a PIN fingerprint made by [pbkdf2Pin]; fingerprints without it are
+/// the old [hashPin] ones, checked and then moved to the new form.
+const _pinV2 = 'p2:';
+const _pinIterations = 10000;
+
+/// PIN fingerprint, version 2: PBKDF2 with HMAC-SHA256 and a per-parent salt.
+/// Many times slower to guess than [hashPin], so a copy in the cloud backup
+/// can no longer be searched in seconds.
+String pbkdf2Pin(String pin, String salt) {
+  final hmac = Hmac(sha256, utf8.encode(pin));
+  var u = hmac.convert([...utf8.encode('hindimitra-pin:$salt'), 0, 0, 0, 1]).bytes;
+  final out = List<int>.of(u);
+  for (var i = 1; i < _pinIterations; i++) {
+    u = hmac.convert(u).bytes;
+    for (var j = 0; j < out.length; j++) {
+      out[j] ^= u[j];
+    }
+  }
+  return out.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+}
+
 String _now() => DateTime.now().toUtc().toIso8601String();
 
 enum PinCheck { ok, wrong, locked }
@@ -212,10 +235,18 @@ class ParentAccount {
   /// An old 4-digit PIN that should be replaced by a 6-character one.
   bool get legacyPin => pinHash.isNotEmpty && pinLength < 6;
   // Letters are compared in capitals, without spaces or dashes.
-  bool checkPin(String pin) => pinHash.isNotEmpty && hashPin(StudentCodes.normalize(pin), pinSalt) == pinHash;
+  bool checkPin(String pin) {
+    if (pinHash.isEmpty) return false;
+    final p = StudentCodes.normalize(pin);
+    if (pinHash.startsWith(_pinV2)) return pbkdf2Pin(p, pinSalt) == pinHash.substring(_pinV2.length);
+    // Saved the old way: check it, then keep the stronger fingerprint.
+    if (hashPin(p, pinSalt) != pinHash) return false;
+    pinHash = '$_pinV2${pbkdf2Pin(p, pinSalt)}';
+    return true;
+  }
   void setPin(String pin) {
     final p = StudentCodes.normalize(pin);
-    pinHash = hashPin(p, pinSalt);
+    pinHash = '$_pinV2${pbkdf2Pin(p, pinSalt)}';
     pinLength = p.length;
   }
 

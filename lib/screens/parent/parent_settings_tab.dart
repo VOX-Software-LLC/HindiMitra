@@ -11,6 +11,7 @@ import '../accounts/account_widgets.dart';
 import '../accounts/cloud_sign_in_screen.dart';
 import '../accounts/pairing_screens.dart';
 import '../accounts/pin_pad.dart';
+import '../accounts/privacy_notice.dart';
 import 'challenges_screen.dart';
 import 'hub_widgets.dart';
 import '../../l10n.dart';
@@ -91,6 +92,10 @@ class _ParentSettingsTabState extends State<ParentSettingsTab> {
             }),
             _Tile(icon: Icons.lock_rounded, label: t('parentSettingsTab.lockParentHub'),
                 onTap: () => lockParentHub(context)),
+            _Tile(icon: Icons.privacy_tip_rounded, label: t('privacy.title'),
+                onTap: () => showPrivacyNotice(context)),
+            if (p.cloudUid.isNotEmpty) _Tile(icon: Icons.delete_forever_rounded,
+                label: t('parentSettingsTab.deleteAccountAndData'), onTap: () => _deleteParentAccount(context, s)),
           ])),
           HubSection(t('parentSettingsTab.parentsGuardians'), action: SoftPill(icon: Icons.person_add_alt_1_rounded,
               label: t('parentSettingsTab.addParent'), onTap: () => addAnotherParent(context, approvedBy: p))),
@@ -155,6 +160,24 @@ class _ParentSettingsTabState extends State<ParentSettingsTab> {
         ],
       ))),
     ));
+  }
+}
+
+/// Deletes the signed-in parent's cloud account after a confirmation, then
+/// clears this device's data.
+Future<void> _deleteParentAccount(BuildContext context, AppStore s) async {
+  final ok = await confirmDialog(context, title: t('parentSettingsTab.deleteAccountTitle'),
+      message: t('parentSettingsTab.deleteAccountMessage'), confirmLabel: t('parentSettingsTab.deleteAccountConfirm'));
+  if (!ok || !context.mounted) return;
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    await CloudAccounts.deleteAccount(s);
+    await s.importSnapshot(const {}, uid: '');
+    messenger.showSnackBar(SnackBar(content: Text(t('parentSettingsTab.accountDeleted'))));
+  } on CloudError catch (e) {
+    messenger.showSnackBar(SnackBar(content: Text(e.message)));
+  } catch (_) {
+    messenger.showSnackBar(SnackBar(content: Text(t('parentSettingsTab.deleteFailed'))));
   }
 }
 

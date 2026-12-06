@@ -15,3 +15,6 @@ android/.kotlin/
 
 # Test builds copied out for installing
 *.apk
+
+# Rule-test dependencies (installed with npm)
+tests/firestore_rules/node_modules/

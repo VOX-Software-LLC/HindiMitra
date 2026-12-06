@@ -14,11 +14,13 @@ service cloud.firestore {
       allow read, write: if signedIn() && request.auth.uid == uid;
 
       // The account's full backup (everything on the parent's device), in
-      // parts: only the account itself, and only once it has a verified phone.
+      // parts: only the account itself, and only once it has a phone number
+      // or an email.
       match /backup/{doc} {
         allow read: if signedIn() && request.auth.uid == uid;
         allow write: if signedIn() && request.auth.uid == uid
-            && request.auth.token.phone_number != null
+            && (('phone_number' in request.auth.token && request.auth.token.phone_number != null)
+                || ('email' in request.auth.token && request.auth.token.email != ''))
             && (doc == 'meta' || doc.matches('part[0-9]+'))
             && (request.resource == null || request.resource.size() <= 4);
       }
@@ -29,6 +31,8 @@ service cloud.firestore {
     match /parentIds/{parentId} {
       allow get: if signedIn();
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      // Freed when the account that holds the ID is deleted.
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
 
     // Pairing and invite codes: 8 random characters, valid for 10 minutes,
@@ -74,9 +78,15 @@ service cloud.firestore {
       // family's record is not.
       allow get: if resource == null || linkedParent(resource.data) || pairedDevice(resource.data);
       allow list: if linkedParent(resource.data) || pairedDevice(resource.data);
-      allow create: if linkedParent(request.resource.data) && request.resource.data.ownerUid == request.auth.uid;
+      // Only a parent's own account creates a child's record: a child's device
+      // signs in anonymously and joins with a code instead.
+      allow create: if linkedParent(request.resource.data) && request.resource.data.ownerUid == request.auth.uid
+          && request.auth.token.firebase.sign_in_provider != 'anonymous';
+      // A paired device also refreshes the child's summary (written in the same
+      // batch as its progress), and nothing else on the record.
       allow update: if (linkedParent(resource.data) && request.resource.data.ownerUid == resource.data.ownerUid)
-          || (signedIn() && (joiningDevice() || joiningParent()));
+          || (signedIn() && (joiningDevice() || joiningParent()))
+          || (pairedDevice(resource.data) && changed().hasOnly(['summary', 'updatedAt']));
       allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
 
       // Progress: the child's parents and paired devices. getAfter() so a

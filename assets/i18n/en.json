@@ -19,9 +19,6 @@
     "tryAgain": "Try again",
     "useAnotherAccount": "Not you? Use another account ({account})",
     "useEmailInstead": "Use email instead",
-    "verificationEmailSent": "We sent a verification link to this address. You can verify it any time.",
-    "verifyMobileIntro": "We'll send a 6-digit code by SMS to confirm your mobile number.",
-    "verifyYourMobile": "Verify your mobile number",
     "welcomeBack": "Welcome back",
     "welcomeTitle": "Welcome to HindiMitra",
     "welcomePhoneIntro": "Enter your mobile number. We'll send a 6-digit code to confirm it's you.",
@@ -453,7 +450,8 @@
     "theCloudRefusedThisChange": "The cloud refused this change.",
     "tooManyTriesPleaseWait": "Too many tries. Please wait a few minutes.",
     "useAPasswordOfAt": "Use a password of at least 6 characters.",
-    "wrongEmailOrPassword": "Wrong email or password."
+    "wrongEmailOrPassword": "Wrong email or password.",
+    "signInAgainToDelete": "For safety, sign in again, then delete the account."
   },
   "cloudSignIn": {
     "account": "Account",
@@ -982,13 +980,7 @@
     "whatSoundDoesThisLetter": "What sound does this letter make?"
   },
   "matchingQuiz": {
-    "goodEffortReviewTheFlashcards": "Good effort! Review the flashcards and try again.",
-    "greatWorkKeepPracticing": "Great work! Keep practicing!",
-    "keepStudyingYouLlGet": "Keep studying — you'll get there!",
-    "letterQuiz": "Letter Quiz",
-    "outstandingYouKnowTheseLetters": "Outstanding! You know these letters!",
     "questionOf": "Question {value} of {total}",
-    "whatLetterIsThis": "What letter is this?",
     "level": "Level {value}",
     "modeSee": "What sound does this letter make?",
     "modeListen": "Listen and pick the letter you hear",
@@ -1337,7 +1329,13 @@
     "thisDevice": "This device",
     "you": "You",
     "yourChildren": "Your children",
-    "setAPin": "Set a PIN for Parent Hub"
+    "setAPin": "Set a PIN for Parent Hub",
+    "deleteAccountAndData": "Delete account and data",
+    "deleteAccountTitle": "Delete this account?",
+    "deleteAccountMessage": "The cloud backup, the profile and any children only you are linked to are deleted, and this device's data is cleared. This cannot be undone.",
+    "deleteAccountConfirm": "Delete everything",
+    "accountDeleted": "Account and data deleted.",
+    "deleteFailed": "Could not delete the account. Check the connection and try again."
   },
   "parentSetup": {
     "alreadyHaveAParentAccount": "Already have a parent account? Sign in",
@@ -2412,5 +2410,11 @@
     "goodTry": "Good try, keep going!",
     "match": "Match {accuracy}%",
     "nextLetter": "Next letter"
+  },
+  "privacy": {
+    "title": "Privacy notice",
+    "body": "HindiMitra keeps what a parent sets up in the parent's cloud backup: the parent's name and contact details, a fingerprint of the parent PIN (not the PIN itself), and for each child their name, progress and homework. A child's device does not need an account: it joins with a code a parent creates. Only parents sign in. The app uses no advertising or analytics services. You can delete the account and its cloud data from Parent Hub settings; that also clears this device.",
+    "close": "Close",
+    "fullPolicy": "Full policy"
   }
 }
