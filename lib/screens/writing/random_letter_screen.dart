@@ -58,7 +58,7 @@ class _RandomLetterScreenState extends State<RandomLetterScreen> {
 
   void _submit() {
     if (draw.isEmpty) return;
-    final r = evaluateStrokes(draw.strokes, letter.id, size);
+    final r = evaluateFinal(draw.strokes, letter.id, size);
     final acc = practiceAccuracy(r);
     setState(() {
       result = r; accuracy = acc; stars = practiceStars(acc); written++;

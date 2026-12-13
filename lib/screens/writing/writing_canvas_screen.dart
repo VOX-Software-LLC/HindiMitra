@@ -13,6 +13,7 @@ import '../../widgets/draw_canvas.dart';
 import '../../widgets/stroke_guide.dart';
 import '../../util/num_ext.dart';
 import '../../services/crash_reporter.dart';
+import '../../routes.dart';
 import '../../l10n.dart';
 
 const _hintsPerLevel = 3;
@@ -585,10 +586,27 @@ class _WritingCanvasScreenState extends State<WritingCanvasScreen> with TickerPr
     );
   }
 
+  /// Opens [next] in place of this level, so Back returns to the level list.
+  void _openLevel(LevelDef next) {
+    Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => WritingCanvasScreen(params: {
+      'levelId': next.id, 'levelName': next.name, 'letterIds': next.letterIds,
+      'bonusType': next.bonusType, 'timeLimit': next.timeLimit,
+    })));
+  }
+
+  /// Same Premium rule as the level list: consonant levels after the first.
+  void _premiumForNext(LevelDef next) {
+    showInfoDialog(context, t('writingMenu.premiumFeature'),
+        t('writingMenu.requiresPremiumToUnlockConsonant', {'name': next.name}),
+        actions: [(t('writingMenu.notNow'), null), (t('writingMenu.viewPlans'), () => openScreen(context, 'Paywall'))]);
+  }
+
   Widget _levelCompleteOverlay() {
     final acc = levelAccuracy;
     final stars = starsForAccuracy(acc);
     final next = _nextLevel;
+    final gated = next != null && AppData.consonantLevels.contains(next) && next.level > 1 &&
+        !context.read<AppStore>().isPremium;
     final levelName = (widget.params['levelName'] as String?) ?? '';
     final isLast = next == null;
     Widget btn(String label, IconData icon, bool filled, VoidCallback onTap) => SizedBox(width: double.infinity, child: GestureDetector(
@@ -633,7 +651,12 @@ class _WritingCanvasScreenState extends State<WritingCanvasScreen> with TickerPr
                 style: Fonts.body(14, w: FontWeight.w700, color: AppColors.textSecondary)),
           ),
           const SizedBox(height: Sp.lg),
-          btn(t('writingCanvas.backToLevels'), Icons.grid_view, true, () => Navigator.of(context).maybePop()),
+          if (next != null) ...[
+            btn(t('common.nextLevel'), gated ? Icons.lock_outline : Icons.arrow_forward, true,
+                gated ? () => _premiumForNext(next) : () => _openLevel(next)),
+            const SizedBox(height: Sp.sm),
+          ],
+          btn(t('writingCanvas.backToLevels'), Icons.grid_view, next == null, () => Navigator.of(context).maybePop()),
           const SizedBox(height: Sp.sm),
           btn(stars < 3 ? t('writingCanvas.replayFor3Stars') : t('writingCanvas.replay'), Icons.refresh, false, _replayLevel),
         ])),

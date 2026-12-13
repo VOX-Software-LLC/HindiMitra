@@ -187,7 +187,7 @@ class _WordWritingScreenState extends State<WordWritingScreen> {
     _checking = true;
     letterDraw.locked = true;
     try {
-      r = await evaluateLetterWithModel([for (final s in letterDraw.strokes) [...s]], unit, size);
+      r = await evaluateLetterWithModel([for (final s in letterDraw.strokes) [...s]], unit, size, finalOnly: true);
       if (!mounted) return;
     } catch (e, st) {
       CrashReporter.record(e, st, reason: 'letter check $unit');
@@ -726,6 +726,7 @@ class _WordWritingScreenState extends State<WordWritingScreen> {
       retryLabel: t('wordWriting.practiseAgain'),
       onRetry: () { doneWords.clear(); bestAcc.clear(); setState(() => sessionComplete = false); _enterWord(0); },
       onDone: () => Navigator.of(context).maybePop(),
+      onNext: nextLevelAction(context, widget.params),
     );
   }
 }

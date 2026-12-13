@@ -8,6 +8,7 @@ import '../../theme/app_theme.dart';
 import '../../theme/palette.dart';
 import '../../widgets/common.dart';
 import '../../widgets/quiz_common.dart';
+import '../../routes.dart';
 import '../../l10n.dart';
 
 /// NumbersScreen.tsx — Hindi numerals 0–20 with a 1–10 quiz.
@@ -153,6 +154,7 @@ class _NumbersScreenState extends State<NumbersScreen> {
 
   Widget _quiz() {
     if (quizIndex >= quizItems.length) {
+      final next = nextLevelAction(context, widget.params);
       return Center(child: Padding(padding: const EdgeInsets.all(Sp.xl), child: Column(mainAxisSize: MainAxisSize.min, children: [
         Text(quizScore >= 8 ? '🎉' : '💪', style: const TextStyle(fontSize: 56)),
         const SizedBox(height: Sp.md),
@@ -160,6 +162,11 @@ class _NumbersScreenState extends State<NumbersScreen> {
         const SizedBox(height: Sp.sm),
         Text(t('numbers.correct', {'quizScore': quizScore, 'quizItemsCount': quizItems.length}), style: Fonts.display(20, color: AppColors.primaryDark, w: FontWeight.w700)),
         const SizedBox(height: Sp.xl),
+        if (next != null) ...[
+          ConstrainedBox(constraints: const BoxConstraints(maxWidth: 320), child: SizedBox(width: double.infinity,
+              child: ResultButton(label: t('common.nextLevel'), icon: Icons.arrow_forward, filled: true, onTap: next))),
+          const SizedBox(height: Sp.md),
+        ],
         GestureDetector(
           onTap: () => setState(() { quizIndex = 0; quizAnswer = null; quizScore = 0; }),
           child: Container(

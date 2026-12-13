@@ -560,6 +560,7 @@
     "ok": "OK",
     "parent": "Parent",
     "parentHub": "Parent Hub",
+    "nextLevel": "Next level",
     "playAgain": "Play Again",
     "progress": "Progress",
     "quiz": "Quiz",
@@ -668,6 +669,10 @@
     "wed": "Wed"
   },
   "dialogueReading": {
+    "levelPerfect": "Perfect! You understood the whole conversation!",
+    "levelGreat": "Great job! You understood most of it.",
+    "levelGoodEffort": "Good effort! Read the conversation once more.",
+    "levelKeepTrying": "Keep practicing! Listen to the lines and try again.",
     "answerQuestions": "Answer Questions",
     "padhenAuraSunen": "पढ़ें और सुनें",
     "questionOf": "Question {value} of {questionsCount}"
@@ -697,7 +702,10 @@
   "flashcards": {
     "back": "Back",
     "consonant": "व्यंजन · Consonant",
+    "deckComplete": "Deck complete!",
     "example": "Example",
+    "lettersStudied": "{n} letters studied",
+    "levelDone": "Great work! You went through every card in this set.",
     "listen": "Listen",
     "phlaishakaarda": "फ्लैशकार्ड",
     "startOver": "Start over",
@@ -1028,7 +1036,12 @@
     "notQuiteRightTryAgain": "Not quite right. Try again!",
     "outOf": "out of {quizCount}",
     "outstandingYouMasteredTheMatras": "Outstanding! You mastered the matras!",
+    "ruleClock": "Answer within {seconds} seconds",
+    "ruleNoSoundHint": "No sound hints: read the word yourself",
+    "ruleSoundHint": "Tap the speaker to hear the sound",
     "tapTheOneWithAMatra": "Tap the one that has a matra",
+    "timeLeft": "{seconds}s left",
+    "timesUp": "Time's up! Here is the answer.",
     "whichMatraIsMissing": "Which matra is missing?",
     "whichMatraIsThis": "Which matra is this?"
   },
@@ -1177,6 +1190,8 @@
     "continue": "CONTINUE",
     "getStarted": "GET STARTED",
     "hindiiSiikho": "हिंदी सीखो",
+    "howOldAreYou": "How old are you?",
+    "howOldIsYourChild": "How old is your child?",
     "howWillYouUseHindimitra": "How will you use HindiMitra?",
     "iHaveACodeFrom": "I HAVE A CODE FROM MY PARENT",
     "iMATeacher": "I'm a teacher",
@@ -1184,6 +1199,7 @@
     "iWantToLearnHindi": "I want to learn Hindi",
     "intenseDedicatedStudent": "Intense — Dedicated student",
     "learnHindiTheFunWay": "Learn Hindi the fun way",
+    "lessonsThatFitThisAge": "We'll pick lessons that fit this age",
     "manageStudentsTrackClassroom": "Manage students & track classroom",
     "monitorProgressSetGoals": "Monitor progress & set goals",
     "n10MinDay": "10 min / day",
@@ -1621,6 +1637,7 @@
   },
   "pronunciationCoach": {
     "analyzingPronunciation": "Analyzing pronunciation...",
+    "averageScore": "Average {score}%",
     "clarity": "Clarity",
     "excellent": "Excellent!",
     "good": "Good",
@@ -1628,10 +1645,13 @@
     "iHeard": "I heard: \"{recognizedText}\"",
     "iHeardNothingDetected": "I heard: (nothing detected)",
     "keepPracticing": "Keep Practicing",
+    "levelNotYet": "Keep practicing! Say each sound and word clearly, then try again.",
+    "levelPassed": "Well said! You can move on to the next level.",
     "listenFirst": "Listen First",
     "liveOnDeviceSpeechRecognition": "Live on-device speech recognition — speak clearly in a quiet room for the best score.",
     "microphoneUnavailableCheckMicPermission": "Microphone unavailable. Check mic permission and try again.",
     "noHindiVoiceModelOn": "No Hindi voice model on this device — results may be less accurate.",
+    "practiceComplete": "Practice complete!",
     "pronunciationCoach": "Pronunciation Coach",
     "sayClearly": "Say \"{word}\" clearly",
     "tapTheMicrophoneAndSay": "Tap the microphone and say:",
@@ -2176,6 +2196,10 @@
     "typeOrSayASentence": "Type or say a sentence in English and see it in Hindi — and back again — with the Devanagari, how to say it, and a listen button."
   },
   "vocabCategory": {
+    "levelPerfect": "Perfect! You know every word in this topic!",
+    "levelGreat": "Great job! You know most of these words.",
+    "levelGoodEffort": "Good effort! Look at the cards once more.",
+    "levelKeepTrying": "Keep practicing! Look at the cards and try the quiz again.",
     "allWords": "All {wordsCount} words",
     "chooseATopic": "Choose a Topic",
     "english": "ENGLISH",
@@ -2236,6 +2260,7 @@
     "easy": "EASY",
     "hard": "HARD",
     "hearEverySyllable": "Hear every syllable to unlock the meaning",
+    "levelDone": "Great reading! You went through every word.",
     "meaning": "MEANING:",
     "medium": "MEDIUM",
     "nextWord": "Next Word",
@@ -2246,7 +2271,10 @@
     "syllablesOther": "{n} syllables",
     "tapEachSyllableToHear": "Tap each syllable to hear it",
     "tapToRevealMeaning": "Tap to reveal meaning",
-    "wordReading": "Word Reading"
+    "timeRanOut": "Time ran out before the last word. Try again to beat the clock.",
+    "wordReading": "Word Reading",
+    "wordsComplete": "Words complete!",
+    "wordsRead": "{n} words read"
   },
   "wordSpeedReading": {
     "amazingSpeedReaderYouDominated": "Amazing speed reader! You dominated!",
@@ -2411,9 +2439,18 @@
     "match": "Match {accuracy}%",
     "nextLetter": "Next letter"
   },
+  "terms": {
+    "agreeCheckbox": "I agree to the terms and conditions",
+    "readTerms": "Read the terms and conditions",
+    "title": "Terms and conditions",
+    "body": "These terms and conditions apply to the HindiMitra app, provided by [developer name] (\"we\"). Please read them before you tick the box. Ticking the box means you agree to them. Our privacy policy at [privacy policy web address] explains in more detail what we collect, why, and who receives it.\n\n1. Who can use the app\nA parent or legal guardian creates the account and signs in. The parent must be 18 or older. Children do not have accounts or sign in with their own details. A child uses the app on a device the parent has set up, or after joining with a code the parent creates in the app.\n\n2. Your account and PIN\nKeep your sign-in details and your Parent Hub PIN private. You are responsible for activity on your account. Give accurate contact details.\n\n3. What the app is for\nHindiMitra helps young children learn Hindi through reading, writing and speaking practice. The lessons are for learning. They do not replace a teacher or a parent's guidance.\n\n4. What information we collect\nParents: your name, your email address and/or mobile number, and the sign-in method you use. For the Parent Hub PIN we keep only a fingerprint, never the PIN itself.\nChildren: the first name a parent enters, the age group, an optional grade or class, the avatar chosen for the child, learning progress (including speaking and writing scores), and homework.\nDevice and security: Google Firebase runs our sign-in and cloud services. It uses device identifiers to keep accounts and data secure. A child's device signs in anonymously so that it can receive its family's data. Google Play Integrity checks that the app is genuine.\nSound: when a child practises speaking, your phone's speech service turns the sound into text. On many Android phones this is Google's service, which may receive the sound. The app does not save recordings of a child's voice.\nHandwriting: letters written on the screen are recognised on the phone, using a model downloaded once from Google ML Kit. Handwriting is not sent to us.\nReminders: daily and streak reminders are shown by your phone and are not sent anywhere.\n\n5. How we use your information\nWe use it only to run the app: to sign you in, to save progress and reports, to back up your data to your account, and to show progress to you. We do not sell your information. We do not show advertisements, and we do not use analytics, advertising or tracking services. Anything you share yourself, such as a progress report sent by email or message, leaves the app only when you choose to share it.\n\n6. Where the data is stored\nYour data is stored with Google Firebase in [Google Cloud region]. Google processes it for us, only to run the app. Information sent between the app and our servers is encrypted.\n\n7. Children and families\nThe app is made for young children, and a parent uses it with them. We do not collect a child's location, photos or contacts. We do not show advertisements to children, and we do not track children across other apps or websites. We follow the children's privacy laws that apply to us, including the US Children's Online Privacy Protection Act (COPPA) and India's Digital Personal Data Protection Act, 2023. By creating an account and adding a child, you consent to us handling the child's information as this document describes. You can see and change a child's information in Parent Hub.\n\n8. Deleting your account\nYou can delete your account in Parent Hub settings: tap \"Delete account and data\". For your safety, you may be asked to sign in again first. Deleting removes your parent details, every child profile linked only to your account, the children's progress and homework, the cloud backup and the sign-in. It also clears the app's data from this phone. A child who is also linked to another parent stays with that parent. Deletion cannot be undone.\nYou can also ask for deletion without opening the app, at [web address of the deletion request page]. Use the email address or mobile number you signed in with, so that we can find your account.\nWhen your account is deleted, we delete its data from our cloud systems. Copies in our backup systems are removed within [number] days. We keep nothing after that, except what the law requires us to keep: [describe it, or write none]. We keep your data for as long as your account exists.\n\n9. Free and paid features\n[Developer to fill in before release: say whether HindiMitra is free, or describe any paid plans. Paid plans must be bought through Google Play, and the Google Play refund and cancellation rules must be explained here.]\n\n10. Fair use\nUse the app for your family's own learning. Do not copy, resell or reverse engineer the app, and do not try to get around its sign-in or security.\n\n11. Changes\nWe may update the app, its lessons and these terms. If these terms change, you will be asked to read and agree to the new terms before you can use the app again. We will tell you about important changes in the app.\n\n12. Availability and responsibility\nThe app is provided as it is. We do not promise that it will always be available or free of errors. To the extent the law allows, we are not responsible for loss caused by using the app. Nothing in these terms limits a responsibility that the law does not allow us to limit.\n\n13. Law and contact\nThese terms are governed by the law of [country or state]. For questions about these terms, your data, or deleting your account, contact support@hindimitra.app.\n\nThese terms apply from [date].",
+    "close": "Close",
+    "updatedTitle": "Our terms have changed",
+    "updatedIntro": "Please read the updated terms and conditions, then tick the box to carry on."
+  },
   "privacy": {
     "title": "Privacy notice",
-    "body": "HindiMitra keeps what a parent sets up in the parent's cloud backup: the parent's name and contact details, a fingerprint of the parent PIN (not the PIN itself), and for each child their name, progress and homework. A child's device does not need an account: it joins with a code a parent creates. Only parents sign in. The app uses no advertising or analytics services. You can delete the account and its cloud data from Parent Hub settings; that also clears this device.",
+    "body": "HindiMitra keeps what a parent sets up in the parent's cloud backup: the parent's name and contact details, a fingerprint of the Parent Hub PIN (never the PIN itself), and for each child their first name, age group, grade if entered, avatar, learning progress and homework. Google Firebase stores this data for us. Only parents sign in. A child's device does not need an account: it joins with a code a parent creates, and it signs in anonymously to receive its family's data.\n\nSpeaking practice is turned into text by your phone's speech service, which on many Android phones is Google's and may receive the sound. The app does not save recordings. Handwriting is recognised on the phone and is not sent to us. Google Play Integrity checks that the app is genuine. Information sent between the app and our servers is encrypted.\n\nThe app uses no advertising or analytics services, and we do not sell your information. You can delete the account and its cloud data from Parent Hub settings, under \"Delete account and data\"; that also clears this device. You can also ask for deletion on the web: the address is in the full privacy policy. We keep your data for as long as your account exists. Backup copies are removed within [number] days.\n\nQuestions about your data: support@hindimitra.app",
     "close": "Close",
     "fullPolicy": "Full policy"
   }

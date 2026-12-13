@@ -9,6 +9,7 @@ import '../../theme/palette.dart';
 import '../../widgets/common.dart';
 import '../../widgets/quiz_common.dart';
 import '../../util/num_ext.dart';
+import '../../routes.dart';
 import '../../l10n.dart';
 
 /// FillBlankScreen.tsx — pick the word that completes the sentence.
@@ -67,6 +68,7 @@ class _FillBlankScreenState extends State<FillBlankScreen> {
     final accents = [Palette.light.purple, Palette.light.green, Palette.light.sky, Palette.light.pink];
     if (results != null) {
       final r = results!;
+      final next = nextLevelAction(context, widget.params);
       return ScreenScaffold(child: Column(children: [
         HeaderBar(title: t('fillBlank.results'), onBack: () => Navigator.of(context).maybePop()),
         Expanded(child: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(Sp.md), child: Container(
@@ -83,6 +85,11 @@ class _FillBlankScreenState extends State<FillBlankScreen> {
               for (int i = 0; i < 5; i++) Padding(padding: const EdgeInsets.symmetric(horizontal: Sp.xs + 4),
                   child: Icon(i < r.stars ? Icons.star : Icons.star_border, size: 40, color: AppColors.starGold)),
             ])),
+            if (next != null) ...[
+              ConstrainedBox(constraints: const BoxConstraints(maxWidth: 320), child: SizedBox(width: double.infinity,
+                  child: ResultButton(label: t('common.nextLevel'), icon: Icons.arrow_forward, filled: true, onTap: next))),
+              const SizedBox(height: Sp.md),
+            ],
             GestureDetector(
               onTap: _playAgain,
               child: Container(

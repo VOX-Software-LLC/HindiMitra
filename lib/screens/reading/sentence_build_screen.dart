@@ -8,6 +8,7 @@ import '../../widgets/common.dart';
 import '../../widgets/progress_bar.dart';
 import '../../widgets/quiz_common.dart';
 import '../../util/num_ext.dart';
+import '../../routes.dart';
 import '../../l10n.dart';
 
 class _Sentence {
@@ -87,7 +88,7 @@ class _SentenceBuildScreenState extends State<SentenceBuildScreen> {
           emoji: good ? '🎉' : '💪', title: t('sentenceBuild.sentencesComplete'), scoreText: t('common.correct', {'score': score, 'total': total}),
           message: score >= total - 1 ? t('sentenceBuild.outstandingYouCanBuildHindi')
               : good ? t('sentenceBuild.greatWorkKeepPracticing') : t('sentenceBuild.goodEffortReviewAndTry'),
-          onRetry: _restart, onDone: () => Navigator.of(context).maybePop(),
+          onRetry: _restart, onDone: () => Navigator.of(context).maybePop(), onNext: nextLevelAction(context, widget.params),
         ),
         Positioned.fill(child: Confetti(visible: confetti, onComplete: () => setState(() => confetti = false))),
       ]));

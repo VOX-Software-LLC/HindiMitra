@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../routes.dart';
 import '../../services/speech_service.dart';
 import '../../store/app_store.dart';
 import '../../theme/app_theme.dart';
@@ -48,6 +49,9 @@ const _quiz = <_Q>[
 const _stageTitles = ['matraQuiz.easyMatras', 'matraQuiz.longWordsTrickyMatras', 'matraQuiz.findTheMatra'];
 const _stagePrompts = ['matraQuiz.whichMatraIsThis', 'matraQuiz.whichMatraIsMissing', 'matraQuiz.tapTheOneWithAMatra'];
 
+/// Level 3 gives this many seconds for each question.
+const _secondsPerQuestion = 10;
+
 class MatraQuizScreen extends StatefulWidget {
   final Map<String, dynamic> params;
   const MatraQuizScreen({super.key, this.params = const {}});
@@ -56,18 +60,61 @@ class MatraQuizScreen extends StatefulWidget {
 }
 
 class _MatraQuizScreenState extends State<MatraQuizScreen> with SingleTickerProviderStateMixin {
-  int current = 0, score = 0;
-  bool answered = false, showResults = false;
+  /// The stage this level plays. Only its own questions are asked, so each
+  /// level is a different set of five.
+  late final int stage = (widget.params['stage'] as int?) ?? 1;
+  late final List<_Q> questions = [for (final q in _quiz) if (q.stage == stage) q];
+  /// What is new on each level: level 1 keeps the sound hint; level 2 gives no
+  /// sound until the answer is in; level 3 has a clock on every question.
+  bool get _soundHint => stage != 2;
+  bool get _timed => stage == 3;
+
+  int current = 0, score = 0, secondsLeft = _secondsPerQuestion;
+  bool answered = false, showResults = false, timedOut = false;
   Map<int, String> states = {};
   late final AnimationController shake = AnimationController(vsync: this, duration: const Duration(milliseconds: 300));
-  Timer? _t;
+  Timer? _t, _clock;
 
   @override
-  void dispose() { _t?.cancel(); shake.dispose(); super.dispose(); }
+  void initState() {
+    super.initState();
+    _startClock();
+  }
+
+  @override
+  void dispose() { _t?.cancel(); _clock?.cancel(); shake.dispose(); super.dispose(); }
+
+  /// Starts the countdown for the current question (level 3 only).
+  void _startClock() {
+    _clock?.cancel();
+    secondsLeft = _secondsPerQuestion;
+    if (!_timed) return;
+    _clock = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted || answered) { _clock?.cancel(); return; }
+      if (secondsLeft <= 1) {
+        _clock?.cancel();
+        setState(() => secondsLeft = 0);
+        _timeUp();
+        return;
+      }
+      setState(() => secondsLeft--);
+    });
+  }
+
+  /// The clock ran out: the answer is shown and the question counts as missed.
+  Future<void> _timeUp() async {
+    if (answered) return;
+    final q = questions[current];
+    setState(() { answered = true; timedOut = true; states = {q.answer: 'correct'}; });
+    shake.forward(from: 0);
+    await speakHindi(q.say);
+    _t = Timer(const Duration(milliseconds: 1500), _next);
+  }
 
   Future<void> _select(int index) async {
     if (answered) return;
-    final q = _quiz[current];
+    final q = questions[current];
+    _clock?.cancel();
     setState(() => answered = true);
     final ok = index == q.answer;
     if (ok) {
@@ -84,10 +131,12 @@ class _MatraQuizScreenState extends State<MatraQuizScreen> with SingleTickerProv
 
   void _next() {
     if (!mounted) return;
-    setState(() { states = {}; answered = false; });
-    if (current + 1 < _quiz.length) {
+    setState(() { states = {}; answered = false; timedOut = false; });
+    if (current + 1 < questions.length) {
       setState(() => current++);
+      _startClock();
     } else {
+      _clock?.cancel();
       setState(() => showResults = true);
       final aId = widget.params['activityId'], lvl = widget.params['levelNumber'];
       if (stars > 0 && aId is String && lvl is int) context.read<AppStore>().completeActivityLevel(aId, lvl);
@@ -95,7 +144,7 @@ class _MatraQuizScreenState extends State<MatraQuizScreen> with SingleTickerProv
   }
 
   int get stars {
-    final p = score / _quiz.length * 100;
+    final p = score / questions.length * 100;
     return p >= 90 ? 3 : p >= 70 ? 2 : p >= 50 ? 1 : 0;
   }
 
@@ -113,7 +162,8 @@ class _MatraQuizScreenState extends State<MatraQuizScreen> with SingleTickerProv
   }
 
   Widget _results() {
-    final pct = (score / _quiz.length * 100).round();
+    final pct = (score / questions.length * 100).round();
+    final next = nextLevelAction(context, widget.params);
     return Column(children: [
       HeaderBar(title: t('matraQuiz.matraQuizResults'), onBack: _back),
       Expanded(child: Center(child: SingleChildScrollView(
@@ -128,7 +178,7 @@ class _MatraQuizScreenState extends State<MatraQuizScreen> with SingleTickerProv
             ]),
             const SizedBox(height: Sp.lg),
             Text('$score', style: Fonts.display(64, color: AppColors.primary)),
-            Text(t('matraQuiz.outOf', {'quizCount': _quiz.length}), style: Fonts.body(16, w: FontWeight.w600, color: AppColors.textSecondary)),
+            Text(t('matraQuiz.outOf', {'quizCount': questions.length}), style: Fonts.body(16, w: FontWeight.w600, color: AppColors.textSecondary)),
             const SizedBox(height: Sp.lg),
             ClipRRect(borderRadius: BorderRadius.circular(9999), child: Container(
                 height: 14, color: AppColors.border, alignment: Alignment.centerLeft,
@@ -141,9 +191,16 @@ class _MatraQuizScreenState extends State<MatraQuizScreen> with SingleTickerProv
                 : pct >= 50 ? t('matraQuiz.goodEffortMorePracticeNeeded') : t('matraQuiz.keepLearningTryAgainSoon'),
                 textAlign: TextAlign.center, style: Fonts.body(16, w: FontWeight.w500, color: AppColors.textSecondary)),
             const SizedBox(height: Sp.xl),
-            _bigBtn(t('common.playAgain'), Icons.refresh, true, () => setState(() {
-              current = 0; score = 0; answered = false; showResults = false; states = {};
-            })),
+            if (next != null) ...[
+              _bigBtn(t('common.nextLevel'), Icons.arrow_forward, true, next),
+              const SizedBox(height: Sp.md),
+            ],
+            _bigBtn(t('common.playAgain'), Icons.refresh, next == null, () {
+              setState(() {
+                current = 0; score = 0; answered = false; showResults = false; states = {}; timedOut = false;
+              });
+              _startClock();
+            }),
             const SizedBox(height: Sp.md),
             _bigBtn(t('common.backToMenu'), null, false, _back),
           ]),
@@ -167,9 +224,31 @@ class _MatraQuizScreenState extends State<MatraQuizScreen> with SingleTickerProv
         ),
       );
 
+  /// What is new on this level, in one line.
+  Widget _ruleChip() => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),
+        decoration: BoxDecoration(color: AppColors.primary.withOpacity(0.1), borderRadius: BorderRadius.circular(Rad.lg)),
+        child: Text(
+            _timed ? t('matraQuiz.ruleClock', {'seconds': _secondsPerQuestion})
+                : _soundHint ? t('matraQuiz.ruleSoundHint') : t('matraQuiz.ruleNoSoundHint'),
+            textAlign: TextAlign.center,
+            style: Fonts.body(14, w: FontWeight.w700, color: AppColors.primary)),
+      );
+
+  /// Seconds left on this question (level 3); turns red in the last three.
+  Widget _clockChip() {
+    final c = secondsLeft <= 3 ? Palette.light.pink : AppColors.primary;
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      Icon(Icons.timer_outlined, size: 18, color: c),
+      const SizedBox(width: 4),
+      Text(t('matraQuiz.timeLeft', {'seconds': secondsLeft}), style: Fonts.body(16, w: FontWeight.w800, color: c)),
+    ]);
+  }
+
   Widget _quizBody() {
-    final q = _quiz[current];
-    final progress = (current + 1) / _quiz.length;
+    final q = questions[current];
+    final progress = (current + 1) / questions.length;
     return Column(children: [
       HeaderBar(title: t('matraQuiz.matraQuiz'), onBack: _back),
       Expanded(child: Center(child: SingleChildScrollView(
@@ -179,7 +258,13 @@ class _MatraQuizScreenState extends State<MatraQuizScreen> with SingleTickerProv
               height: 12, color: AppColors.border, alignment: Alignment.centerLeft,
               child: FractionallySizedBox(widthFactor: progress, child: Container(color: AppColors.success)))),
           const SizedBox(height: Sp.sm),
-          Text('${current + 1} / ${_quiz.length}', style: Fonts.body(16, w: FontWeight.w700, color: AppColors.textSecondary)),
+          Row(children: [
+            Text('${current + 1} / ${questions.length}', style: Fonts.body(16, w: FontWeight.w700, color: AppColors.textSecondary)),
+            const Spacer(),
+            if (_timed) _clockChip(),
+          ]),
+          const SizedBox(height: Sp.sm),
+          _ruleChip(),
           const SizedBox(height: Sp.xl),
           Text(t(_stageTitles[q.stage - 1]).toUpperCase(), style: Fonts.body(12, w: FontWeight.w800, color: AppColors.textSecondary).copyWith(letterSpacing: 1)),
           const SizedBox(height: Sp.sm),
@@ -189,13 +274,15 @@ class _MatraQuizScreenState extends State<MatraQuizScreen> with SingleTickerProv
                 boxShadow: softShadow(AppColors.primary)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Text(q.card!, style: Fonts.hindi(56, color: AppColors.textOnPrimary)),
-              const SizedBox(width: Sp.lg),
-              GestureDetector(
-                onTap: () => speakHindi(q.say),
-                child: Container(padding: const EdgeInsets.all(Sp.md),
-                    decoration: BoxDecoration(color: AppColors.surface, shape: BoxShape.circle),
-                    child: Icon(Icons.volume_up, size: 24, color: AppColors.primary)),
-              ),
+              if (_soundHint) ...[
+                const SizedBox(width: Sp.lg),
+                GestureDetector(
+                  onTap: () => speakHindi(q.say),
+                  child: Container(padding: const EdgeInsets.all(Sp.md),
+                      decoration: BoxDecoration(color: AppColors.surface, shape: BoxShape.circle),
+                      child: Icon(Icons.volume_up, size: 24, color: AppColors.primary)),
+                ),
+              ],
             ]),
           ),
           if (q.consonant != null) ...[
@@ -220,7 +307,8 @@ class _MatraQuizScreenState extends State<MatraQuizScreen> with SingleTickerProv
             ]),
           ),
           if (answered) Padding(padding: const EdgeInsets.only(top: Sp.lg), child: Text(
-              states.values.contains('incorrect') ? t('matraQuiz.notQuiteRightTryAgain') : t('matraQuiz.correctWellDone'),
+              timedOut ? t('matraQuiz.timesUp')
+                  : states.values.contains('incorrect') ? t('matraQuiz.notQuiteRightTryAgain') : t('matraQuiz.correctWellDone'),
               style: Fonts.body(16, w: FontWeight.w800))),
         ])),
       ))),

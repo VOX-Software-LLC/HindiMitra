@@ -160,8 +160,10 @@ class SimpleResult extends StatelessWidget {
   /// Button labels; default to "Try Again" / "Done" in the app language.
   final String? retryLabel, doneLabel;
   final VoidCallback onRetry, onDone;
+  /// Optional Next level button above the others (null: no next level).
+  final VoidCallback? onNext;
   const SimpleResult({super.key, required this.emoji, required this.title, required this.scoreText, required this.message,
-      required this.onRetry, required this.onDone, this.retryLabel, this.doneLabel});
+      required this.onRetry, required this.onDone, this.retryLabel, this.doneLabel, this.onNext});
   @override
   Widget build(BuildContext context) => Center(child: SingleChildScrollView(
         padding: const EdgeInsets.all(Sp.xl),
@@ -173,6 +175,11 @@ class SimpleResult extends StatelessWidget {
           Padding(padding: const EdgeInsets.only(top: Sp.md), child: Text(scoreText, style: Fonts.display(24, color: AppColors.primary))),
           Padding(padding: const EdgeInsets.only(top: Sp.sm, bottom: Sp.xl),
               child: Text(message, textAlign: TextAlign.center, style: Fonts.body(16, color: AppColors.textSecondary))),
+          if (onNext != null) ...[
+            ConstrainedBox(constraints: const BoxConstraints(maxWidth: 480), child: SizedBox(width: double.infinity,
+                child: ResultButton(label: t('common.nextLevel'), icon: Icons.arrow_forward, filled: true, onTap: onNext))),
+            const SizedBox(height: Sp.md),
+          ],
           ConstrainedBox(constraints: const BoxConstraints(maxWidth: 480), child: Row(children: [
             Expanded(child: GestureDetector(
               onTap: onRetry,
@@ -246,8 +253,10 @@ class PlainQuizResult extends StatelessWidget {
   /// Defaults to "Quiz Complete!" in the app language.
   final String? title;
   final VoidCallback onRetry, onDone;
+  /// Optional Next level button above the others (null: no next level).
+  final VoidCallback? onNext;
   const PlainQuizResult({super.key, required this.emoji, this.title, required this.stars,
-      required this.scoreText, required this.message, required this.onRetry, required this.onDone});
+      required this.scoreText, required this.message, required this.onRetry, required this.onDone, this.onNext});
   @override
   Widget build(BuildContext context) => Center(child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: Sp.lg),
@@ -262,6 +271,11 @@ class PlainQuizResult extends StatelessWidget {
           Padding(padding: const EdgeInsets.only(bottom: Sp.lg),
               child: Text(message, textAlign: TextAlign.center, style: Fonts.body(16, color: AppColors.textSecondary, height: 24 / 16))),
           const SizedBox(height: Sp.lg),
+          if (onNext != null) ...[
+            ConstrainedBox(constraints: const BoxConstraints(maxWidth: 320), child: SizedBox(width: double.infinity,
+                child: ResultButton(label: t('common.nextLevel'), icon: Icons.arrow_forward, filled: true, onTap: onNext))),
+            const SizedBox(height: Sp.md),
+          ],
           Row(mainAxisSize: MainAxisSize.min, children: [
             Flexible(child: GestureDetector(
               onTap: onRetry,
@@ -297,6 +311,21 @@ class PlainScore extends StatelessWidget {
         const Icon(Icons.check_circle, size: 14, color: AppColors.success), const SizedBox(width: Sp.xs),
         Text('$score', style: Fonts.body(14, w: FontWeight.w700, color: AppColors.success)),
       ]);
+}
+
+/// Seconds left in a timed level, shown in the header: red in the last ten seconds.
+class LevelCountdown extends StatelessWidget {
+  final int seconds;
+  const LevelCountdown(this.seconds, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    final low = seconds <= 10;
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      Icon(Icons.timer_rounded, size: 16, color: low ? AppColors.error : AppColors.success),
+      const SizedBox(width: 2),
+      Text('${seconds}s', style: Fonts.body(14, w: FontWeight.w800, color: low ? AppColors.error : AppColors.textPrimary)),
+    ]);
+  }
 }
 
 /// Streak chip with a gold left accent (pairs quiz).

@@ -10,6 +10,7 @@ import '../../theme/palette.dart';
 import '../../widgets/common.dart';
 import '../../widgets/quiz_common.dart';
 import '../../util/num_ext.dart';
+import '../../routes.dart';
 import '../../l10n.dart';
 
 /// PictureMatchScreen.tsx — match a Hindi word to its emoji.
@@ -125,6 +126,7 @@ class _PictureMatchScreenState extends State<PictureMatchScreen> with SingleTick
 
   Widget _results() {
     final s = stars;
+    final next = nextLevelAction(context, widget.params);
     return ScreenScaffold(child: Center(child: SingleChildScrollView(
       padding: const EdgeInsets.all(Sp.xl),
       child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 480), child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -147,6 +149,11 @@ class _PictureMatchScreenState extends State<PictureMatchScreen> with SingleTick
           for (int i = 0; i < 3; i++) Padding(padding: const EdgeInsets.symmetric(horizontal: Sp.sm),
               child: Icon(i < s ? Icons.star : Icons.star_border, size: 52, color: i < s ? AppColors.starGold : AppColors.border)),
         ])),
+        if (next != null) ...[
+          ConstrainedBox(constraints: const BoxConstraints(maxWidth: 320), child: SizedBox(width: double.infinity,
+              child: ResultButton(label: t('common.nextLevel'), icon: Icons.arrow_forward, filled: true, onTap: next))),
+          const SizedBox(height: Sp.md),
+        ],
         GestureDetector(
           onTap: _playAgain,
           child: Container(

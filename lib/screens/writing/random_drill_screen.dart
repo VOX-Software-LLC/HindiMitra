@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../routes.dart';
 import '../../data/models.dart';
 import '../../services/feedback.dart';
 import '../../services/speech_service.dart';
@@ -53,7 +54,7 @@ class _RandomDrillScreenState extends State<RandomDrillScreen> {
   void _submit() {
     if (draw.isEmpty || queue.isEmpty) return;
     final id = queue[min(idx, queue.length - 1)];
-    final r = evaluateStrokes(draw.strokes, id, size);
+    final r = evaluateFinal(draw.strokes, id, size);
     final best = r.stars >= 2 ? null : findBestMatchingLetter(draw.strokes, size);
     setState(() {
       result = r; evaluated = true; accSum += r.accuracy;
@@ -107,7 +108,7 @@ class _RandomDrillScreenState extends State<RandomDrillScreen> {
           stats: [('$correctCount/${queue.length}', t('common.correct3')), ('${accuracy.round()}%', t('randomDrill.passed')), ('$avg%', t('randomDrill.avgMatch'))],
           message: accuracy >= 80 ? t('randomDrill.excellentWorkYouMasteredThis')
               : accuracy >= 60 ? t('randomDrill.greatEffortKeepPracticing') : t('randomDrill.goodTryPracticeMakesPerfect'),
-          retryLabel: t('randomDrill.drillAgain'), onRetry: _retry, onDone: () => Navigator.of(context).maybePop(),
+          retryLabel: t('randomDrill.drillAgain'), onRetry: _retry, onDone: () => Navigator.of(context).maybePop(), onNext: nextLevelAction(context, widget.params),
         )),
       ]));
     }
