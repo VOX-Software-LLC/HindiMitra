@@ -57,14 +57,14 @@ Developed by **Vox Software LLC** · Made in India 🇮🇳
 
 ## What has been built so far
 
-A summary of every stage of the project, oldest first (dates are commit dates, 2026).
+A summary of every stage of the project, oldest first.
 
-### 1. First version — 23 Oct
+### 1. First version
 
 - Flutter port of *Hindi Sikho*: five tabs (Home · Learn · Practice · Test · Upcoming), all writing and reading
   activities, rewards, badges, leaderboard, settings with nine themes, all original JSON content and audio clips.
 
-### 2. Intro, profile menu, better grading, vocabulary, read-along — 4 Nov ([PR #1](https://github.com/VOX-Software-LLC/HindiMitra/pull/1))
+### 2. Intro, profile menu, better grading, vocabulary, read-along ([PR #1](https://github.com/VOX-Software-LLC/HindiMitra/pull/1))
 
 - **Intro screen** with the tricolour, Ashoka Chakra, "Made in India" and the developer credit.
 - **Profile drop-down** on Home (score, profile, rewards, leaderboard, switch learner, parent zone, settings,
@@ -78,16 +78,16 @@ A summary of every stage of the project, oldest first (dates are commit dates, 2
 - **Story reading:** natural speed scale (default Slow, remembered) and a read-along player with word-by-word
   highlighting, repeat and hide-English.
 
-### 3. Sync with the released APK — 29 Nov
+### 3. Sync with the released APK
 
-- Source matched exactly to the `HindiMitra.apk` build of 29 Nov.
+- Source matched exactly to the released `HindiMitra.apk` build.
 - **English / Hindi UI strings** in `assets/i18n/` with a loader (`lib/l10n.dart`).
 - **On-device letter-shape model** (TensorFlow Lite) with its training tools in `tool/shape_model/`.
 - Letter example cards and a voice speed picker.
 - Updates across learn, reading, writing, Parent Hub and account screens.
 - New tests: listening layout, rough pad, shape model, strings.
 
-### 4. Firebase backend — 1 Dec ([PR #2](https://github.com/VOX-Software-LLC/HindiMitra/pull/2))
+### 4. Firebase backend ([PR #2](https://github.com/VOX-Software-LLC/HindiMitra/pull/2))
 
 - Connected to Firebase project **`hindimitra-4c8f2`**: `firebase_options.dart`, `google-services.json`,
   Google Services Gradle plugin, `.firebaserc`; Firestore rules and indexes deployed.
@@ -97,7 +97,7 @@ A summary of every stage of the project, oldest first (dates are commit dates, 2
 - More Parent Hub labels translated; Hindi strings added.
 - `kotlin.incremental=false` fixes the Android build when the project and Flutter SDK are on different drives.
 
-### 5. Parent account with email + phone, full automatic backup — 1 Dec ([PR #3](https://github.com/VOX-Software-LLC/HindiMitra/pull/3))
+### 5. Parent account with email + phone, full automatic backup ([PR #3](https://github.com/VOX-Software-LLC/HindiMitra/pull/3))
 
 - **Sign-in gate after the intro** (`lib/screens/accounts/account_gate.dart`): create an account with email and
   password, or sign in by email, mobile (SMS) or Google; then **verify a mobile number by SMS**, linked to the
@@ -112,7 +112,7 @@ A summary of every stage of the project, oldest first (dates are commit dates, 2
 - Firestore rules: backup documents are readable/writable only by the account owner, with a phone number or an email.
 - Auth emulator moved to port 9199 (9099 sits in a Windows reserved port range).
 
-### 6. Documentation — 2 Dec
+### 6. Documentation
 
 - This README rewritten to describe the whole project as it stands.
 - `android/.kotlin/` (Kotlin build cache) added to `.gitignore`.
