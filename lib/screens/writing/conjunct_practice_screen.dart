@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../routes.dart';
 import '../../services/feedback.dart';
 import '../../services/speech_service.dart';
 import '../../services/stroke_evaluator.dart';
@@ -80,7 +81,7 @@ class _ConjunctPracticeScreenState extends State<ConjunctPracticeScreen> {
   void _submit() {
     if (draw.isEmpty) return;
     final c = _conjuncts[idx.clampI(0, _conjuncts.length - 1)];
-    final r = evaluateAgainst(draw.strokes, _conjunctStrokes(c), size);
+    final r = evaluateFinalAgainst(draw.strokes, _conjunctStrokes(c), size);
     final stars = r.stars;
     setState(() {
       earned = stars; evaluated = true; result = r;
@@ -268,7 +269,7 @@ class _ConjunctPracticeScreenState extends State<ConjunctPracticeScreen> {
         title: t('conjunctPractice.allConjunctsPracticed'), stars: st,
         stats: [('$correct/${_conjuncts.length}', t('conjunctPractice.completed')), ('${accuracy.round()}%', t('common.accuracy'))],
         message: t('conjunctPractice.conjunctConsonantsAreChallengingGreat'),
-        retryLabel: t('conjunctPractice.practiceAgain'), onRetry: _retry, onDone: () => Navigator.of(context).maybePop(),
+        retryLabel: t('conjunctPractice.practiceAgain'), onRetry: _retry, onDone: () => Navigator.of(context).maybePop(), onNext: nextLevelAction(context, widget.params),
       )),
     ]);
   }

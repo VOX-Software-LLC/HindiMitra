@@ -17,7 +17,6 @@ import 'hub_widgets.dart';
 import 'parent_shell.dart';
 import '../../l10n.dart';
 
-const _ages = [('kid-4-6', '4–6'), ('kid-7-10', '7–10'), ('teen', '11–16'), ('adult', '17+')];
 const _avatars = ['🦁', '🐯', '🐼', '🐨', '🐵', '🦊', '🐰', '🐸', '🦄', '🐙', '🦋', '🐢', '🚀', '⚽', '🌸', '⭐'];
 
 /// "Age 7" from the date of birth, else the age group ("Age 7–10").
@@ -29,7 +28,7 @@ String? ageLabel(ChildInsights i) {
     if (now.month < dob.month || (now.month == dob.month && now.day < dob.day)) y--;
     return t('childrenTab.age', {'y': y});
   }
-  final g = _ages.where((a) => a.$1 == i.v.ageGroup).firstOrNull;
+  final g = kAgeGroups.where((a) => a.$1 == i.v.ageGroup).firstOrNull;
   return g == null ? null : t('childrenTab.age2', {'value': g.$2});
 }
 
@@ -341,7 +340,7 @@ Future<void> showChildEditor(BuildContext context, {StudentAccount? child}) {
             AccountField(controller: grade, label: t('childrenTab.classOptional'), hint: t('childrenTab.eGClass2'), maxLength: 20),
             fieldLabel(t('childrenTab.age3')),
             Wrap(spacing: Sp.xs, runSpacing: Sp.xs, children: [
-              for (final a in _ages) HubChip(a.$2, selected: age == a.$1, onTap: () => set(() => age = a.$1)),
+              for (final a in kAgeGroups) HubChip(a.$2, selected: age == a.$1, onTap: () => set(() => age = a.$1)),
             ]),
             fieldLabel(t('childrenTab.avatar')),
             Wrap(spacing: 6, runSpacing: 6, children: [

@@ -285,7 +285,6 @@ Future<ParentAccount?> addAnotherParent(BuildContext context, {ParentAccount? ap
 Future<StudentAccount?> showAddLearnerDialog(BuildContext context, {String? parentId}) {
   final name = TextEditingController();
   String age = 'kid-7-10';
-  const ages = [('kid-4-6', '4–6'), ('kid-7-10', '7–10'), ('teen', '11–16'), ('adult', '17+')];
   return showDialog<StudentAccount>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, set) => AlertDialog(
     backgroundColor: AppColors.surface,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Rad.xl)),
@@ -295,7 +294,7 @@ Future<StudentAccount?> showAddLearnerDialog(BuildContext context, {String? pare
       Text(t('accountWidgets.age'), style: Fonts.body(13, w: FontWeight.w700, color: AppColors.textSecondary)),
       const SizedBox(height: Sp.xs),
       Wrap(spacing: Sp.xs, runSpacing: Sp.xs, children: [
-        for (final a in ages) ChoiceChip(label: Text(a.$2), selected: age == a.$1, onSelected: (_) => set(() => age = a.$1)),
+        for (final a in kAgeGroups) ChoiceChip(label: Text(a.$2), selected: age == a.$1, onSelected: (_) => set(() => age = a.$1)),
       ]),
       const SizedBox(height: Sp.sm),
       Text(t('accountWidgets.aStudentIdIsCreated'),

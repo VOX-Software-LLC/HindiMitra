@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../routes.dart';
 import '../../data/models.dart';
 import '../../services/feedback.dart';
 import '../../services/stroke_evaluator.dart';
@@ -72,7 +73,7 @@ class _SpeedChallengeScreenState extends State<SpeedChallengeScreen> {
   Future<void> _submit() async {
     if (draw.isEmpty || queue.isEmpty || !active) return;
     final id = queue[min(idx, queue.length - 1)];
-    final result = await gradeWriting(draw.strokes, id, size);
+    final result = await gradeWriting(draw.strokes, id, size, finalOnly: true);
     if (!mounted) return;
     final ok = result.stars >= 2;
     setState(() { total++; if (ok) correct++; flash = ok; });
@@ -185,7 +186,7 @@ class _SpeedChallengeScreenState extends State<SpeedChallengeScreen> {
         title: t('speedChallenge.challengeComplete'), stars: earned,
         stats: [('$correct/$total', t('common.correct3')), ('${total > 0 ? (correct / total * 100).round() : 0}%', t('common.accuracy')),
             ('${_duration - timeRemaining}s', t('speedChallenge.time'))],
-        onRetry: _retry, onDone: () => Navigator.of(context).maybePop(),
+        onRetry: _retry, onDone: () => Navigator.of(context).maybePop(), onNext: nextLevelAction(context, widget.params),
       );
 
   Widget _challenge(HindiLetter? letter) => Center(child: SingleChildScrollView(

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../data/models.dart';
 import '../../data/reading_data.dart';
 import '../../services/feedback.dart';
 import '../../services/speech_service.dart';
@@ -10,6 +11,7 @@ import '../../theme/palette.dart';
 import '../../widgets/common.dart';
 import '../../widgets/progress_bar.dart';
 import '../../widgets/quiz_common.dart';
+import '../../routes.dart';
 import '../../l10n.dart';
 
 const _fg = Color(0xFFFEFCF4); // purpleForeground / greenForeground (light)
@@ -25,6 +27,8 @@ class DialogueReadingScreen extends StatefulWidget {
 class _DialogueReadingScreenState extends State<DialogueReadingScreen> {
   int current = 0;
   bool quiz = false;
+  bool levelDone = false;
+  int levelScore = 0;
   int qIndex = 0, score = 0;
   int? selectedAnswer;
   String? playingLine;
@@ -68,7 +72,7 @@ class _DialogueReadingScreenState extends State<DialogueReadingScreen> {
         } else {
           final aId = widget.params['activityId'], lvl = widget.params['levelNumber'];
           if (finalScore * 2 >= questions.length && aId is String && lvl is int) context.read<AppStore>().completeActivityLevel(aId, lvl);
-          Navigator.of(context).maybePop();
+          setState(() { levelScore = finalScore; levelDone = true; });
         }
       }
     });
@@ -95,7 +99,22 @@ class _DialogueReadingScreenState extends State<DialogueReadingScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => quiz ? _quiz() : _dialogue();
+  Widget build(BuildContext context) => levelDone ? _levelResult() : quiz ? _quiz() : _dialogue();
+
+  /// The level's result, shown once the last dialogue's quiz is answered.
+  Widget _levelResult() {
+    final next = nextLevelAction(context, widget.params);
+    final stars = AppData.quizStars(levelScore, questions.length);
+    return ScreenScaffold(child: PlainQuizResult(
+      emoji: stars >= 2 ? '🎉' : '💪', stars: stars,
+      scoreText: t('common.correct', {'score': levelScore, 'total': questions.length}),
+      message: stars == 3 ? t('dialogueReading.levelPerfect') : stars == 2 ? t('dialogueReading.levelGreat')
+          : stars == 1 ? t('dialogueReading.levelGoodEffort') : t('dialogueReading.levelKeepTrying'),
+      onRetry: () => setState(() { current = 0; quiz = false; levelDone = false; completed.clear(); _resetQuiz(); }),
+      onDone: () => Navigator.of(context).maybePop(),
+      onNext: next,
+    ));
+  }
 
   Widget _quiz() {
     final q = questions[qIndex] as Map;

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../data/models.dart';
 import '../../data/reading_data.dart';
 import '../../services/feedback.dart';
 import '../../services/speech_service.dart';
@@ -13,6 +14,7 @@ import '../../widgets/progress_bar.dart';
 import '../../widgets/quiz_common.dart';
 import '../../util/num_ext.dart';
 import '../../util/transliterate.dart';
+import '../../routes.dart';
 import '../../l10n.dart';
 
 class _MQ {
@@ -30,7 +32,7 @@ List<_MQ> _generateQuiz(Map category) {
   }).toList();
 }
 
-enum _S { categories, learn, quiz }
+enum _S { categories, learn, quiz, result }
 
 /// VocabCategoryScreen.tsx
 class VocabCategoryScreen extends StatefulWidget {
@@ -84,7 +86,7 @@ class _VocabCategoryScreenState extends State<VocabCategoryScreen> {
         store.addPoints(finalScore * 20);
         final aId = widget.params['activityId'], lvl = widget.params['levelNumber'];
         if (finalScore * 2 >= questions.length && aId is String && lvl is int) store.completeActivityLevel(aId, lvl);
-        setState(() { state = _S.learn; wordIndex = 0; });
+        setState(() => state = _S.result);
       }
     });
   }
@@ -114,6 +116,7 @@ class _VocabCategoryScreenState extends State<VocabCategoryScreen> {
     if (state == _S.categories) return _categories();
     if (state == _S.learn && category != null) return _learn();
     if (state == _S.quiz && category != null && questions.isNotEmpty) return _quiz();
+    if (state == _S.result && category != null) return _quizResult();
     return const SizedBox.shrink();
   }
 
@@ -427,6 +430,20 @@ class _VocabCategoryScreenState extends State<VocabCategoryScreen> {
           child: Icon(icon, size: 20, color: disabled ? AppColors.textMuted : AppColors.primary),
         ),
       );
+
+  /// The quiz's result, shown once the last question is answered.
+  Widget _quizResult() {
+    final stars = AppData.quizStars(quizScore, questions.length);
+    return ScreenScaffold(child: PlainQuizResult(
+      emoji: stars >= 2 ? '🎉' : '💪', stars: stars,
+      scoreText: t('common.correct', {'score': quizScore, 'total': questions.length}),
+      message: stars == 3 ? t('vocabCategory.levelPerfect') : stars == 2 ? t('vocabCategory.levelGreat')
+          : stars == 1 ? t('vocabCategory.levelGoodEffort') : t('vocabCategory.levelKeepTrying'),
+      onRetry: _startQuiz,
+      onDone: () => setState(() { state = _S.learn; wordIndex = 0; }),
+      onNext: nextLevelAction(context, widget.params),
+    ));
+  }
 
   Widget _quiz() {
     final q = questions[quizIndex.clampI(0, questions.length - 1)];

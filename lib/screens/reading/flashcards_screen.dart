@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../data/letter_examples.dart';
 import '../../data/models.dart';
+import '../../routes.dart';
 import '../../services/speech_service.dart';
+import '../../store/app_store.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/palette.dart';
 import '../../widgets/common.dart';
 import '../../widgets/example_card.dart';
+import '../../widgets/quiz_common.dart';
 import '../../widgets/toy_button.dart';
 import '../../l10n.dart';
 
@@ -25,13 +29,24 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
 
   final _pages = PageController();
   int index = 0;
-  bool speaking = false;
+  /// The furthest card reached, one step at a time: a level is passed on its last card.
+  int furthest = 0;
+  bool speaking = false, finished = false;
   late String filter = switch (widget.params['pool']) {
     'vowels' => 'vowel',
     'consonants' => 'consonant',
     'special' => 'special',
     _ => 'all',
   };
+
+  /// The deck this screen opened with: a level is passed only on its own deck.
+  late final String levelFilter = filter;
+
+  /// Opened from the reading menu as a level (the Practice hub has none).
+  bool get inLevel => widget.params['activityId'] is String && widget.params['levelNumber'] is int;
+
+  /// On the last card of the level's own deck, once every card has been reached in order.
+  bool get canFinish => inLevel && filter == levelFilter && index == letters.length - 1 && furthest == letters.length - 1;
 
   List<HindiLetter> get letters {
     final cons = AppData.consonants;
@@ -48,7 +63,7 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
 
   void _setSection(String g) {
     if (g == filter) return;
-    setState(() { filter = g; index = 0; });
+    setState(() { filter = g; index = 0; furthest = 0; });
     _pages.jumpToPage(0);
   }
 
@@ -70,6 +85,20 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
     }
   }
 
+  /// The last card's main button in a level: records the pass and shows the result.
+  void _finish() {
+    final aId = widget.params['activityId'], lvl = widget.params['levelNumber'];
+    if (aId is String && lvl is int) context.read<AppStore>().completeActivityLevel(aId, lvl);
+    setState(() => finished = true);
+  }
+
+  /// Back to the first card of the same deck.
+  void _studyAgain() {
+    setState(() { finished = false; index = 0; furthest = 0; });
+    // The page view is built again, so it is moved to its first card once it is back.
+    WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted && _pages.hasClients) _pages.jumpToPage(0); });
+  }
+
   /// Plays the letter and its example; the Listen button is highlighted while it speaks.
   void _listen(HindiLetter l) {
     speakLetterWithGuide(l.character, l.pronunciation, l.exampleWord);
@@ -79,9 +108,17 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (finished) {
+      return ScreenScaffold(child: PlainQuizResult(
+        emoji: '🃏', title: t('flashcards.deckComplete'), stars: 3,
+        scoreText: t('flashcards.lettersStudied', {'n': letters.length}), message: t('flashcards.levelDone'),
+        onRetry: _studyAgain, onDone: () => Navigator.of(context).maybePop(), onNext: nextLevelAction(context, widget.params),
+      ));
+    }
     final ls = letters;
     final letter = ls[index.clamp(0, ls.length - 1)];
     final last = index >= ls.length - 1;
+    final finish = canFinish;
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SafeArea(bottom: false, child: Column(children: [
@@ -100,7 +137,7 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
         Expanded(child: PageView.builder(
           controller: _pages,
           itemCount: ls.length,
-          onPageChanged: (i) => setState(() => index = i),
+          onPageChanged: (i) => setState(() { if (i == furthest + 1) furthest = i; index = i; }),
           itemBuilder: (_, i) => Center(child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: Sp.lg, vertical: Sp.sm),
             child: ConstrainedBox(
@@ -119,8 +156,9 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
               Expanded(child: _BarButton(icon: speaking ? Icons.graphic_eq_rounded : Icons.volume_up_rounded,
                   label: t('flashcards.listen'), active: speaking, onTap: () => _listen(letter))),
               const SizedBox(width: Sp.sm),
-              Expanded(child: _BarButton(icon: last ? Icons.replay_rounded : Icons.arrow_forward_rounded,
-                  label: last ? t('flashcards.startOver') : t('common.next'), filled: true, iconAfter: !last, onTap: _goNext)),
+              Expanded(child: _BarButton(icon: finish ? Icons.check_rounded : last ? Icons.replay_rounded : Icons.arrow_forward_rounded,
+                  label: finish ? t('common.finish') : last ? t('flashcards.startOver') : t('common.next'), filled: true,
+                  iconAfter: !last || finish, onTap: finish ? _finish : _goNext)),
             ]),
           )),
         ),

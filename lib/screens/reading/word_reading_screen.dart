@@ -1,6 +1,10 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../data/level_content.dart';
+import '../../routes.dart';
 import '../../services/speech_service.dart';
+import '../../store/app_store.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/palette.dart';
 import '../../widgets/common.dart';
@@ -8,32 +12,6 @@ import '../../widgets/progress_bar.dart';
 import '../../widgets/quiz_common.dart';
 import '../../util/num_ext.dart';
 import '../../l10n.dart';
-
-class _Syl {
-  final String text, romanized;
-  const _Syl(this.text, this.romanized);
-}
-
-class _Word {
-  final String word, meaning, difficulty;
-  final List<_Syl> syllables;
-  const _Word(this.word, this.meaning, this.syllables, this.difficulty);
-}
-
-const _words = <_Word>[
-  _Word('कमल', 'Lotus', [_Syl('क', 'ka'), _Syl('म', 'ma'), _Syl('ल', 'la')], 'easy'),
-  _Word('नमक', 'Salt', [_Syl('न', 'na'), _Syl('म', 'ma'), _Syl('क', 'ka')], 'easy'),
-  _Word('घर', 'House', [_Syl('घ', 'gha'), _Syl('र', 'ra')], 'easy'),
-  _Word('पानी', 'Water', [_Syl('पा', 'paa'), _Syl('नी', 'nee')], 'easy'),
-  _Word('खरगोश', 'Rabbit', [_Syl('ख', 'kha'), _Syl('र', 'ra'), _Syl('गो', 'go'), _Syl('श', 'sha')], 'medium'),
-  _Word('तरबूज', 'Watermelon', [_Syl('त', 'ta'), _Syl('र', 'ra'), _Syl('बू', 'boo'), _Syl('ज', 'ja')], 'medium'),
-  _Word('किताब', 'Book', [_Syl('कि', 'ki'), _Syl('ता', 'taa'), _Syl('ब', 'ba')], 'medium'),
-  _Word('सपेरा', 'Snake charmer', [_Syl('स', 'sa'), _Syl('पे', 'pe'), _Syl('रा', 'raa')], 'medium'),
-  _Word('हाथी', 'Elephant', [_Syl('हा', 'haa'), _Syl('थी', 'thee')], 'easy'),
-  _Word('मछली', 'Fish', [_Syl('म', 'ma'), _Syl('छ', 'chha'), _Syl('ली', 'lee')], 'medium'),
-  _Word('तितली', 'Butterfly', [_Syl('ति', 'ti'), _Syl('त', 'ta'), _Syl('ली', 'lee')], 'medium'),
-  _Word('चम्मच', 'Spoon', [_Syl('च', 'cha'), _Syl('म्म', 'mma'), _Syl('च', 'cha')], 'hard'),
-];
 
 /// WordReadingScreen.tsx — tap syllables, play the full word, reveal the meaning.
 class WordReadingScreen extends StatefulWidget {
@@ -44,16 +22,49 @@ class WordReadingScreen extends StatefulWidget {
 }
 
 class _WordReadingScreenState extends State<WordReadingScreen> {
+  /// The words this level reads. A screen opened without a level shows the sample set.
+  late final List<ReadingWord> _words = wordReadingLevels[widget.params['levelId']] ?? sampleReadingWords;
   int idx = 0;
   int? active;
   Set<int> revealed = {};
-  bool showMeaning = false;
+  bool showMeaning = false, finished = false;
   Timer? _iv, _clear;
+  /// Seconds the level allows (wr10: 120). Zero means no clock.
+  late final int _timeLimit = (widget.params['timeLimit'] as num?)?.toInt() ?? 0;
+  /// No Hints (wr09): the syllables show no colour and no romanization.
+  late final bool _noHints = widget.params['noHighlight'] == true;
+  int _timeLeft = 0;
+  bool _timedOut = false;
+  Timer? _clock;
+
+  /// Opened from the reading menu as a level (not as a free screen).
+  bool get inLevel => widget.params['activityId'] is String && widget.params['levelNumber'] is int;
 
   @override
-  void dispose() { _iv?.cancel(); _clear?.cancel(); super.dispose(); }
+  void dispose() { _iv?.cancel(); _clear?.cancel(); _clock?.cancel(); super.dispose(); }
 
-  _Word get word => _words[idx.clampI(0, _words.length - 1)];
+  @override
+  void initState() { super.initState(); _startClock(); }
+
+  /// Counts a timed level down once a second; untimed levels get no clock.
+  void _startClock() {
+    _clock?.cancel();
+    _timeLeft = _timeLimit;
+    if (_timeLimit <= 0) return;
+    _clock = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted || finished) return;
+      setState(() => _timeLeft--);
+      if (_timeLeft <= 0) _timeUp();
+    });
+  }
+
+  /// The clock ran out before the last word's Finish: the result shows, and no pass is recorded.
+  void _timeUp() {
+    _clock?.cancel(); _iv?.cancel();
+    setState(() { _timedOut = true; finished = true; });
+  }
+
+  ReadingWord get word => _words[idx.clampI(0, _words.length - 1)];
 
   void _tap(int i) {
     setState(() { active = i; revealed = {...revealed, i}; });
@@ -88,15 +99,42 @@ class _WordReadingScreenState extends State<WordReadingScreen> {
     setState(() { idx = n; active = null; revealed = {}; showMeaning = false; });
   }
 
+  /// The last word's button in a level: records the pass and shows the result.
+  void _finish() {
+    _clock?.cancel();
+    _iv?.cancel();
+    final aId = widget.params['activityId'], lvl = widget.params['levelNumber'];
+    if (aId is String && lvl is int) context.read<AppStore>().completeActivityLevel(aId, lvl);
+    setState(() => finished = true);
+  }
+
+  /// Back to the first word, with a fresh clock.
+  void _readAgain() {
+    setState(() { finished = false; _timedOut = false; idx = 0; active = null; revealed = {}; showMeaning = false; });
+    _startClock();
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (finished) {
+      return ScreenScaffold(child: PlainQuizResult(
+        emoji: _timedOut ? '⏰' : '📖',
+        title: _timedOut ? t('matchingQuiz.timeUp') : t('wordReading.wordsComplete'),
+        stars: _timedOut ? 0 : 3,
+        scoreText: _timedOut ? '$idx / ${_words.length}' : t('wordReading.wordsRead', {'n': _words.length}),
+        message: _timedOut ? t('wordReading.timeRanOut') : t('wordReading.levelDone'),
+        onRetry: _readAgain, onDone: () => Navigator.of(context).maybePop(), onNext: nextLevelAction(context, widget.params),
+      ));
+    }
     final w = word;
     final all = revealed.length == w.syllables.length;
     final accents = [Palette.light.purple, Palette.light.green, Palette.light.sky, Palette.light.pink, Palette.light.sunny];
     final diffColor = w.difficulty == 'easy' ? AppColors.success : w.difficulty == 'medium' ? AppColors.warning : AppColors.error;
+    final finishLevel = idx >= _words.length - 1 && inLevel;
 
     return ScreenScaffold(child: Column(children: [
-      HeaderBar(title: t('wordReading.wordReading'), subtitle: t('wordReading.shabdaPadhnaa'), onBack: () => Navigator.of(context).maybePop()),
+      HeaderBar(title: t('wordReading.wordReading'), subtitle: t('wordReading.shabdaPadhnaa'), onBack: () => Navigator.of(context).maybePop(),
+          rightAction: _timeLimit > 0 ? LevelCountdown(_timeLeft) : null),
       HsProgressBar(progress: (idx + 1) / _words.length, height: 4),
       Expanded(child: screenScroll(
         padding: const EdgeInsets.all(Sp.md),
@@ -135,7 +173,7 @@ class _WordReadingScreenState extends State<WordReadingScreen> {
                     onTap: () => speakHindi(w.word, rate: 0.6),
                     child: FittedBox(child: Text.rich(TextSpan(children: [
                       for (int i = 0; i < w.syllables.length; i++) TextSpan(text: w.syllables[i].text, style: Fonts.hindi(60,
-                          height: 1.25, color: active == i ? accents[i % accents.length] : revealed.contains(i)
+                          height: 1.25, color: _noHints ? AppColors.textPrimary : active == i ? accents[i % accents.length] : revealed.contains(i)
                               ? shade(accents[i % accents.length], 0.15) : AppColors.textPrimary)),
                     ]))),
                   ),
@@ -215,14 +253,14 @@ class _WordReadingScreenState extends State<WordReadingScreen> {
             )),
             const SizedBox(width: Sp.md),
             Expanded(child: GestureDetector(
-              onTap: idx >= _words.length - 1 ? null : () => _go(1),
+              onTap: idx < _words.length - 1 ? () => _go(1) : finishLevel ? _finish : null,
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: Sp.md),
                 decoration: BoxDecoration(gradient: toneGradient(AppColors.primary), borderRadius: BorderRadius.circular(9999),
                     border: Border.all(color: AppColors.primary, width: 2), boxShadow: toyShadow(AppColors.primaryDark, 6)),
                 child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Text(t('wordReading.nextWord'), style: Fonts.body(16, w: FontWeight.w800, color: AppColors.textOnPrimary)),
-                  const Icon(Icons.chevron_right, size: 24, color: Colors.white),
+                  Text(finishLevel ? t('common.finish') : t('wordReading.nextWord'), style: Fonts.body(16, w: FontWeight.w800, color: AppColors.textOnPrimary)),
+                  Icon(finishLevel ? Icons.check_rounded : Icons.chevron_right, size: 24, color: Colors.white),
                 ]),
               ),
             )),
@@ -232,8 +270,10 @@ class _WordReadingScreenState extends State<WordReadingScreen> {
     ]));
   }
 
-  Widget _syllable(int i, _Syl s, Color accent) {
+  Widget _syllable(int i, ReadingSyl s, Color accent) {
     final isActive = active == i, isRev = revealed.contains(i);
+    // No Hints keeps the chip's size, number, tap and bump, and drops its colour and romanization.
+    final lit = isActive && !_noHints, tinted = isRev && !_noHints, edged = (isActive || isRev) && !_noHints;
     return GestureDetector(
       onTap: () => _tap(i),
       child: AnimatedScale(
@@ -243,17 +283,17 @@ class _WordReadingScreenState extends State<WordReadingScreen> {
           constraints: const BoxConstraints(minWidth: 76),
           padding: const EdgeInsets.fromLTRB(Sp.md, Sp.sm, Sp.md, Sp.sm),
           decoration: BoxDecoration(
-            gradient: isActive ? toneGradient(accent) : null,
+            gradient: lit ? toneGradient(accent) : null,
             // Opaque tints: a see-through fill would show the shadow beneath.
-            color: isActive ? null : isRev ? Color.alphaBlend(accent.withOpacity(0.14), AppColors.surface) : AppColors.surface,
+            color: lit ? null : tinted ? Color.alphaBlend(accent.withOpacity(0.14), AppColors.surface) : AppColors.surface,
             borderRadius: BorderRadius.circular(Rad.lg),
-            border: Border.all(color: isRev || isActive ? accent : AppColors.border, width: 2),
-            boxShadow: toyShadow(isActive || isRev ? shade(accent, 0.2) : AppColors.toyShadowColor, 3)),
+            border: Border.all(color: edged ? accent : AppColors.border, width: 2),
+            boxShadow: toyShadow(edged ? shade(accent, 0.2) : AppColors.toyShadowColor, 3)),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text('${i + 1}', style: Fonts.body(10.5, w: FontWeight.w800,
-                color: isActive ? Colors.white.withOpacity(0.85) : AppColors.textMuted)),
-            Text(s.text, style: Fonts.hindi(38, color: isActive ? Colors.white : AppColors.textPrimary, height: 46 / 38)),
-            Text(isRev ? s.romanized : '·', style: Fonts.body(12, w: FontWeight.w800,
+                color: lit ? Colors.white.withOpacity(0.85) : AppColors.textMuted)),
+            Text(s.text, style: Fonts.hindi(38, color: lit ? Colors.white : AppColors.textPrimary, height: 46 / 38)),
+            if (!_noHints) Text(isRev ? s.romanized : '·', style: Fonts.body(12, w: FontWeight.w800,
                 color: isActive ? Colors.white : isRev ? shade(accent, 0.1) : AppColors.textMuted).copyWith(letterSpacing: 0.4)),
           ]),
         ),

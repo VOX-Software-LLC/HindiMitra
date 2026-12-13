@@ -11,6 +11,7 @@ import '../../widgets/common.dart';
 import '../../widgets/progress_bar.dart';
 import '../../widgets/quiz_common.dart';
 import '../../util/num_ext.dart';
+import '../../routes.dart';
 import '../../l10n.dart';
 
 const _total = 10;
@@ -78,6 +79,7 @@ class _LetterSoundQuizScreenState extends State<LetterSoundQuizScreen> {
   @override
   Widget build(BuildContext context) {
     final stars = score >= 9 ? 3 : score >= 7 ? 2 : score >= 5 ? 1 : 0;
+    final next = nextLevelAction(context, widget.params);
     if (complete) {
       return ScreenScaffold(child: Stack(children: [
         Center(child: SingleChildScrollView(padding: const EdgeInsets.symmetric(horizontal: Sp.lg), child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -94,6 +96,11 @@ class _LetterSoundQuizScreenState extends State<LetterSoundQuizScreen> {
                   : stars == 1 ? t('letterSoundQuiz.goodEffortKeepPracticingThe') : t('letterSoundQuiz.keepListeningAndPracticingYou'),
               textAlign: TextAlign.center, style: Fonts.body(16, color: AppColors.textSecondary, height: 24 / 16))),
           const SizedBox(height: Sp.lg),
+          if (next != null) ...[
+            ConstrainedBox(constraints: const BoxConstraints(maxWidth: 320), child: SizedBox(width: double.infinity,
+                child: ResultButton(label: t('common.nextLevel'), icon: Icons.arrow_forward, filled: true, onTap: next))),
+            const SizedBox(height: Sp.md),
+          ],
           Row(mainAxisSize: MainAxisSize.min, children: [
             Flexible(child: GestureDetector(
               onTap: _restart,

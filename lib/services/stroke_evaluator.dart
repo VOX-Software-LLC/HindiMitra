@@ -48,14 +48,24 @@ class EvaluationResult {
   final double alignmentScore;
   /// True when the on-device shape model contributed to the scores.
   final bool shapeModelUsed;
+  /// True for a result that judges only the finished picture (see [finalPictureOnly]).
+  final bool finalOnly;
   const EvaluationResult(this.stars, this.coverageScore, this.directionScore, this.strokeCountPenalty, this.feedback,
       {this.shapeScore = 0, this.smoothnessScore = 0, this.precisionScore = 0, this.proportionScore = 0, this.accuracy = 0,
       this.strokeScore = 1, this.sizeScore = 1,
       this.strokeHits = const [], this.userStrokes = 0, this.refStrokes = 0, this.userAspect = 1, this.refAspect = 1,
-      this.sizeFactor = 1, this.adjustments = const [], this.alignmentScore = 1, this.shapeModelUsed = false});
+      this.sizeFactor = 1, this.adjustments = const [], this.alignmentScore = 1, this.shapeModelUsed = false, this.finalOnly = false});
 
-  /// Every criterion with its score and weight, in display order.
-  List<Criterion> get criteria => [
+  /// Every criterion with its score and weight, in display order. A final-only
+  /// result has just the four picture criteria, weighted to add up to 1.
+  List<Criterion> get criteria => finalOnly
+      ? [
+          Criterion(t('strokeEvaluator.shape'), shapeScore, criterionWeights[0] / _pictureWeight),
+          Criterion(t('strokeEvaluator.allPartsDrawn'), coverageScore, criterionWeights[1] / _pictureWeight),
+          Criterion(t('strokeEvaluator.noExtraLines'), precisionScore, criterionWeights[2] / _pictureWeight),
+          Criterion(t('strokeEvaluator.proportion'), proportionScore, criterionWeights[3] / _pictureWeight),
+        ]
+      : [
         Criterion(t('strokeEvaluator.shape'), shapeScore, criterionWeights[0]),
         Criterion(t('strokeEvaluator.allPartsDrawn'), coverageScore, criterionWeights[1]),
         Criterion(t('strokeEvaluator.noExtraLines'), precisionScore, criterionWeights[2]),
@@ -75,7 +85,7 @@ class EvaluationResult {
       proportionScore: proportionScore, accuracy: newAccuracy, strokeScore: strokeScore, sizeScore: sizeScore,
       strokeHits: strokeHits, userStrokes: userStrokes, refStrokes: refStrokes, userAspect: userAspect,
       refAspect: refAspect, sizeFactor: sizeFactor, adjustments: [...adjustments, adj],
-      alignmentScore: alignmentScore, shapeModelUsed: shapeModelUsed);
+      alignmentScore: alignmentScore, shapeModelUsed: shapeModelUsed, finalOnly: finalOnly);
 }
 
 /// One graded criterion: its 0-1 [score] and its share of the final [weight].
@@ -98,6 +108,9 @@ class ScoreAdjustment {
 /// Weights of shape, parts drawn, clean lines, proportion, direction, stroke
 /// count and size. They sum to 1.
 const criterionWeights = [0.25, 0.30, 0.15, 0.10, 0.10, 0.05, 0.05];
+
+/// Total weight of the four picture criteria; a final-only score is out of this.
+double get _pictureWeight => criterionWeights[0] + criterionWeights[1] + criterionWeights[2] + criterionWeights[3];
 
 /// Final 0-100 score: Σ weight × score, rounded.
 int weightedAverage(List<Criterion> cs) {
@@ -124,7 +137,7 @@ class StrictEvaluationResult extends EvaluationResult {
             proportionScore: r.proportionScore, accuracy: r.accuracy, strokeScore: r.strokeScore, sizeScore: r.sizeScore,
             strokeHits: r.strokeHits, userStrokes: r.userStrokes, refStrokes: r.refStrokes, userAspect: r.userAspect,
             refAspect: r.refAspect, sizeFactor: r.sizeFactor, adjustments: r.adjustments,
-            alignmentScore: r.alignmentScore, shapeModelUsed: r.shapeModelUsed);
+            alignmentScore: r.alignmentScore, shapeModelUsed: r.shapeModelUsed, finalOnly: r.finalOnly);
 }
 
 class _BBox {
@@ -400,15 +413,19 @@ List<List<Pt>>? strokesForText(String text) {
   return out;
 }
 
-EvaluationResult evaluateStrokesByCharacter(List<List<Offset>> paths, String character, double canvasSize) =>
-    evaluateAgainst(paths, strokesForText(character) ?? const [], canvasSize);
+EvaluationResult evaluateStrokesByCharacter(List<List<Offset>> paths, String character, double canvasSize,
+    {bool finalOnly = false}) {
+  final r = evaluateAgainst(paths, strokesForText(character) ?? const [], canvasSize);
+  return finalOnly ? finalPictureOnly(r) : r;
+}
 
 ({String letterId, String character, double combinedScore, EvaluationResult result})? findBestMatchingLetter(
-    List<List<Offset>> paths, double canvasSize) {
+    List<List<Offset>> paths, double canvasSize, {bool finalOnly = false}) {
   if (paths.isEmpty) return null;
   ({String letterId, String character, double combinedScore, EvaluationResult result})? best;
   for (final e in AppData.strokeTemplates.entries) {
-    final r = evaluateAgainst(paths, e.value.strokes, canvasSize);
+    final r0 = evaluateAgainst(paths, e.value.strokes, canvasSize);
+    final r = finalOnly ? finalPictureOnly(r0) : r0;
     // Rank on the continuous blend, not the rounded %, so ties are rare.
     final combined = r.accuracy + r.shapeScore;
     if (best == null || combined > best.combinedScore) {
@@ -418,11 +435,12 @@ EvaluationResult evaluateStrokesByCharacter(List<List<Offset>> paths, String cha
   return best;
 }
 
-StrictEvaluationResult evaluateLetterStrict(List<List<Offset>> paths, String character, double canvasSize) {
-  final result = evaluateStrokesByCharacter(paths, character, canvasSize);
+StrictEvaluationResult evaluateLetterStrict(List<List<Offset>> paths, String character, double canvasSize,
+    {bool finalOnly = false}) {
+  final result = evaluateStrokesByCharacter(paths, character, canvasSize, finalOnly: finalOnly);
   // Only bare letters are compared against the alphabet; matra blocks aren't.
   if (paths.isEmpty || _findByChar(character) == null) return StrictEvaluationResult(result, true, null);
-  final best = findBestMatchingLetter(paths, canvasSize);
+  final best = findBestMatchingLetter(paths, canvasSize, finalOnly: finalOnly);
   if (best == null) return StrictEvaluationResult(result, true, null);
   final wrong = best.character != character && best.result.accuracy >= result.accuracy + 12;
   final shown = wrong && result.accuracy > kOtherLetterCap
@@ -439,13 +457,13 @@ StrictEvaluationResult evaluateLetterStrict(List<List<Offset>> paths, String cha
 /// [kRecognisedFloor]. The model never lowers a score; without it the result
 /// is the shape check alone.
 Future<StrictEvaluationResult> evaluateLetterWithModel(
-    List<List<Offset>> paths, String character, double canvasSize) async {
-  final strict = evaluateLetterStrict(paths, character, canvasSize);
+    List<List<Offset>> paths, String character, double canvasSize, {bool finalOnly = false}) async {
+  final strict = evaluateLetterStrict(paths, character, canvasSize, finalOnly: finalOnly);
   if (paths.isEmpty || character.isEmpty) return strict;
   final candidates = await InkModel.recognize(paths, Size(canvasSize, canvasSize));
   if (candidates == null || candidates.isEmpty || candidates.first != character) return strict;
   // Recognised: start again from the plain shape score, without the cap.
-  final base = evaluateStrokesByCharacter(paths, character, canvasSize);
+  final base = evaluateStrokesByCharacter(paths, character, canvasSize, finalOnly: finalOnly);
   final shown = base.accuracy < kRecognisedFloor
       ? base.adjusted(kRecognisedFloor, ScoreAdjustment(t('strokeEvaluator.recognisedAs', {'character': character}), kRecognisedFloor - base.accuracy))
       : base;
@@ -513,6 +531,30 @@ List<List<Pt>> levelByHeader(List<List<Pt>> strokes) {
       [for (final p in s) Pt(cx + (p.x - cx) * c - (p.y - cy) * sn, cy + (p.x - cx) * sn + (p.y - cy) * c)],
   ];
 }
+
+/// The same comparison judged on the finished picture only: how well the drawn
+/// shape matches (shape, parts drawn, clean lines, proportion). Stroke count,
+/// stroke order, direction and size are not counted, so they neither add nor
+/// take away points. Used for every writing step except swar, vyanjan and matra
+/// practice, which still judge how a letter is written.
+EvaluationResult finalPictureOnly(EvaluationResult r) {
+  const w = criterionWeights;
+  final sum = r.shapeScore * w[0] + r.coverageScore * w[1] + r.precisionScore * w[2] + r.proportionScore * w[3];
+  final acc = ((sum / _pictureWeight) * 100).round().clamp(0, 100).toInt();
+  return EvaluationResult(starsForAccuracy(acc), r.coverageScore, 1, 0, _feedbackFor(acc),
+      shapeScore: r.shapeScore, smoothnessScore: r.smoothnessScore, precisionScore: r.precisionScore,
+      proportionScore: r.proportionScore, accuracy: acc, strokeScore: 1, sizeScore: 1,
+      userStrokes: r.refStrokes, refStrokes: r.refStrokes, userAspect: r.userAspect, refAspect: r.refAspect,
+      sizeFactor: 1, adjustments: r.adjustments, alignmentScore: 1, shapeModelUsed: r.shapeModelUsed, finalOnly: true);
+}
+
+/// [evaluateStrokes] judged on the finished picture only (see [finalPictureOnly]).
+EvaluationResult evaluateFinal(List<List<Offset>> userPaths, String letterId, double canvasSize) =>
+    finalPictureOnly(evaluateStrokes(userPaths, letterId, canvasSize));
+
+/// [evaluateAgainst] judged on the finished picture only (see [finalPictureOnly]).
+EvaluationResult evaluateFinalAgainst(List<List<Offset>> userPaths, List<List<Pt>> refStrokes, double canvasSize) =>
+    finalPictureOnly(evaluateAgainst(userPaths, refStrokes, canvasSize));
 
 /// Grades [userPaths] (canvas pixels) against arbitrary 0..1 reference strokes.
 /// With no reference strokes it can only judge neatness, so it is capped at 2★.
@@ -694,7 +736,7 @@ const kModelOtherLetter = 0.08;
 /// it is. Feedback names the actual problem (which stroke, how many strokes,
 /// size, direction) and compares with [previousAccuracy].
 Future<GradedResult> gradeWriting(List<List<Offset>> paths, String letterId, double canvasSize,
-    {int? previousAccuracy}) async {
+    {int? previousAccuracy, bool finalOnly = false}) async {
   var r = evaluateStrokes(paths, letterId, canvasSize);
   final character = AppData.strokeTemplates[letterId]?.character ?? '';
   // The on-device shape model (Android/iOS) refines shape, parts, clean
@@ -702,6 +744,7 @@ Future<GradedResult> gradeWriting(List<List<Offset>> paths, String letterId, dou
   final target = AppData.strokeTemplates[letterId]?.strokes ?? const <List<Pt>>[];
   final shapeView = await ShapeModel.assess(paths, canvasSize, target);
   if (shapeView != null) r = blendWithShapeModel(r, shapeView, target);
+  if (finalOnly) r = finalPictureOnly(r);
   var acc = r.accuracy;
   String? otherLetter;
   var verdict = ModelVerdict.unavailable;
@@ -720,7 +763,7 @@ Future<GradedResult> gradeWriting(List<List<Offset>> paths, String letterId, dou
       otherLetter = candidates.first;
     }
   } else if (character.isNotEmpty) {
-    final strict = evaluateLetterStrict(paths, character, canvasSize);
+    final strict = evaluateLetterStrict(paths, character, canvasSize, finalOnly: finalOnly);
     if (!strict.isTargetBestMatch) otherLetter = strict.bestMatchCharacter;
   }
   // Without the handwriting recogniser, a shape model that is sure this
@@ -904,11 +947,14 @@ const _strokeColourNames = ['red', 'blue', 'green', 'purple', 'orange'];
 
   final parts = <String>[headline];
   if (acc >= 90 || issues.isEmpty) {
-    parts.add(_pick([
-      t('strokeEvaluator.shapeDirection', {'value': (r.shapeScore * 100).round(), 'value2': (r.directionScore * 100).round()}),
-      t('strokeEvaluator.everyStrokeLinesUpWith'),
-      t('strokeEvaluator.cleanStrokesInTheRight'),
-    ]));
+    // A final-only result says nothing about strokes or direction.
+    if (!r.finalOnly) {
+      parts.add(_pick([
+        t('strokeEvaluator.shapeDirection', {'value': (r.shapeScore * 100).round(), 'value2': (r.directionScore * 100).round()}),
+        t('strokeEvaluator.everyStrokeLinesUpWith'),
+        t('strokeEvaluator.cleanStrokesInTheRight'),
+      ]));
+    }
   } else {
     parts.add(issues.first);
   }
