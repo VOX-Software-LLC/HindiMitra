@@ -83,7 +83,7 @@ HindiMitra
 
 **Intro screen** — [`intro_screen.dart`](../lib/screens/intro_screen.dart)
 Shown on every launch: a turning Ashoka Chakra with Hindi letters drifting around it, the HindiMitra wordmark, a
-drawn Indian flag, "Made in India" and "Developed by Vox Software LLC". First-time users tap to begin; returning
+drawn Indian flag, "Made in India" and "Developed by VOXCRE Software". First-time users tap to begin; returning
 users are moved on automatically after a moment (tap anywhere to skip).
 
 **Account gate** — [`accounts/account_gate.dart`](../lib/screens/accounts/account_gate.dart)

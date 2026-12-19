@@ -912,6 +912,9 @@
   },
   "settings": {
     "about": "जानकारी",
+    "developedBy": "विकसित किया",
+    "headDeveloper": "मुख्य डेवलपर",
+    "juniorDeveloper": "जूनियर डेवलपर",
     "appLanguage": "ऐप की भाषा",
     "appVersion": "संस्करण",
     "appearance": "रूप-रंग",

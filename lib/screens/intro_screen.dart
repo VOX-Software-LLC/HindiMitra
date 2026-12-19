@@ -22,7 +22,7 @@ const _orbit = [
 ];
 
 /// Opening screen shown on every launch: the turning Ashoka Chakra, the
-/// HindiMitra wordmark, "Made in India" and "Developed by Vox Software LLC". First-time
+/// HindiMitra wordmark, "Made in India" and "Developed by VOXCRE Software". First-time
 /// users tap to begin; returning users are taken on automatically after a
 /// moment (tap anywhere to skip).
 class IntroScreen extends StatefulWidget {

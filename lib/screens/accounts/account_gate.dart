@@ -398,7 +398,8 @@ class _AccountGateScreenState extends State<AccountGateScreen> {
       if (!creating) _link(t('accountGate.forgotPassword'), _forgotPassword),
       _divider(),
       google,
-      _link(t('accountGate.useMobileInstead'), () => setState(() { mode = 'phone'; error = null; notice = null; pending = null; })),
+      if (kPhoneSignInEnabled)
+        _link(t('accountGate.useMobileInstead'), () => setState(() { mode = 'phone'; error = null; notice = null; pending = null; })),
     ];
   }
 

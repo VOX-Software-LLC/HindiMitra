@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:hindi_mitra/data/legal.dart';
 import 'package:hindi_mitra/l10n.dart';
 import 'package:hindi_mitra/screens/accounts/account_gate.dart';
+import 'package:hindi_mitra/services/cloud_accounts.dart';
 import 'package:hindi_mitra/store/app_store.dart';
 import 'package:hindi_mitra/theme/app_theme.dart';
 import 'package:hindi_mitra/widgets/common.dart';
@@ -64,7 +65,8 @@ void main() {
     expect(tester.widget<ResultButton>(googleButton()).onTap, isNotNull);
   });
 
-  testWidgets('mobile sign-in waits for the tick too', (tester) async {
+  // Skipped while SMS sign-in is hidden (kPhoneSignInEnabled is false in the free release).
+  testWidgets('mobile sign-in waits for the tick too', skip: !kPhoneSignInEnabled, (tester) async {
     await pumpGate(tester, await loadStore());
     await tester.tap(find.text(t('accountGate.useMobileInstead')));
     await tester.pumpAndSettle();

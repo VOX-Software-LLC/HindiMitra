@@ -149,6 +149,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _card(Column(children: [
           _about(t('settings.appVersion'), '1.0.0'), _divider(), _about(t('settings.builtWith'), t('settings.flutter')),
           _divider(), _about(t('settings.madeIn'), t('settings.india')),
+          _divider(), _about(t('settings.developedBy'), t('intro.voxcre')),
+          _divider(), _about(t('settings.headDeveloper'), 'Aditya Kumar'),
+          _divider(), _about(t('settings.juniorDeveloper'), 'Abhishek Pathak'),
         ])),
         const SizedBox(height: Sp.xxl * 2),
       ]))),
@@ -158,8 +161,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget _about(String l, String v) => Padding(
         padding: const EdgeInsets.symmetric(vertical: Sp.sm),
         child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text(l, style: Fonts.body(16, color: AppColors.textPrimary)),
-          Text(v, style: Fonts.body(16, color: AppColors.textSecondary)),
+          Flexible(child: Text(l, style: Fonts.body(16, color: AppColors.textPrimary))),
+          const SizedBox(width: Sp.sm),
+          Flexible(child: Text(v, textAlign: TextAlign.end, style: Fonts.body(16, color: AppColors.textSecondary))),
         ]),
       );
 }

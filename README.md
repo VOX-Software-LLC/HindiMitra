@@ -21,7 +21,7 @@ grown-ups. It began as a Flutter port of the React Native (Expo) app *Hindi Sikh
 look: cream `#FCF9EE`, marigold `#EE9A4C`, violet `#6E4EDF`, solid offset "toy" shadows, and Baloo 2 / Nunito /
 Tiro Devanagari Hindi fonts.
 
-Developed by **Vox Software LLC** · Made in India 🇮🇳
+Developed by **VOXCRE Software** · Made in India 🇮🇳
 
 > 📋 **Full feature tree:** [docs/FEATURES.md](docs/FEATURES.md) maps every feature in the app and explains what
 > each one actually does.

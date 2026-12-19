@@ -23,7 +23,7 @@ class CloudSignInScreen extends StatefulWidget {
 }
 
 class _CloudSignInScreenState extends State<CloudSignInScreen> {
-  String method = 'phone'; // phone | email
+  String method = kPhoneSignInEnabled ? 'phone' : 'email'; // phone | email
   final phone = TextEditingController(text: '+91 '), code = TextEditingController(),
       email = TextEditingController(), password = TextEditingController();
   PhoneSignIn? pending;
@@ -81,7 +81,7 @@ class _CloudSignInScreenState extends State<CloudSignInScreen> {
                       child: Text(t('cloudSignIn.or'), style: Fonts.body(13, color: AppColors.textMuted))),
                   Expanded(child: Divider(color: AppColors.border)),
                 ])),
-                Row(children: [
+                if (kPhoneSignInEnabled) Row(children: [
                   tab('phone', Icons.phone_rounded, t('cloudSignIn.phone')),
                   tab('email', Icons.mail_rounded, t('cloudSignIn.email')),
                 ]),
