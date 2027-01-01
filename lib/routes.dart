@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'data/models.dart';
 import 'store/app_store.dart';
 import 'screens/accounts/cloud_sign_in_screen.dart';
 import 'screens/accounts/pairing_screens.dart';
@@ -124,6 +125,24 @@ Future<T?> openScreen<T>(BuildContext context, String name, [Map<String, dynamic
     });
   }
   return route;
+}
+
+/// "Next level" for a finished activity level: opens the level after the one
+/// [params] describe, in place of the screen that was just finished (so Back
+/// returns to the level list). Null after the last level.
+VoidCallback? nextLevelAction(BuildContext context, Map<String, dynamic> params) {
+  final next = AppData.nextActivityLevel(params['activityId'] as String?, params['levelId'] as String?);
+  final builder = next == null ? null : screenRegistry[next.screen];
+  if (next == null || builder == null) return null;
+  return () {
+    final store = context.read<AppStore>(), opened = DateTime.now();
+    // Time on the next level counts as practice time, as in openScreen.
+    Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => builder(next.params), settings: RouteSettings(name: next.screen)))
+        .whenComplete(() {
+      final secs = DateTime.now().difference(opened).inSeconds;
+      Future.delayed(const Duration(milliseconds: 600), () => store.addPracticeTime(secs));
+    });
+  };
 }
 
 /// Gives a former tab screen (Profile, Rewards) a header with a back button

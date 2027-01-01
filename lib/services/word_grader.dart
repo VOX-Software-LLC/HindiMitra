@@ -43,14 +43,14 @@ const _maxStrokesPerUnit = 8;
 /// Grades [strokes] as the word made of [units], wherever and however large it
 /// was written on the pad: the writing is split into blocks by its own shape
 /// (trying every left-to-right split and keeping the one that matches the
-/// word best), not by the guide boxes on screen. [padHeight] only sets how
-/// small is too small to read.
+/// word best), not by the guide boxes on screen. Only the finished picture is
+/// judged (see [finalPictureOnly]).
 WordGrade gradeWordStrokes(List<List<Offset>> strokes, List<String> units, double padHeight) {
   final n = units.length;
   var all = [for (final s in strokes) if (s.isNotEmpty) s];
   if (all.isEmpty || n == 0) return WordGrade(List.filled(n, 0), false, 0);
   if (n == 1) {
-    final acc = evaluateStrokesByCharacter(all, units[0], padHeight).accuracy;
+    final acc = evaluateStrokesByCharacter(all, units[0], padHeight, finalOnly: true).accuracy;
     return WordGrade([acc], true, acc);
   }
 
@@ -145,7 +145,9 @@ bool _isHeader(List<Offset> s, _Box whole, int units) {
   // and at the very top of the writing (च's bar sits lower, below the header).
   final letterH = whole.height; // a word's letters are about as tall as the writing
   if (b.width < math.min(whole.width / units * 0.55, letterH * 0.55)) return false;
-  return (b.minY + b.maxY) / 2 <= whole.minY + whole.height * 0.22;
+  // A matra can rise above the header line, so the header may sit a little
+  // lower than the very top of the writing.
+  return (b.minY + b.maxY) / 2 <= whole.minY + whole.height * 0.30;
 }
 
 /// The model strokes of [unit] without its header line(s).
@@ -173,8 +175,8 @@ List<List<Pt>> _bodyStrokes(String unit) {
 /// letter, which then stays with the letter), keeping the better match.
 int _gradeBody(List<List<Offset>> paths, List<List<Pt>> ref, String unit, double padHeight) {
   final full = strokesForText(unit) ?? const <List<Pt>>[];
-  final a = ref.isEmpty ? 0 : evaluateAgainst(paths, ref, padHeight).accuracy;
-  final b = full.isEmpty || identical(full, ref) ? 0 : evaluateAgainst(paths, full, padHeight).accuracy;
+  final a = ref.isEmpty ? 0 : evaluateFinalAgainst(paths, ref, padHeight).accuracy;
+  final b = full.isEmpty || identical(full, ref) ? 0 : evaluateFinalAgainst(paths, full, padHeight).accuracy;
   return math.max(a, b);
 }
 

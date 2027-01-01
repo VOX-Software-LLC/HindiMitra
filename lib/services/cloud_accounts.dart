@@ -22,6 +22,11 @@ class CloudParent {
   const CloudParent(this.uid, this.parentId, this.name, this.relationship, this.phone, this.email);
 }
 
+/// Sign-in by SMS code. Firebase sends these only on the paid Blaze plan, which
+/// needs a billing account, so this is off for the free release: the mobile
+/// options are hidden. Set it to true once Blaze is on and SMS is tested on a phone.
+const bool kPhoneSignInEnabled = false;
+
 /// A phone sign-in waiting for the SMS code.
 class PhoneSignIn {
   final Future<User> Function(String code) confirm;

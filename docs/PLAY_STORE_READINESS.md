@@ -47,7 +47,7 @@ What has been checked and fixed in code, what still needs a person (accounts, co
 Install `HindiMitra-test.apk` on an Android 10+ phone with internet and microphone access.
 
 - Fresh install, create an account with email: it should go straight to setup, with no SMS step.
-- Sign in with a mobile number: a real SMS code should arrive and work (test numbers are off in release builds).
+- Phone sign-in is hidden for the free release (`kPhoneSignInEnabled = false` in [lib/services/cloud_accounts.dart](../lib/services/cloud_accounts.dart)), so skip the SMS checks. The optional phone field in Parent Setup still exists.
 - Set a 6-character parent PIN, lock Parent Hub, unlock it, enter a wrong PIN several times (it should lock for longer each time), restart the app, and unlock again.
 - Pair a child's device with a code from the parent, then do a lesson on the child's device. Progress should appear on the parent side.
 - After changes, check that the backup runs (Firestore console → `parents/{uid}/backup`).

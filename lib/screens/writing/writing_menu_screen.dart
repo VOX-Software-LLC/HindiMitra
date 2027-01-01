@@ -80,7 +80,7 @@ class _WritingMenuScreenState extends State<WritingMenuScreen> {
       final progress = store.letterProgress;
       final vDone = AppData.vowelLevels.where((l) => AppData.levelStars(l.letterIds, progress).completed).length;
       final cDone = AppData.consonantLevels.where((l) => AppData.levelStars(l.letterIds, progress).completed).length;
-      final actLevels = AppData.writingActivities.fold<int>(0, (sum, a) => sum + (store.activityProgress[a.id] ?? 0));
+      final actLevels = AppData.writingActivities.fold<int>(0, (sum, a) => sum + AppData.levelsCompleted(a, store.activityProgress, store.activityLevelStars));
       return (
         store.masteredCount, store.totalStars, store.isPremium,
         AppData.sectionStars(AppData.vowelLevels, progress), AppData.sectionStars(AppData.consonantLevels, progress),
@@ -146,7 +146,7 @@ class _WritingMenuScreenState extends State<WritingMenuScreen> {
 
   Widget _activityAccordion(ActivityDef a, AppStore s) {
     final color = hexColor(a.color);
-    final done = s.activityProgress[a.id] ?? 0;
+    final done = AppData.levelsCompleted(a, s.activityProgress, s.activityLevelStars);
     final stars = [for (int i = 0; i < a.levels.length; i++) AppData.activityLevelState(a.id, i, s.activityProgress, s.activityLevelStars).stars].fold<int>(0, (x, y) => x + y);
     final locked = a.isPremium && !s.isPremium;
     return _accordion(a.id,

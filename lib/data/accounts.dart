@@ -4,6 +4,18 @@ import 'package:crypto/crypto.dart';
 import '../l10n.dart';
 import 'day_keys.dart';
 
+/// Learner age groups, youngest first: (stored code, label). Shared by the
+/// opening screen, "add a learner" and the child editor, so they all offer
+/// the same choices. The code is what is saved with the learner.
+const kAgeGroups = [
+  ('kid-2-5-plus', '2.5 yr+'),
+  ('toddler', '2.5–4 yr'),
+  ('kid-4-6', '4–6'),
+  ('kid-7-10', '7–10'),
+  ('teen', '11–16'),
+  ('adult', '17+'),
+];
+
 /// Account IDs: a kind prefix and 8 characters in two groups, e.g.
 /// `HMS-4F7K-29QX` for a student and `HMP-B3DR-7M0C` for a parent. The
 /// characters are Crockford base 32 (no I, L, O or U, so an ID read aloud or

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../routes.dart';
 import '../../data/models.dart';
 import '../../services/feedback.dart';
 import '../../services/speech_service.dart';
@@ -66,7 +67,7 @@ class _DictationScreenState extends State<DictationScreen> {
   void _submit() {
     final l = _letter;
     if (draw.isEmpty || l == null) return;
-    final r = evaluateStrokes(draw.strokes, l.id, size);
+    final r = evaluateFinal(draw.strokes, l.id, size);
     final best = findBestMatchingLetter(draw.strokes, size);
     final ok = r.stars >= 2;
     setState(() {
@@ -219,7 +220,7 @@ class _DictationScreenState extends State<DictationScreen> {
             child: Text(AppData.letterById(id)?.character ?? '', style: Fonts.hindi(22, color: ok ? AppColors.successDark : AppColors.error)),
           ),
         ]),
-        onRetry: _retry, onDone: () => Navigator.of(context).maybePop(),
+        onRetry: _retry, onDone: () => Navigator.of(context).maybePop(), onNext: nextLevelAction(context, widget.params),
       )),
     ]);
   }

@@ -11,6 +11,7 @@ import '../../widgets/common.dart';
 import '../../widgets/progress_bar.dart';
 import '../../widgets/quiz_common.dart';
 import '../../util/num_ext.dart';
+import '../../routes.dart';
 import '../../l10n.dart';
 
 const _rounds = 15;
@@ -118,7 +119,7 @@ class _WordSpeedReadingScreenState extends State<WordSpeedReadingScreen> {
           message: stars == 3 ? t('wordSpeedReading.amazingSpeedReaderYouDominated')
               : stars == 2 ? t('wordSpeedReading.excellentYourReadingSpeedIs')
               : stars == 1 ? t('wordSpeedReading.goodProgressKeepPracticing') : t('wordSpeedReading.practiceRegularlyToImproveYour'),
-          onRetry: _restart, onDone: () => Navigator.of(context).maybePop(),
+          onRetry: _restart, onDone: () => Navigator.of(context).maybePop(), onNext: nextLevelAction(context, widget.params),
         ),
         Positioned.fill(child: Confetti(visible: confetti, onComplete: () => setState(() => confetti = false))),
       ]));

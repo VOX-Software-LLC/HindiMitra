@@ -9,6 +9,7 @@ import '../../theme/palette.dart';
 import '../../widgets/common.dart';
 import '../../widgets/quiz_common.dart';
 import '../../widgets/voice_speed_picker.dart';
+import '../../routes.dart';
 import '../../l10n.dart';
 
 class _WA {
@@ -508,7 +509,9 @@ class _StoryReadingScreenState extends State<StoryReadingScreen> {
     );
   }
 
-  Widget _quizResult(int n) => ScreenScaffold(child: Column(children: [
+  Widget _quizResult(int n) {
+    final next = nextLevelAction(context, widget.params);
+    return ScreenScaffold(child: Column(children: [
         HeaderBar(title: story['title'], subtitle: story['hindiTitle'], onBack: () => setState(() => storyIdx = null)),
         Expanded(child: Center(child: Padding(padding: const EdgeInsets.symmetric(horizontal: Sp.lg), child: Column(mainAxisSize: MainAxisSize.min, children: [
           Container(
@@ -523,6 +526,11 @@ class _StoryReadingScreenState extends State<StoryReadingScreen> {
           Padding(padding: const EdgeInsets.only(bottom: Sp.sm), child: Text(t('common.quizComplete'), textAlign: TextAlign.center, style: Fonts.display(24))),
           Padding(padding: const EdgeInsets.only(bottom: Sp.xl), child: Text(t('storyReading.aapakaaSkor', {'value': (score / n * 100).round()}),
               textAlign: TextAlign.center, style: Fonts.body(16, color: AppColors.textSecondary))),
+          if (next != null) ...[
+            ConstrainedBox(constraints: const BoxConstraints(maxWidth: 320), child: SizedBox(width: double.infinity,
+                child: ResultButton(label: t('common.nextLevel'), icon: Icons.arrow_forward, filled: true, onTap: next))),
+            const SizedBox(height: Sp.md),
+          ],
           GestureDetector(
             onTap: () => setState(_resetQuiz),
             child: Container(
@@ -536,4 +544,5 @@ class _StoryReadingScreenState extends State<StoryReadingScreen> {
           ),
         ])))),
       ]));
+  }
 }

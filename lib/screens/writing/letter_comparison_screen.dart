@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../routes.dart';
 import '../../data/models.dart';
 import '../../services/feedback.dart';
 import '../../services/speech_service.dart';
@@ -166,8 +167,8 @@ class _LetterComparisonScreenState extends State<LetterComparisonScreen> {
 
   void _submit(HindiLetter target, HindiLetter other) {
     if (draw.isEmpty) return;
-    final r = evaluateStrokes(draw.strokes, target.id, canvasSize);
-    final vsOther = evaluateStrokes(draw.strokes, other.id, canvasSize);
+    final r = evaluateFinal(draw.strokes, target.id, canvasSize);
+    final vsOther = evaluateFinal(draw.strokes, other.id, canvasSize);
     // Wrote the look-alike instead? Only say so when it clearly fits better.
     final confused = vsOther.accuracy >= r.accuracy + 10;
     final stars = confused ? (r.stars > 1 ? 1 : r.stars) : r.stars;
@@ -216,7 +217,7 @@ class _LetterComparisonScreenState extends State<LetterComparisonScreen> {
           title: t('letterComparison.allPairsComplete'), stars: st,
           stats: [('$completed/${rounds.length}', t('common.correct3')), ('${accuracy.round()}%', t('common.accuracy'))],
           message: accuracy >= 80 ? t('letterComparison.youCanTellTheseLook') : t('letterComparison.lookAgainAtTheDifferences'),
-          onRetry: _retry, onDone: () => Navigator.of(context).maybePop(),
+          onRetry: _retry, onDone: () => Navigator.of(context).maybePop(), onNext: nextLevelAction(context, widget.params),
         )),
       ]));
     }

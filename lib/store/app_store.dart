@@ -4,7 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../data/accounts.dart';
 import '../data/day_keys.dart';
-import '../data/models.dart' show unlockAll;
+import '../data/legal.dart';
+import '../data/models.dart' show unlockAll, AppData;
 import '../data/parent_hub.dart' show categoryOfActivity, categoryCounter;
 import '../theme/themes.dart';
 import '../l10n.dart';
@@ -133,9 +134,17 @@ class AppStore extends ChangeNotifier {
   /// before anyone has signed in. Signing in as someone else replaces it.
   String accountUid = '';
 
+  /// The terms version this device last agreed to (see [kTermsVersion]). It is kept
+  /// on the device, apart from the account data, so a restored backup never carries
+  /// another device's agreement.
+  int termsVersion = 0;
+  bool get termsCurrent => termsVersion >= kTermsVersion;
+  static const _termsVersionKey = 'termsVersion';
+
   static Future<AppStore> load() async {
     final s = AppStore();
     s._p = await SharedPreferences.getInstance();
+    s.termsVersion = s._p?.getInt(_termsVersionKey) ?? 0;
     s._readAll();
     s._save();
     return s;
@@ -240,6 +249,13 @@ class AppStore extends ChangeNotifier {
     if (accountUid == uid) return;
     accountUid = uid;
     _save();
+  }
+
+  /// Records (or withdraws) this device's agreement to the current terms.
+  Future<void> setTermsAgreed(bool agreed) async {
+    termsVersion = agreed ? kTermsVersion : 0;
+    notifyListeners();
+    await _p?.setInt(_termsVersionKey, termsVersion);
   }
 
   /// Whether this device holds anything worth keeping: a parent with a PIN,
@@ -475,7 +491,11 @@ class AppStore extends ChangeNotifier {
     if (!practicedDates.contains(today)) practicedDates.add(today);
     _homeworkEvent(activityId: activityId, level: level);
     final cur = activityProgress[activityId] ?? 0;
-    if (level > cur) activityProgress[activityId] = level;
+    // Saved before per-level records existed: the levels passed in order so far
+    // become records now, so they stay done.
+    if (!AppData.hasLevelRecords(activityId, activityLevelStars)) {
+      for (int l = 1; l <= cur; l++) { activityLevelStars['$activityId#$l'] = 3; }
+    }
     final starKey = '$activityId#$level';
     final earned = (stars ?? 3).clamp(1, 3);
     final best = activityLevelStars[starKey] ?? (level <= cur ? 3 : 0);
@@ -485,6 +505,12 @@ class AppStore extends ChangeNotifier {
     } else {
       activityLevelStars.putIfAbsent(starKey, () => best);
     }
+    // The mark counts the levels passed in order from the first one. A level
+    // passed ahead of the others keeps its own record and is not counted
+    // as the levels before it.
+    var passedInOrder = 0;
+    while (activityLevelStars.containsKey('$activityId#${passedInOrder + 1}')) { passedInOrder++; }
+    activityProgress[activityId] = passedInOrder;
     _save();
   }
 

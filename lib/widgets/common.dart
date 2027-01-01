@@ -360,10 +360,12 @@ class SessionCompleteCard extends StatelessWidget {
   /// Button labels; default to "Try Again" / "Back to Menu" in the app language.
   final String? retryLabel, doneLabel;
   final VoidCallback onRetry, onDone;
+  /// Optional "Next level" button above the others (null: no next level).
+  final VoidCallback? onNext;
   final Widget? extra;
   const SessionCompleteCard({super.key, required this.emoji, required this.title, required this.stars,
       this.stats = const [], this.message, this.retryLabel, this.doneLabel,
-      required this.onRetry, required this.onDone, this.extra});
+      required this.onRetry, required this.onDone, this.onNext, this.extra});
 
   @override
   Widget build(BuildContext context) => Center(child: SingleChildScrollView(
@@ -398,6 +400,9 @@ class SessionCompleteCard extends StatelessWidget {
               child: Text(message!, textAlign: TextAlign.center, style: Fonts.body(15, w: FontWeight.w600, color: AppColors.textSecondary)),
             ),
             const SizedBox(height: Sp.lg),
+            if (onNext != null) PopIn(delayMs: 380, child: SizedBox(width: double.infinity,
+                child: ResultButton(label: t('common.nextLevel'), icon: Icons.arrow_forward, filled: true, onTap: onNext))),
+            if (onNext != null) const SizedBox(height: Sp.sm),
             PopIn(delayMs: 420, child: Row(children: [
               Expanded(child: ResultButton(label: retryLabel ?? t('common.tryAgain'), icon: Icons.refresh, filled: false, onTap: onRetry)),
               const SizedBox(width: Sp.sm),

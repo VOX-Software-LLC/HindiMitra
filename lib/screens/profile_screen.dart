@@ -135,16 +135,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final (userName, userLevel, isPremium, avatar, studentId) =
-        context.select<AppStore, (String, int, bool, String, String)>(
-            (store) => (store.userName, store.userLevel, store.isPremium, store.avatar, store.activeStudentId));
+    final (userName, userLevel, avatar, studentId) =
+        context.select<AppStore, (String, int, String, String)>(
+            (store) => (store.userName, store.userLevel, store.avatar, store.activeStudentId));
     final menu = <(IconData, String)>[
       (Icons.person_outline, t('profile.editProfile')),
       (Icons.swap_horiz_rounded, t('profile.switchLearner')),
       (Icons.shield_outlined, t('profile.parentControl')),
       (Icons.settings_outlined, 'Settings'),
       (Icons.bar_chart, t('profile.detailedProgress')),
-      (Icons.diamond_outlined, isPremium ? t('profile.manageSubscription') : t('profile.goPremium')),
       (Icons.mail_outline, t('profile.sendFeedback')),
       (Icons.help_outline, t('profile.helpSupport')),
     ];
@@ -152,8 +151,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       switch (label) {
         case 'Edit Profile': _editProfile(); break;
         case 'Settings': openScreen(context, 'Settings'); break;
-        case 'Go Premium':
-        case 'Manage Subscription': openScreen(context, 'Paywall'); break;
         case 'Switch Learner': showLearnerSwitcher(context); break;
         case 'Parent Control': openParentControl(context); break;
         case 'Detailed Progress': openScreen(context, 'ParentDashboard'); break;

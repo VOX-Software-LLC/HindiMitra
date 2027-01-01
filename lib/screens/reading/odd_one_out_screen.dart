@@ -9,6 +9,7 @@ import '../../theme/palette.dart';
 import '../../widgets/common.dart';
 import '../../widgets/progress_bar.dart';
 import '../../widgets/quiz_common.dart';
+import '../../routes.dart';
 import '../../l10n.dart';
 
 class _Word {
@@ -288,7 +289,7 @@ class _OddOneOutScreenState extends State<OddOneOutScreen> {
               : stars == 2 ? t('oddOneOut.greatJobYourPatternSpotting')
               : stars == 1 ? t('oddOneOut.goodEffortKeepLookingFor')
               : t('oddOneOut.tryAgainAndThinkAbout'),
-          doneLabel: t('common.done2'), onRetry: _restart, onDone: () => Navigator.of(context).maybePop(),
+          doneLabel: t('common.done2'), onRetry: _restart, onDone: () => Navigator.of(context).maybePop(), onNext: nextLevelAction(context, widget.params),
         )),
       ]),
       Positioned.fill(child: Confetti(visible: confetti, onComplete: () => setState(() => confetti = false))),

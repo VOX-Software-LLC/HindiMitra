@@ -13,6 +13,7 @@ import '../../widgets/common.dart';
 import '../../widgets/progress_bar.dart';
 import '../../widgets/quiz_common.dart';
 import '../../widgets/toy_button.dart';
+import '../../routes.dart';
 import '../../l10n.dart';
 
 final _rng = Random();
@@ -165,7 +166,7 @@ class _LetterPairsQuizScreenState extends State<LetterPairsQuizScreen> {
           message: stars == 3 ? t('letterPairsQuiz.perfectYourEarIsFinely')
               : stars == 2 ? t('letterPairsQuiz.greatJobAspiratedLettersAre')
               : stars == 1 ? t('letterPairsQuiz.goodStartKeepListeningClosely') : t('letterPairsQuiz.practiceMakesPerfectTryAgain'),
-          onRetry: _restart, onDone: () => Navigator.of(context).maybePop(),
+          onRetry: _restart, onDone: () => Navigator.of(context).maybePop(), onNext: nextLevelAction(context, widget.params),
         ),
         Positioned.fill(child: IgnorePointer(child: Confetti(visible: confetti, onComplete: () => setState(() => confetti = false)))),
       ]));

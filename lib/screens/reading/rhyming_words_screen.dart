@@ -11,6 +11,7 @@ import '../../theme/palette.dart';
 import '../../widgets/common.dart';
 import '../../widgets/progress_bar.dart';
 import '../../widgets/quiz_common.dart';
+import '../../routes.dart';
 import '../../l10n.dart';
 
 const _rounds = 10;
@@ -96,7 +97,7 @@ class _RhymingWordsScreenState extends State<RhymingWordsScreen> {
           message: stars == 3 ? t('rhymingWords.perfectRhymerExcellentEarFor')
               : stars == 2 ? t('rhymingWords.greatJobYouUnderstandHindi')
               : stars == 1 ? t('rhymingWords.goodEffortKeepListeningTo') : t('rhymingWords.practiceMoreRhymingPatterns'),
-          onRetry: _restart, onDone: () => Navigator.of(context).maybePop(),
+          onRetry: _restart, onDone: () => Navigator.of(context).maybePop(), onNext: nextLevelAction(context, widget.params),
         ),
         Positioned.fill(child: Confetti(visible: confetti, onComplete: () => setState(() => confetti = false))),
       ]));

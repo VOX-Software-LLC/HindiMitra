@@ -31,6 +31,9 @@ class OnboardingScreen extends StatefulWidget {
 class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerProviderStateMixin {
   int step = 0;
   String? role;
+  /// Chosen age group; until the family picks one, a child gets the 7–10 default and a learner adult.
+  String? ageGroup;
+  String get _age => ageGroup ?? (role == 'parent' ? 'kid-7-10' : 'adult');
   String selectedGoal = 'regular';
   final nameCtrl = TextEditingController();
   late final AnimationController _bounce =
@@ -52,7 +55,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
     final s = context.read<AppStore>();
     final name = nameCtrl.text.trim().isEmpty ? t('common.student') : nameCtrl.text.trim();
     final g = _goals.firstWhere((x) => x.$1 == selectedGoal);
-    final age = role == 'parent' ? 'kid-7-10' : 'adult';
+    final age = _age;
     // The learner's code opens their profile from "Who's using?" next time.
     final st = s.student;
     if (st != null) {
@@ -96,6 +99,27 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
     );
   }
 
+  /// One age-group choice on the age step, shown as a tile with just the range.
+  Widget _ageTile(String code, String label) {
+    final selected = _age == code;
+    return Pressable(
+      onTap: () { hapticLight(); setState(() => ageGroup = code); },
+      child: Container(
+        width: 150,
+        padding: const EdgeInsets.symmetric(vertical: Sp.lg, horizontal: Sp.sm),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: selected ? AppColors.primary.withOpacity(0.06) : AppColors.surface,
+          borderRadius: BorderRadius.circular(Rad.xl),
+          border: Border.all(color: selected ? AppColors.primary : AppColors.border, width: selected ? 2 : 1),
+          boxShadow: toyShadow(AppColors.toyShadowColor, 4),
+        ),
+        child: Text(label, textAlign: TextAlign.center, style: Fonts.body(18, w: FontWeight.w800,
+            color: selected ? AppColors.primaryDark : AppColors.textPrimary)),
+      ),
+    );
+  }
+
   Widget _title(String t, [String? sub]) => Column(children: [
         Text(t, textAlign: TextAlign.center, style: Fonts.display(26, height: 1.3)),
         if (sub != null) ...[
@@ -108,7 +132,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
 
   @override
   Widget build(BuildContext context) {
-    final progress = step / 3;
+    final progress = step / 4;
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SafeArea(
@@ -222,6 +246,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
             ),
           ToyButton(label: name.isNotEmpty ? t('onboarding.continue') : t('onboarding.skip'), size: ToySize.lg, fullWidth: true,
               onPressed: () => setState(() => step = 3)),
+        ]);
+      case 3:
+        return Column(children: [
+          _mascot(56),
+          const SizedBox(height: Sp.md),
+          _title(role == 'parent' ? t('onboarding.howOldIsYourChild') : t('onboarding.howOldAreYou'),
+              t('onboarding.lessonsThatFitThisAge')),
+          Wrap(alignment: WrapAlignment.center, spacing: 12, runSpacing: 12, children: [
+            for (final a in kAgeGroups) _ageTile(a.$1, a.$2),
+          ]),
+          const SizedBox(height: Sp.xl),
+          ToyButton(label: t('onboarding.continue'), size: ToySize.lg, fullWidth: true,
+              onPressed: () => setState(() => step = 4)),
         ]);
       default:
         return Column(children: [

@@ -302,6 +302,7 @@ class _MatraLevelState extends State<_MatraLevel> {
           message: MT.resultMessage(stars),
           retryLabel: MT.playAgainLevel, doneLabel: MT.backToMenu,
           onRetry: _start, onDone: () => Navigator.of(context).maybePop(),
+          onNext: nextLevelAction(context, {'activityId': matraActivityId, 'levelId': lvl.id}),
           extra: game == 'world'
               ? ResultButton(label: MT.writeMyName, icon: Icons.badge_rounded, color: AppColors.secondary,
                   onTap: () => openScreen(context, 'MatraNameCard'))

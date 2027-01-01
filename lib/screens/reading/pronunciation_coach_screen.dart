@@ -1,8 +1,13 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../data/level_content.dart';
+import '../../data/models.dart';
 import '../../data/reading_data.dart';
+import '../../routes.dart';
 import '../../services/speech_recognition_service.dart';
 import '../../services/speech_service.dart';
+import '../../store/app_store.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/palette.dart';
 import '../../widgets/common.dart';
@@ -16,6 +21,10 @@ enum _Coach { idle, listening, evaluating, result }
 /// (speech_to_text), no network call / API key.
 class PronunciationCoachScreen extends StatefulWidget {
   final Map<String, dynamic> params;
+  /// Scores one attempt. Tests replace it with a fixed result.
+  @visibleForTesting
+  static Future<PronunciationResult?> Function({required String targetHindi}) scoreAttempt =
+      ({required String targetHindi}) => SpeechRecognitionService.listenAndScore(targetHindi: targetHindi);
   const PronunciationCoachScreen({super.key, this.params = const {}});
   @override
   State<PronunciationCoachScreen> createState() => _PronunciationCoachScreenState();
@@ -27,18 +36,61 @@ class _PronunciationCoachScreenState extends State<PronunciationCoachScreen> wit
   PronunciationResult? result;
   String? error;
   late final AnimationController _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 1200));
+  bool finished = false;
+  /// The average (out of 100) a level needs: the "Good" mark.
+  static const _passScore = 70;
+  /// Seconds the level allows (pc09: 60, pc10: 120). Zero means no clock.
+  late final int _timeLimit = (widget.params['timeLimit'] as num?)?.toInt() ?? 0;
+  int _timeLeft = 0;
+  bool _timedOut = false;
+  Timer? _clock;
+  /// Bumped on every reset and time-up, so a score still on its way from an old run is ignored.
+  int _run = 0;
+  /// The items this level drills. A screen opened without a level shows the sample set.
+  late final List<dynamic> _items = _levelItems();
+  List<dynamic> _levelItems() {
+    final id = widget.params['levelId'];
+    return (id is String ? pronunciationItemsFor(id) : null) ?? practiceItemsData;
+  }
 
-  Map get item => practiceItemsData[idx.clampI(0, practiceItemsData.length - 1)] as Map;
+  bool get inLevel => widget.params['activityId'] is String && widget.params['levelNumber'] is int;
+  int get average => attempts == 0 ? 0 : (totalScore / attempts).round();
+
+  Map get item => _items[idx.clampI(0, _items.length - 1)] as Map;
 
   @override
-  void dispose() { SpeechRecognitionService.cancel(); _pulse.dispose(); super.dispose(); }
+  void dispose() { _clock?.cancel(); SpeechRecognitionService.cancel(); _pulse.dispose(); super.dispose(); }
+
+  @override
+  void initState() { super.initState(); _startClock(); }
+
+  /// Counts a timed level down once a second; untimed levels get no clock.
+  void _startClock() {
+    _clock?.cancel();
+    _timeLeft = _timeLimit;
+    if (_timeLimit <= 0) return;
+    _clock = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted || finished) return;
+      setState(() => _timeLeft--);
+      if (_timeLeft <= 0) _timeUp();
+    });
+  }
+
+  /// The clock ran out: stop listening, show the result, and record nothing.
+  void _timeUp() {
+    _clock?.cancel(); _run++;
+    SpeechRecognitionService.cancel();
+    _pulse.stop(); _pulse.value = 0;
+    setState(() { _timedOut = true; finished = true; });
+  }
 
   Future<void> _start() async {
     setState(() { state = _Coach.listening; error = null; });
     _pulse.repeat();
     final target = item['hindi'] as String;
-    final res = await SpeechRecognitionService.listenAndScore(targetHindi: target);
-    if (!mounted) return;
+    final run = _run;
+    final res = await PronunciationCoachScreen.scoreAttempt(targetHindi: target);
+    if (!mounted || run != _run) return;
     _pulse.stop(); _pulse.value = 0;
     if (res == null) {
       setState(() {
@@ -49,33 +101,71 @@ class _PronunciationCoachScreenState extends State<PronunciationCoachScreen> wit
     }
     setState(() => state = _Coach.evaluating);
     await Future.delayed(const Duration(milliseconds: 350));
-    if (!mounted) return;
+    if (!mounted || run != _run) return;
     setState(() { result = res; totalScore += res.score; attempts++; state = _Coach.result; });
+  }
+
+  /// The last item's main button in a level: records the pass once the average reaches [_passScore].
+  void _finish() {
+    _clock?.cancel();
+    final aId = widget.params['activityId'], lvl = widget.params['levelNumber'];
+    if (aId is String && lvl is int && average >= _passScore) {
+      context.read<AppStore>().completeActivityLevel(aId, lvl, stars: AppData.quizStars(average, 100));
+    }
+    setState(() => finished = true);
+  }
+
+  /// Back to the first item, with a fresh average.
+  void _practiceAgain() {
+    setState(() {
+      finished = false; _timedOut = false; idx = 0; attempts = 0; totalScore = 0; error = null;
+      state = _Coach.idle; result = null;
+    });
+    _run++;
+    _startClock();
   }
 
   Color _sc(int s) => s >= 90 ? AppColors.success : s >= 70 ? AppColors.primaryDark : AppColors.error;
   String _label(int s) => s >= 90 ? t('pronunciationCoach.excellent') : s >= 80 ? t('pronunciationCoach.great') : s >= 70 ? t('pronunciationCoach.good') : t('pronunciationCoach.keepPracticing');
   String _emoji(int s) => s >= 90 ? '🌟' : s >= 80 ? '👍' : s >= 70 ? '👌' : '💪';
 
+  /// The running average, shown from the first attempt on.
+  Widget _avgPill() => Container(
+        padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: 4),
+        decoration: BoxDecoration(color: AppColors.primary.withOpacity(0.13), borderRadius: BorderRadius.circular(9999),
+            border: Border.all(color: AppColors.primary.withOpacity(0.33))),
+        child: Text('Avg: ${(totalScore / attempts).round()}%', style: Fonts.body(12, w: FontWeight.w800, color: AppColors.primaryDark)),
+      );
+
   @override
   Widget build(BuildContext context) {
+    if (finished) {
+      return ScreenScaffold(child: PlainQuizResult(
+        emoji: _timedOut ? '⏰' : _emoji(average),
+        title: _timedOut ? t('matchingQuiz.timeUp') : t('pronunciationCoach.practiceComplete'),
+        stars: _timedOut ? 0 : AppData.quizStars(average, 100),
+        scoreText: t('pronunciationCoach.averageScore', {'score': average}),
+        message: !_timedOut && average >= _passScore ? t('pronunciationCoach.levelPassed') : t('pronunciationCoach.levelNotYet'),
+        onRetry: _practiceAgain, onDone: () => Navigator.of(context).maybePop(), onNext: nextLevelAction(context, widget.params),
+      ));
+    }
     final it = item;
     final isWord = it['type'] == 'word';
     return ScreenScaffold(child: Column(children: [
       HeaderBar(
         title: t('pronunciationCoach.pronunciationCoach'), subtitle: t('pronunciationCoach.uchchaaranaKocha'), onBack: () => Navigator.of(context).maybePop(),
-        rightAction: attempts > 0 ? Container(
-          padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: 4),
-          decoration: BoxDecoration(color: AppColors.primary.withOpacity(0.13), borderRadius: BorderRadius.circular(9999),
-              border: Border.all(color: AppColors.primary.withOpacity(0.33))),
-          child: Text('Avg: ${(totalScore / attempts).round()}%', style: Fonts.body(12, w: FontWeight.w800, color: AppColors.primaryDark)),
-        ) : null,
+        rightAction: _timeLimit > 0
+            ? Row(mainAxisSize: MainAxisSize.min, children: [
+                if (attempts > 0) ...[_avgPill(), const SizedBox(width: Sp.sm)],
+                LevelCountdown(_timeLeft),
+              ])
+            : attempts > 0 ? _avgPill() : null,
       ),
       Expanded(child: screenScroll(
         padding: const EdgeInsets.all(Sp.md),
         child: Column(children: [
           Padding(padding: const EdgeInsets.only(bottom: Sp.lg), child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            for (int i = 0; i < practiceItemsData.length; i++) Container(
+            for (int i = 0; i < _items.length; i++) Container(
               margin: const EdgeInsets.symmetric(horizontal: 2), height: 8, width: i == idx ? 20 : 8,
               decoration: BoxDecoration(borderRadius: BorderRadius.circular(4),
                   color: i == idx ? AppColors.primary : i < idx ? AppColors.success : AppColors.border),
@@ -180,6 +270,7 @@ class _PronunciationCoachScreenState extends State<PronunciationCoachScreen> wit
       case _Coach.result:
         final r = result;
         final s = r?.score ?? 0;
+        final lastItem = idx >= _items.length - 1;
         Widget bar(String label, double pct) => Padding(padding: const EdgeInsets.only(bottom: Sp.sm), child: Row(children: [
               SizedBox(width: 56, child: Text(label, style: Fonts.body(12, w: FontWeight.w700, color: AppColors.textSecondary))),
               const SizedBox(width: Sp.md),
@@ -222,15 +313,15 @@ class _PronunciationCoachScreenState extends State<PronunciationCoachScreen> wit
             )),
             const SizedBox(width: Sp.md),
             Expanded(child: GestureDetector(
-              onTap: () => setState(() {
-                idx = idx < practiceItemsData.length - 1 ? idx + 1 : 0;
+              onTap: lastItem && inLevel ? _finish : () => setState(() {
+                idx = idx < _items.length - 1 ? idx + 1 : 0;
                 state = _Coach.idle; result = null;
               }),
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: Sp.md),
                 decoration: BoxDecoration(gradient: toneGradient(AppColors.primary), borderRadius: BorderRadius.circular(9999), boxShadow: toyShadow(AppColors.primaryDark, 6)),
                 child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Text(t('common.next'), style: Fonts.body(16, w: FontWeight.w800, color: AppColors.textOnPrimary)), const SizedBox(width: Sp.xs),
+                  Text(lastItem && inLevel ? t('common.finish') : t('common.next'), style: Fonts.body(16, w: FontWeight.w800, color: AppColors.textOnPrimary)), const SizedBox(width: Sp.xs),
                   Icon(Icons.arrow_forward, size: 18, color: AppColors.textOnPrimary),
                 ]),
               ),

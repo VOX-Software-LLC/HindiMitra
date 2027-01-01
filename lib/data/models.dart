@@ -207,16 +207,52 @@ class AppData {
     return sectionStars(all, progress) >= lvl.requiredStars;
   }
 
-  /// [best] holds the stars actually earned per level ('<activityId>#<level>').
-  /// A level not played yet shows no stars; one passed before stars were
-  /// recorded shows 3.
+  /// [completed] holds how many levels were passed in order from the first
+  /// (the mark that moves on); [best] holds the stars actually earned per
+  /// level ('<activityId>#<level>'), written only when that level is passed.
+  /// A level is done only when its own record exists. An activity that has no
+  /// per-level records yet (saved before they existed) counts the levels
+  /// passed in order instead. A level not played shows no stars.
   static ({bool unlocked, bool completed, int stars}) activityLevelState(
       String activityId, int levelIndex, Map<String, int> completed, [Map<String, int> best = const {}]) {
     final h = completed[activityId] ?? 0;
     final unlocked = unlockAll || levelIndex == 0 || h >= levelIndex;
-    final done = h > levelIndex;
-    final stars = (best['$activityId#${levelIndex + 1}'] ?? (done ? 3 : 0)).clamp(0, 3);
+    final key = '$activityId#${levelIndex + 1}';
+    final done = hasLevelRecords(activityId, best) ? best.containsKey(key) : levelIndex < h;
+    final stars = (best[key] ?? (done ? 3 : 0)).clamp(0, 3);
     return (unlocked: unlocked, completed: done, stars: stars);
+  }
+
+  /// Whether [activityId] has any per-level record in [best].
+  static bool hasLevelRecords(String activityId, Map<String, int> best) {
+    final prefix = '$activityId#';
+    return best.keys.any((k) => k.startsWith(prefix));
+  }
+
+  /// How many levels of [a] are actually passed (not just the highest reached).
+  static int levelsCompleted(ActivityDef a, Map<String, int> completed, Map<String, int> best) {
+    var n = 0;
+    for (int i = 0; i < a.levels.length; i++) {
+      if (activityLevelState(a.id, i, completed, best).completed) n++;
+    }
+    return n;
+  }
+
+  /// The level after the one ([activityId], [levelId]) in the same activity,
+  /// as the screen and the params to open it with; null after the last level.
+  static ({String screen, Map<String, dynamic> params})? nextActivityLevel(String? activityId, String? levelId) {
+    if (activityId == null || levelId == null) return null;
+    for (final a in [...writingActivities, ...readingActivities]) {
+      if (a.id != activityId) continue;
+      final i = a.levels.indexWhere((l) => l.id == levelId);
+      if (i < 0 || i + 1 >= a.levels.length) return null;
+      final next = a.levels[i + 1];
+      return (
+        screen: a.screen,
+        params: {'levelId': next.id, 'levelName': next.name, 'levelNumber': next.level, 'activityId': a.id, ...next.params},
+      );
+    }
+    return null;
   }
 
   /// Stars for a quiz result: 3★ at 90 %+, 2★ at 70 %+, 1★ at 50 %+ (a pass).

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hindi_mitra/data/level_content.dart';
 import 'package:hindi_mitra/data/audio_qa.dart';
 import 'package:hindi_mitra/data/lexicon.dart';
 import 'package:hindi_mitra/data/models.dart';
@@ -115,7 +116,9 @@ void main() {
   late List<Map<String, dynamic>> catalog, letters;
   late Map<String, dynamic> matras;
 
-  setUpAll(() {
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    await AppData.load(); // the level content reads its letters from AppData
     final st = json.decode(File('assets/data/stroke_templates.json').readAsStringSync()) as Map;
     AppData.strokeTemplates = st.map((k, v) => MapEntry(k as String, StrokeTemplate.fromJson(v)));
     catalog = (json.decode(File('assets/data/audio_catalog.json').readAsStringSync()) as List).cast<Map<String, dynamic>>();
@@ -215,6 +218,9 @@ void main() {
       'letterSound': letterSoundData, 'letterPairs': letterPairsData, 'wordSpeed': wordSpeedData,
       'rhymes': rhymeSetsData, 'oddOneOut': oddOneOutData, 'dialogues': dialoguesData, 'vocab': vocabCategoriesData,
       'coreLexicon': [for (final l in coreLexicon) {'hindi': l.hindi, 'note': l.note}],
+      'readingSamples': [for (final w in sampleReadingWords) {'word': w.word, 'syllables': [for (final s in w.syllables) s.text]}],
+      'wordLevels': [for (final ws in wordReadingLevels.values) for (final w in ws) {'word': w.word, 'syllables': [for (final s in w.syllables) s.text]}],
+      'pronunciationLevels': [for (final id in ['pc01', 'pc02', 'pc03', 'pc04', 'pc05', 'pc06', 'pc07', 'pc08', 'pc09', 'pc10']) ...pronunciationItemsFor(id)!],
     };
     final seen = <String>{};
     for (final src in sources.entries) {
